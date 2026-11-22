@@ -266,6 +266,7 @@
         <p id="skyStatus" role="status">Loading the sky…</p>
         <p id="moonStatus"></p>
         <button id="findMoon" disabled>Look toward Moon</button>
+        <button id="findSun" hidden>Look toward Sun</button>
         <p id="constellationsAbove" hidden></p>
         <p id="visibleStars"></p>
         <p id="trialSkyNote" hidden>The field-trial replay uses a fixed nighttime sky. Rockaway sky settings and star comparisons resume afterward.</p>
@@ -1278,10 +1279,11 @@
     const clock=new T.Clock();
     const ambientSky=new T.HemisphereLight('#8ba6da','#374a2d',.45);
     const sunlight=new T.DirectionalLight('#fff3d9',0);
-    sunlight.shadow.mapSize.set(2048,2048);
-    Object.assign(sunlight.shadow.camera,{left:-135,right:135,top:135,bottom:-135,near:1,far:380});
+    sunlight.shadow.mapSize.set(3072,3072);
+    Object.assign(sunlight.shadow.camera,{left:-135,right:135,top:135,bottom:-135,near:1,far:550});
     sunlight.shadow.camera.updateProjectionMatrix();
-    sunlight.shadow.normalBias=.08;
+    sunlight.shadow.normalBias=.025;
+    sunlight.shadow.bias=-.00013;
     sunlight.shadow.autoUpdate=false;
     scene.add(ambientSky,sunlight);
 
@@ -1506,6 +1508,8 @@
       shader.uniforms.waterLevel=waterLevel;
       shader.uniforms.waterMoonDirection=waterMoonDirection;
       shader.uniforms.waterMoonAmount=waterMoonAmount;
+      shader.uniforms.waterSunDirection=skyDomeMaterial.uniforms.sunDirection;
+      shader.uniforms.waterSunAmount=skyDomeMaterial.uniforms.sunPresence;
       shader.uniforms.waterHorizonColor=waterHorizonColor;
       shader.uniforms.waterZenithColor=waterZenithColor;
       shader.vertexShader=shader.vertexShader
@@ -1517,6 +1521,8 @@
           varying float waterColumn;
           uniform vec3 waterMoonDirection;
           uniform float waterMoonAmount;
+          uniform vec3 waterSunDirection;
+          uniform float waterSunAmount;
           uniform vec3 waterHorizonColor;
           uniform vec3 waterZenithColor;
         `)
@@ -1537,6 +1543,8 @@
           vec3 moonView=normalize(mat3(viewMatrix)*waterMoonDirection);
           float glint=max(0.,dot(reflectedSky,moonView));
           outgoingLight+=vec3(.29,.38,.54)*waterMoonAmount*shallowWater*pow(glint,72.);
+          float sunGlint=max(0.,dot(reflectedSky,mat3(viewMatrix)*waterSunDirection));
+          outgoingLight+=vec3(.65,.49,.29)*waterSunAmount*shallowWater*pow(sunGlint,96.);
           #include <opaque_fragment>
         `);
     };
@@ -2211,6 +2219,8 @@
         if(!transforms.length)continue;
         const details=new T.InstancedMesh(geometry,material,transforms.length);
         const isWindow=geometry===windowGeometry;
+        details.castShadow=transforms===parapetTransforms||transforms===roofEquipment||transforms===balconyRails||transforms===gableTransforms;
+        details.receiveShadow=!isWindow;
         const tint=new T.Color();
         transforms.forEach((matrix,i)=>{
           details.setMatrixAt(i,matrix);
@@ -2798,6 +2808,7 @@
       const height=fixture.mountHeight??profileHeight;
       const finish=preview?ghostMaterial:steel,hardware=preview?ghostMaterial:poleHardware;
       const pole=new T.Mesh(new T.CylinderGeometry(.052,.10,height,8),finish);
+      pole.castShadow=!preview;
       pole.position.set(0,height/2,0);group.add(pole);
       const base=new T.Mesh(new T.CylinderGeometry(.12,.19,.25,8),finish);base.position.y=.125;group.add(base);
       const flange=new T.Mesh(new T.CylinderGeometry(.205,.205,.044,8),hardware);
@@ -2811,6 +2822,7 @@
       plate.position.set(0,.63,.091);group.add(plate);
       if(extension){
         const arm=new T.Mesh(new T.CylinderGeometry(.043,.043,extension,8),finish);
+        arm.castShadow=!preview;
         arm.rotation.z=-Math.PI/2+.17;arm.position.set(extension/2,height-.04,0);group.add(arm);
       }
       const planarOptic=style==='cobra'&&!preview;
@@ -2825,6 +2837,7 @@
       bulb.position.set(extension,height,0);bulb.userData.index=i;group.add(bulb);
       if(!preview)fixtureHeads.push(bulb);
       const cap=new T.Mesh(new T.SphereGeometry(.28,20,12),finish);
+      cap.castShadow=!preview;
       cap.scale.set(style==='cobra'?1.45:1,.34,.72);cap.position.set(extension,height+.10,0);group.add(cap);
       let shieldHood=null;
       if(style==='cobra'&&!preview){
@@ -2901,6 +2914,7 @@
     trialFixture.lamp.intensity=170;
     trialFixture.lamp.target.position.set(26,trialSource.mountHeight,0);
     function syncFixtures(){
+      let moved=fixtures.length!==lights.length;
       while(fixtures.length>lights.length){
         const fixture=fixtures.pop();fixtureHeads.pop();scene.remove(fixture.group);
         fixture.lamp.shadow.dispose();
@@ -2909,7 +2923,9 @@
       for(let i=fixtures.length;i<lights.length;i++)fixtures.push(createFixture(lights[i],i));
       fixtures.forEach((fixture,i)=>{
         const light=(before?original:lights)[i];
-        fixture.group.visible=Boolean(light)&&!fieldTrial;
+        const visible=Boolean(light)&&!fieldTrial;
+        moved ||= fixture.group.visible!==visible;
+        fixture.group.visible=visible;
         if(!light)return;
         const y=walkingElevation(light.y,light.x);
         const yaw=poleYaw(light);
@@ -2917,9 +2933,11 @@
           fixture.group.position.set(light.x,y,light.y);
           fixture.group.rotation.y=yaw;
           fixture.shadowSettings='';
+          moved=true;
         }
         fixture.lamp.shadow.camera.up.set(-Math.sin(yaw),0,-Math.cos(yaw));
       });
+      if(moved&&sunlight.castShadow)sunlight.shadow.needsUpdate=true;
       $('placePole').disabled=lights.length>=6;
       $('movePole').disabled=false;
     }
@@ -2945,6 +2963,7 @@
     const catalog=window.rockawayStars||anchors;
     const catalogName=window.rockawayStars?'XHIP catalog to magnitude 6':'Bright-star subset';
     let twilight=0;
+    const sunDirection=new T.Vector3(0,1,0);
     const daySky=new T.Color('#6ea7d3');
     const skyDomeMaterial=new T.ShaderMaterial({
       toneMapped:false,
@@ -2952,6 +2971,7 @@
       uniforms:{
         zenith:{value:new T.Color()},seaHorizon:{value:new T.Color()},landHorizon:{value:new T.Color()},
         sunBearing:{value:new T.Vector2()},twilightBand:{value:0},
+        sunDirection:{value:sunDirection},sunPresence:{value:0},sunWarmth:{value:0},
       },
       vertexShader:`
         varying vec3 direction;
@@ -2963,6 +2983,9 @@
         uniform vec3 landHorizon;
         uniform vec2 sunBearing;
         uniform float twilightBand;
+        uniform vec3 sunDirection;
+        uniform float sunPresence;
+        uniform float sunWarmth;
         varying vec3 direction;
         void main(){
           vec3 ray=normalize(direction);
@@ -2973,6 +2996,13 @@
           float sunward=max(0.,dot(azimuth,sunBearing));
           float horizonBand=exp(-elevation*13.);
           sky+=vec3(.32,.105,.025)*twilightBand*horizonBand*pow(sunward,5.);
+          float towardSun=dot(ray,sunDirection);
+          float solarDisk=smoothstep(.999985,.999991,towardSun)*smoothstep(-.0005,.0005,ray.y);
+          float corona=exp(-max(0.,1.-towardSun)*270.);
+          float scatter=exp(-max(0.,1.-towardSun)*22.);
+          vec3 solarTint=mix(vec3(1.,.94,.8),vec3(1.,.53,.21),sunWarmth);
+          sky+=sunPresence*solarTint*(.09*scatter+.48*corona);
+          sky=mix(sky,solarTint,sunPresence*solarDisk);
           gl_FragColor=vec4(sky,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -3119,16 +3149,22 @@
       const sun=T.MathUtils.radToDeg(Math.asin(sunUp));
       twilight=T.MathUtils.smoothstep(sun,-18,0);
       const [sunX,sunZ]=window.rockawayGeography.eastSouthToWorld(east,south);
+      sunDirection.set(sunX,sunUp,sunZ).normalize();
+      const solarWarmth=1-T.MathUtils.smoothstep(sun,1,22);
+      skyDomeMaterial.uniforms.sunPresence.value=T.MathUtils.smoothstep(sun,-.25,.15);
+      skyDomeMaterial.uniforms.sunWarmth.value=solarWarmth;
+      $('findSun').hidden=sun<0;
       skyDomeMaterial.uniforms.sunBearing.value.set(sunX,sunZ).normalize();
       skyDomeMaterial.uniforms.twilightBand.value=T.MathUtils.smoothstep(sun,-16,-4)*(1-T.MathUtils.smoothstep(sun,-2,8));
       moonSun.set(sunX,sunUp,sunZ);
       setMoon(time);
-      sunlight.position.set(sunX,sunUp,sunZ).multiplyScalar(180);
-      sunlight.intensity=2.25*T.MathUtils.smoothstep(sun,0,20);
+      sunlight.position.copy(sunDirection).multiplyScalar(256);
+      sunlight.color.setRGB(1,1-.29*solarWarmth,1-.53*solarWarmth);
+      sunlight.intensity=2.85*T.MathUtils.smoothstep(sun,0,12);
       sunlight.visible=sunlight.intensity>0;
       sunlight.castShadow=sunlight.intensity>0;
       sunlight.shadow.needsUpdate=sunlight.castShadow;
-      ambientSky.intensity=.45+1.15*twilight;
+      ambientSky.intensity=.45+.52*twilight;
       const projectToHorizon=starProjection(time,meadow.lat,meadow.lng);
       const projectStar=([,ra,dec])=>{
         const [east,up,south]=projectToHorizon(ra,dec);
@@ -3214,6 +3250,12 @@
       ground=true;reposition();
       placingObserver=false;placingPole=false;
       camera.lookAt(focusTarget.copy(camera.position).add(moonDirection));
+      updateObserverControls();
+    };
+    $('findSun').onclick=()=>{
+      showView('model');ground=true;reposition();
+      placingObserver=false;placingPole=false;
+      camera.lookAt(focusTarget.copy(camera.position).add(sunDirection));
       updateObserverControls();
     };
     function sync(){
