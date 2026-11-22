@@ -340,6 +340,7 @@
         <p>The scene uses surveyed terrain, predicted tides, and satellite-derived sky brightness. Fixture edits and wildlife routes are simulated comparisons. The hatchling field-trial replay illustrates a published result from a separate site.</p>
         <h3>Rockaway Beach and ocean</h3>
         <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. Facade materials, windows, and rooftop equipment are illustrative.</p>
+        <p>The facade styles reflect the Rockaway peninsula’s mix of low-rise houses and taller apartment buildings. <a href="https://www.nyc.gov/assets/sirr/downloads/pdf/Ch16_SouthQueens_FINAL_singles.pdf">NYC’s South Queens neighborhood profile</a>.</p>
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
         <p>The deck uses the typical 40-foot width documented in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">Rockaway Boardwalk Reconstruction assessment</a>. Its supports and ramp are simplified.</p>
@@ -1881,7 +1882,20 @@
       return {color,bump};
     }
     const masonry=masonryTexture();
-    const cityWall=['#777b84','#a6836a','#77797c','#946f62'].map(color=>new T.MeshStandardMaterial({color,map:masonry.color,bumpMap:masonry.bump,bumpScale:.009,roughness:.87}));
+    const cityWall=['#935e4c','#b18b64','#956f64','#bca686'].map(color=>new T.MeshStandardMaterial({color,map:masonry.color,bumpMap:masonry.bump,bumpScale:.009,roughness:.87}));
+    const sidingCanvas=document.createElement('canvas');
+    sidingCanvas.width=sidingCanvas.height=64;
+    const siding=sidingCanvas.getContext('2d');
+    for(let row=0;row<4;row++){
+      const y=row*16;
+      siding.fillStyle=row%2?'#dedbd2':'#e7e4dc';siding.fillRect(0,y,64,16);
+      siding.fillStyle='#c3c0b7';siding.fillRect(0,y+14,64,2);
+      siding.fillStyle='#f6f3eb';siding.fillRect(0,y,64,1);
+    }
+    const sidingTexture=new T.CanvasTexture(sidingCanvas);
+    sidingTexture.colorSpace=T.SRGBColorSpace;
+    sidingTexture.wrapS=sidingTexture.wrapT=T.RepeatWrapping;
+    const houseWall=['#c9c5b6','#9aaab0','#84928a'].map(color=>new T.MeshStandardMaterial({color,map:sidingTexture,roughness:.82}));
     const roofCanvas=document.createElement('canvas');
     roofCanvas.width=roofCanvas.height=128;
     const roofContext=roofCanvas.getContext('2d');
@@ -1901,6 +1915,10 @@
     roofTexture.repeat.set(1/6,1/6);
     roofTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     const roofMaterial=new T.MeshStandardMaterial({map:roofTexture,roughness:.94});
+    const gableOutline=new T.Shape().moveTo(-.5,0).lineTo(.5,0).lineTo(0,1).closePath();
+    const gableGeometry=new T.ExtrudeGeometry(gableOutline,{depth:1,bevelEnabled:false});
+    gableGeometry.translate(0,0,-.5);
+    const gableMaterial=new T.MeshStandardMaterial({color:'#4d4d50',roughness:.92});
     const paneCanvas=document.createElement('canvas');
     paneCanvas.width=64;paneCanvas.height=96;
     const pane=paneCanvas.getContext('2d');
@@ -1949,7 +1967,7 @@
       emissive:'#dca973',emissiveMap:interiorLight,emissiveIntensity:.35,
     });
     const concessionSpill=[];
-    const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[],roofEquipment=[];
+    const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[],roofEquipment=[],balconyRails=[],gableTransforms=[];
     const panelTransform=new T.Object3D();
     let birdWindow,storefrontBounds;
     function addConcessionFront(grade,roofHeight){
@@ -2028,17 +2046,36 @@
         },
       }});
       geometry.rotateX(-Math.PI/2);
-      const building=new T.Mesh(geometry,[roofMaterial,cityWall[index%cityWall.length]]);
+      geometry.computeBoundingBox();
+      const footprint=geometry.boundingBox.getSize(new T.Vector3());
+      const house=height<=10&&footprint.x<16&&footprint.z<20&&index%3!==0;
+      const tower=height>=18;
+      const wall=house?houseWall[index%houseWall.length]:cityWall[index%cityWall.length];
+      const building=new T.Mesh(geometry,[roofMaterial,wall]);
       building.castShadow=building.receiveShadow=true;
       building.position.set(centre[0],footing,centre[1]);
       const concession=Math.abs(centre[0]-5.19)<.1&&Math.abs(centre[1]+31.68)<.1;
       if(concession)addConcessionFront(grade,grade+height);
       building.updateMatrixWorld();
-      lightObstacles.push({building,bounds:new T.Box3().setFromObject(building)});
+      const bounds=new T.Box3().setFromObject(building);
+      lightObstacles.push({building,bounds});
       if(Math.abs(centre[0])>130||centre[1]<-125)return;
       const exterior=rings[0];
       const roof=grade+height;
-      if(!concession&&height>=6&&index%4!==0){
+      if(!concession&&house){
+        const x=centre[0],z=centre[1];
+        const width=Math.min(bounds.max.x-x,x-bounds.min.x)*1.8;
+        const length=Math.min(bounds.max.z-z,z-bounds.min.z)*1.8;
+        const fits=width>2.4&&length>2.4&&[-.5,0,.5].every(dx=>[-.5,0,.5].every(dz=>
+          nearBuildingFootprint(x+dx*width,z+dz*length,0,[{rings}])
+        ));
+        if(fits){
+          const rise=Math.min(1.7,width*.24);
+          gableTransforms.push(new T.Matrix4().makeScale(width,rise,length).setPosition(x,roof,z));
+          bounds.max.y=Math.max(bounds.max.y,roof+rise);
+        }
+      }
+      if(!concession&&!house&&height>=6&&index%4!==0){
         for(const shift of [-1.65,1.65]){
           const x=centre[0]+shift,z=centre[1]+(index%3-1)*1.15;
           const fits=[-1,1].every(dx=>[-.7,.7].every(dz=>nearBuildingFootprint(x+dx,z+dz,0,[{rings}])));
@@ -2053,7 +2090,8 @@
       for(let side=0;side<exterior.length;side++){
         const [x,z]=exterior[side],[nx,nz]=exterior[(side+1)%exterior.length];
         const dx=nx-x,dz=nz-z,length=Math.hypot(dx,dz);
-        if(!concession&&height>=6&&length>.3){
+        const faceYaw=-Math.atan2(dz,dx);
+        if(!concession&&!house&&height>=6&&length>.3){
           const roofEdge=new T.Matrix4().compose(
             new T.Vector3((x+nx)/2,grade+height+.13,(z+nz)/2),
             new T.Quaternion().setFromAxisAngle(T.Object3D.DEFAULT_UP,-Math.atan2(dz,dx)),
@@ -2063,8 +2101,10 @@
         }
         if(length<2.2)continue;
         const outward=Math.sign(signedArea)*.028;
-        const columns=Math.min(11,Math.floor(length/2.5));
-        const rows=Math.min(7,Math.floor(height/3));
+        const bayWidth=house?2.25:tower?3.15:2.65;
+        const floorHeight=house?2.75:tower?3.1:2.95;
+        const columns=Math.min(18,Math.floor(length/bayWidth));
+        const rows=Math.floor(height/floorHeight);
         const beachFacing=-outward*dx>0;
         if(concession&&beachFacing&&Math.min(z,nz)>-16)continue;
         let entrance=false;
@@ -2082,12 +2122,16 @@
           const step=(col+1)/(columns+1);
           if((index*7+side+row*3+col)%8===0||entrance&&row===0&&Math.abs(step-.5)*length<1)continue;
           const windowX=x+step*dx+outward*dz/length,windowZ=z+step*dz-outward*dx/length;
-          const windowY=grade+1.5+row*3;
-          const frameHalfHeight=frameGeometry.parameters.height/2;
+          const windowY=grade+1.5+row*floorHeight;
+          const wide=tower&&(col+index)%3!==0?1.58:house&&length>5&&col===0?1.3:1;
+          const tall=house?.86:tower?1.07:1;
+          const frameHalfHeight=frameGeometry.parameters.height/2*tall;
           const sillDrop=.66;
           if(windowY-sillDrop-sillGeometry.parameters.height/2<sandElevation(windowZ,windowX)||windowY+frameHalfHeight>=roof)continue;
           panelTransform.position.set(windowX,windowY,windowZ);
-          panelTransform.rotation.y=-Math.atan2(dz,dx);panelTransform.updateMatrix();
+          panelTransform.rotation.y=faceYaw;
+          panelTransform.scale.set(wide,tall,1);
+          panelTransform.updateMatrix();
           frameTransforms.push(panelTransform.matrix.clone());
           panelTransform.position.y-=sillDrop;panelTransform.updateMatrix();
           sillTransforms.push(panelTransform.matrix.clone());
@@ -2097,6 +2141,28 @@
           panelTransform.position.z-=glassOffset*dx/length;
           panelTransform.updateMatrix();
           (beachFacing?windowTransforms:inlandWindowTransforms).push(panelTransform.matrix.clone());
+          panelTransform.scale.set(1,1,1);
+          if(tower&&beachFacing&&row>0&&length/columns>2.55&&(col+index)%4===1){
+            const ox=Math.sign(outward)*dz/length,oz=-Math.sign(outward)*dx/length;
+            const floor=windowY-.86;
+            panelTransform.position.set(windowX+ox*.61,floor,windowZ+oz*.61);
+            panelTransform.scale.set(2.3,.16,1.24);
+            panelTransform.updateMatrix();
+            roofEquipment.push(panelTransform.matrix.clone());
+            panelTransform.position.set(windowX+ox*1.19,floor+.52,windowZ+oz*1.19);
+            panelTransform.scale.set(2.23,.055,.055);
+            panelTransform.updateMatrix();
+            balconyRails.push(panelTransform.matrix.clone());
+            for(const along of [-1.05,-.53,0,.53,1.05]){
+              panelTransform.position.x=windowX+ox*1.19+dx/length*along;
+              panelTransform.position.z=windowZ+oz*1.19+dz/length*along;
+              panelTransform.position.y=floor+.3;
+              panelTransform.scale.set(.035,.43,.035);
+              panelTransform.updateMatrix();
+              balconyRails.push(panelTransform.matrix.clone());
+            }
+            panelTransform.scale.set(1,1,1);
+          }
         }
       }
     }
@@ -2139,6 +2205,8 @@
         [doorGeometry,doorMaterial,doorTransforms],
         [new T.BoxGeometry(1,1,1),roofMaterial,parapetTransforms],
         [new T.BoxGeometry(1,1,1),roofEquipmentMaterial,roofEquipment],
+        [new T.BoxGeometry(1,1,1),doorMaterial,balconyRails],
+        [gableGeometry,gableMaterial,gableTransforms],
       ]){
         if(!transforms.length)continue;
         const details=new T.InstancedMesh(geometry,material,transforms.length);
