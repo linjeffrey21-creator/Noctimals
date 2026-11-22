@@ -2111,6 +2111,16 @@
         }
         if(length<2.2)continue;
         const outward=Math.sign(signedArea)*.028;
+        const alongX=dx/length,alongZ=dz/length;
+        const frontX=Math.sign(outward)*alongZ,frontZ=-Math.sign(outward)*alongX;
+        function facadeFloor(px,pz,halfWidth){
+          let floor=-Infinity;
+          for(const shift of [-halfWidth,0,halfWidth]){
+            const edgeX=px+shift*alongX,edgeZ=pz+shift*alongZ;
+            floor=Math.max(floor,walkingElevation(edgeZ,edgeX),walkingElevation(edgeZ+frontZ*.18,edgeX+frontX*.18));
+          }
+          return floor;
+        }
         const bayWidth=house?2.25:tower?3.15:2.65;
         const floorHeight=house?2.75:tower?3.1:2.95;
         const columns=Math.min(18,Math.floor(length/bayWidth));
@@ -2120,7 +2130,7 @@
         let entrance=false;
         if(length>4&&height>3&&beachFacing){
           const doorX=x+dx*.5+outward*dz/length,doorZ=z+dz*.5-outward*dx/length;
-          const doorGround=sandElevation(doorZ,doorX);
+          const doorGround=facadeFloor(doorX,doorZ,doorGeometry.parameters.width/2);
           if(doorGround+doorGeometry.parameters.height<roof){
             panelTransform.position.set(doorX,doorGround+doorGeometry.parameters.height/2,doorZ);
             panelTransform.rotation.y=-Math.atan2(dz,dx);panelTransform.updateMatrix();
@@ -2137,7 +2147,9 @@
           const tall=house?.86:tower?1.07:1;
           const frameHalfHeight=frameGeometry.parameters.height/2*tall;
           const sillDrop=.66;
-          if(windowY-sillDrop-sillGeometry.parameters.height/2<sandElevation(windowZ,windowX)||windowY+frameHalfHeight>=roof)continue;
+          const sillBottom=windowY-sillDrop-sillGeometry.parameters.height/2;
+          const floor=facadeFloor(windowX,windowZ,sillGeometry.parameters.width*wide/2);
+          if(sillBottom<floor+.03||windowY+frameHalfHeight>=roof)continue;
           panelTransform.position.set(windowX,windowY,windowZ);
           panelTransform.rotation.y=faceYaw;
           panelTransform.scale.set(wide,tall,1);
@@ -2153,7 +2165,7 @@
           (beachFacing?windowTransforms:inlandWindowTransforms).push(panelTransform.matrix.clone());
           panelTransform.scale.set(1,1,1);
           if(tower&&beachFacing&&row>0&&length/columns>2.55&&(col+index)%4===1){
-            const ox=Math.sign(outward)*dz/length,oz=-Math.sign(outward)*dx/length;
+            const ox=frontX,oz=frontZ;
             const floor=windowY-.86;
             panelTransform.position.set(windowX+ox*.61,floor,windowZ+oz*.61);
             panelTransform.scale.set(2.3,.16,1.24);
