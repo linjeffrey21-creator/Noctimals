@@ -1,6 +1,6 @@
 window.createNoctimalsSound = function createNoctimalsSound(button) {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-  let context, master, surf, foam, buzz, wings, sand, footfall;
+  let context, master, surf, foam, buzz, wings, wingbeat, sand, footfall;
   let enabled = false, inScene = true, nextUpdate = 0, nextCall = 0;
   let closeBird = null;
   let nextBatCall = 0;
@@ -21,7 +21,7 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     return {gain, pan};
   }
 
-  function noiseLayer(buffer, type, frequency) {
+  function noiseLayer(buffer, type, frequency, flutter) {
     const output = channel();
     const filter = context.createBiquadFilter();
     filter.type = type;
@@ -30,7 +30,9 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(filter).connect(output.gain);
+    const filtered=source.connect(filter);
+    if(flutter)filtered.connect(flutter).connect(output.gain);
+    else filtered.connect(output.gain);
     source.start();
     return output;
   }
@@ -45,15 +47,23 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     surf = noiseLayer(buffer, 'lowpass', 285);
     foam = noiseLayer(buffer, 'bandpass', 1460);
-    buzz = noiseLayer(buffer, 'bandpass', 480);
+    const flutter=context.createGain();
+    flutter.gain.value=.57;
+    buzz = noiseLayer(buffer, 'bandpass', 740, flutter);
     sand = noiseLayer(buffer, 'bandpass', 650);
     footfall = noiseLayer(buffer, 'bandpass', 1120);
     wings = context.createOscillator();
     wings.type = 'triangle';
     const wingGain = context.createGain();
-    wingGain.gain.value = .16;
-    wings.connect(wingGain).connect(buzz.gain);
+    wingGain.gain.value = .46;
+    wings.connect(wingGain).connect(flutter);
     wings.start();
+    wingbeat=context.createOscillator();
+    wingbeat.frequency.value=11;
+    const modulation=context.createGain();
+    modulation.gain.value=.42;
+    wingbeat.connect(modulation).connect(flutter.gain);
+    wingbeat.start();
   }
 
   button.disabled = !AudioContext;
@@ -152,8 +162,9 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
       if (insect.source) {
         const {x, z} = insect.source.root.position;
         const radius = firefly.source ? .42 : 2.2;
-        level(buzz.gain.gain, (firefly.source ? .09 : .14) * (1 - insect.distance / radius) ** 2);
+        level(buzz.gain.gain, (firefly.source ? .37 : .48) * (1 - insect.distance / radius) ** 2);
         level(wings.frequency, firefly.source ? 123 : 96);
+        level(wingbeat.frequency, firefly.source ? 11 : 17);
         level(buzz.pan.pan, panTo(camera, x, z));
       } else {
         level(buzz.gain.gain, 0);
