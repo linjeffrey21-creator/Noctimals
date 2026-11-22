@@ -184,6 +184,35 @@
     .map-tabs button,.toolbar button{font-size:11px}
   }
   @container (max-width:620px){.toolbar{bottom:31px}}
+  .layout{grid-template-columns:clamp(226px,24vw,320px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"controls scene" "controls results"}
+  .layout:has(#inspector[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "results"}
+  .stage{grid-area:scene}
+  #inspector{grid-area:controls;width:auto;max-height:none;border:0;border-right:1px solid var(--edge)}
+  .brand h1{font:700 27px/1.15 Georgia,serif;color:var(--collar-dark);letter-spacing:-.04em}
+  .brand-orbit{display:none}
+  .panel-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:10px}
+  .panel-nav button,.panel-nav button[aria-pressed=true]{border:0;padding:6px 8px}
+  .panel-nav button.activity{grid-column:1/-1;display:flex;align-items:center;gap:10px;text-align:left;min-height:38px;font-size:13px}
+  .panel-nav button[aria-pressed=true],#replayComparison{background:var(--collar-dark);color:#fff}
+  .activity-icon{width:23px;height:23px;flex:none}
+  .comparison{grid-area:results;display:flex;align-items:center;gap:14px;padding:7px 10px;background:var(--panel);border-top:1px solid var(--edge)}
+  .comparison h2,.comparison p{margin:0}
+  .comparison .wildlife-info-content{top:auto;bottom:calc(100% + 5px);right:auto;width:205px}
+  .comparison-result{flex:1;min-width:0;border-left:1px solid var(--edge);padding-left:12px}
+  .comparison-result strong,.comparison-result output{display:block}
+  .comparison-result output{font-size:12px}
+  @media(max-width:760px){
+    .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"controls" "scene" "results"}
+    .layout:has(#inspector[hidden]){grid-template-rows:minmax(0,1fr) auto}
+    #inspector{max-height:33dvh;border:0;border-bottom:1px solid var(--edge)}
+    .panel-nav{padding:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
+    .panel-nav button.activity{grid-column:auto;justify-content:center;gap:4px;font-size:11px;padding:2px}
+    .activity-icon{width:15px;height:15px}
+    .comparison{gap:6px;padding:4px}
+    .comparison .wildlife-heading{display:none}
+    .comparison-result{padding-left:5px;font-size:11px}
+    .comparison-result output,#replayComparison{font-size:11px}
+  }
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -209,8 +238,19 @@
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
+    <section class="comparison" id="routeComparison" aria-label="Hatchling route comparison" hidden>
+      <div class="wildlife-heading"><h2>Hatchling routes</h2><details class="wildlife-info"><summary aria-label="About hatchling route results">i</summary><div class="wildlife-info-content">Simulated routes for eight hatchlings. Blue paths lead toward the ocean and amber paths toward a lamp.</div></details></div>
+      <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
+      <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
+      <button type="button" id="replayComparison">Replay hatchlings</button>
+    </section>
     <aside id="inspector" aria-label="Simulation controls">
-      <nav class="panel-nav" aria-label="Simulation controls"><button type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true">Lighting</button><button type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Sky</button><button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button><button type="button" data-panel="wildlife" aria-controls="panel-wildlife" aria-pressed="false">Wildlife</button><button type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button></nav>
+      <nav class="panel-nav" aria-label="Activities and controls">
+        <button class="activity" type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="11" cy="13" rx="6" ry="4.5" transform="rotate(-25 11 13)"/><ellipse cx="18.7" cy="8.8" rx="2.6" ry="1.7" transform="rotate(-25 18.7 8.8)"/><path d="M7 9C6 5 9 5 11 8M14 16c2 4 4 2 3-2M6 14c-4-1-4 2 0 3M9 17c-1 4-4 4-4 2l2-2"/></svg> Hatchling routes</button>
+        <button class="activity" type="button" data-panel="wildlife" aria-controls="panel-wildlife" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 18l6-5c2-4 5-4 7-5 1-4 4-5 6-2l2 1-3 1c0 3-1 7-6 8l-1 4h2v1h-4l1-5-4 2z"/></svg> Birds &amp; wildlife</button>
+        <button class="activity" type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15 2c0 5 2 7 7 7-5 0-7 2-7 7 0-5-2-7-7-7 5 0 7-2 7-7M7 11c0 4 2 6 6 6-4 0-6 2-6 6 0-4-2-6-6-6 4 0 6-2 6-6"/></svg> Night sky</button>
+        <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button><button type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
+      </nav>
       <section class="control-panel" id="panel-lighting" aria-label="Lighting">
       <h2>Edit a fixture</h2><div class="choices" id="choices"></div>
       <p id="solarEstimate" hidden></p>
@@ -263,7 +303,19 @@
             </details>
           </div>
           <div class="wildlife-actions"><button id="replayHatchlings" disabled>Replay from nest</button></div>
+          <label><input id="showHatchlingPaths" type="checkbox"> Show crawl paths</label>
+          <p class="wildlife-result" id="hatchlingPathKey" hidden>Amber · toward a lamp. Blue · toward the ocean.</p>
           <p id="wildlifeResult" class="wildlife-result" role="status">The hatchling route loads with the 3D scene.</p>
+        </section>
+        <section class="wildlife-section" id="birdComparison" hidden>
+          <div class="wildlife-heading">
+            <h2>Migrating birds</h2>
+            <details class="wildlife-info" name="wildlife-info"><summary aria-label="About the bird collision demo">i</summary>
+              <div class="wildlife-info-content"><p>This illustrative replay shows one possible window strike and one flight past the building. Real collision risk also depends on glass, weather, and migration activity. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Study of nighttime window lighting and bird collisions</a></p></div>
+            </details>
+          </div>
+          <div class="wildlife-actions"><button id="replayBird">Replay window demo</button><button id="toggleBirdWindows">Turn storefront lights off</button></div>
+          <p class="wildlife-result" id="birdResult" role="status">Watch a simulated migrant approach the Beach 97th Street storefront.</p>
         </section>
         <section class="wildlife-section">
           <div class="wildlife-heading">
@@ -273,6 +325,7 @@
                 <p>Piping plovers forage along the waterline.</p>
                 <p>Watch the moth bank around an exposed lamp, then shield the light to compare its flight.</p>
                 <p>The bat illustrates how a light-sensitive species can detour around a lit route.</p>
+                <p>The horseshoe crab and firefly use illustrative routes. The crab walks on legs under its shell, including a rear pair of pusher legs. <a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0191400" target="_blank" rel="noopener">Horseshoe crab anatomy study</a></p>
               </div>
             </details>
           </div>
@@ -281,6 +334,8 @@
             <li><button id="watchPlover" disabled>Watch piping plover</button><p><output id="ploverExposure">Loading habitat light estimate…</output></p></li>
             <li><button id="watchMoth" disabled>Watch sphinx moth</button><p id="mothStatus" role="status">Loading moth…</p></li>
             <li><button id="watchBat" disabled>Watch commuting bat</button><p id="batStatus">Loading bat…</p></li>
+            <li><button id="watchCrab" disabled>Watch horseshoe crab</button></li>
+            <li><button id="watchFirefly" disabled>Watch eastern firefly</button></li>
           </ul>
           <p id="wildlifeAssetStatus" role="status" hidden></p>
         </section>
@@ -1905,12 +1960,14 @@
     const concessionSpill=[];
     const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[];
     const panelTransform=new T.Object3D();
+    let birdWindow;
     function addConcessionFront(grade,roofHeight){
       const facade=new T.Group();
       const wallZ=-15.79;
       const sill=Math.max(deckHeight,grade)+.12;
       const height=Math.min(2.48,roofHeight-sill-.93);
       if(height<1.5)return;
+      birdWindow=new T.Vector3(18.05,sill+height*.53,wallZ+.18);
       const trim=new T.MeshStandardMaterial({color:'#394b46',roughness:.73});
       const awning=new T.MeshStandardMaterial({color:'#68706a',roughness:.83});
       function part(width,tall,depth,x,y,z,material){
@@ -2138,6 +2195,75 @@
       line.visible=false;line.frustumCulled=false;scene.add(line);
       return {line,positions};
     });
+    const showHatchlingPaths=$('showHatchlingPaths');
+    showHatchlingPaths.onchange=()=>{
+      $('hatchlingPathKey').hidden=!showHatchlingPaths.checked;
+    };
+    let birdDemo=null;
+    const birdWindowsButton=$('toggleBirdWindows');
+    function syncBirdWindows(){
+      birdWindowsButton.textContent=storefrontOn()?'Turn storefront lights off':'Turn storefront lights on';
+    }
+    function createBirdDemo(){
+      const group=new T.Group();
+      const color=new T.MeshBasicMaterial({color:'#fff2cd',side:T.DoubleSide});
+      const body=new T.Mesh(new T.SphereGeometry(.09,10,6),color);
+      body.scale.set(.65,.7,1.8);group.add(body);
+      const wings=[-1,1].map(side=>{
+        const geometry=new T.BufferGeometry();
+        geometry.setAttribute('position',new T.Float32BufferAttribute([
+          0,0,-.065,side*.33,0,.08,side*.12,0,.16,
+        ],3));
+        const wing=new T.Mesh(geometry,color);group.add(wing);return wing;
+      });
+      const trailGeometry=new T.BufferGeometry();
+      trailGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(49*3),3));
+      const trail=new T.Line(trailGeometry,new T.LineBasicMaterial());
+      trail.frustumCulled=false;
+      const impact=new T.Mesh(new T.RingGeometry(.28,.37,24),new T.MeshBasicMaterial({color:'#ff8875',side:T.DoubleSide}));
+      impact.position.copy(birdWindow);impact.position.z+=.045;
+      scene.add(group,trail,impact);
+      return {group,wings,trail,impact,time:0,lit:null};
+    }
+    function birdFlight(lit){
+      const {x,y,z}=birdWindow;
+      return new T.CubicBezierCurve3(
+        new T.Vector3(x-13,y+2,z+11),
+        new T.Vector3(x-8,y+2.1,z+11),
+        new T.Vector3(x-1,y+.4,z+(lit?4:7)),
+        lit?birdWindow.clone():new T.Vector3(x+13,y+1.1,z+6)
+      );
+    }
+    function updateBirdDemo(dt){
+      const lit=storefrontOn();
+      if(!birdDemo)return;
+      const {group,wings,trail,impact}=birdDemo;
+      if(birdDemo.lit!==lit){
+        birdDemo.lit=lit;
+        birdDemo.time=0;
+        birdDemo.path=birdFlight(lit);
+        const positions=trail.geometry.attributes.position;
+        for(let i=0;i<positions.count;i++){
+          const point=birdDemo.path.getPointAt(i/(positions.count-1));
+          positions.setXYZ(i,point.x,point.y,point.z);
+        }
+        positions.needsUpdate=true;
+        trail.material.color.set(lit?'#ffac60':'#86daef');
+        $('birdResult').textContent=lit?'Lights on · The bird veers toward the lit windows.':'Lights off · The bird flies past the storefront.';
+      }
+      const previous=birdDemo.time;
+      birdDemo.time=Math.min(5,previous+dt);
+      if(previous===5)return;
+      const progress=birdDemo.time/5;
+      birdDemo.path.getPointAt(progress,group.position);
+      const heading=birdDemo.path.getTangentAt(progress);
+      group.rotation.y=Math.atan2(-heading.x,-heading.z);
+      for(let i=0;i<wings.length;i++)wings[i].rotation.z=(i?1:-1)*Math.sin(birdDemo.time*36)*.62;
+      trail.geometry.setDrawRange(0,1+Math.floor(progress*48));
+      impact.visible=lit&&progress===1;
+      group.visible=!impact.visible;
+      if(progress===1&&lit)$('birdResult').textContent='Lights on · Window strike in this replay. Turn the lights off to compare.';
+    }
     function trialEndpoint(startX,startZ,targetX,targetZ){
       const dx=targetX-startX,dz=targetZ-startZ;
       const length=Math.hypot(dx,dz);
@@ -2257,7 +2383,7 @@
     let naturalCrawl=false;
     let wildlifeMode='';
     let fieldTrial=false;
-    const coastalWildlife={plovers:[],moths:[],bat:null};
+    const coastalWildlife={plovers:[],moths:[],bat:null,crab:null,firefly:null};
     let batDetour=0;
     function chooseBatDetour(x,z,phase,active){
       const hop=.22*Math.cos(phase*3);
@@ -2279,6 +2405,8 @@
     const mothBasis=new T.Matrix4(),mothOrientation=new T.Quaternion(),zeroVector=new T.Vector3();
     let followingWildlife=null;
     const focusOffset=new T.Vector3();
+    const focusOrbit=new T.Spherical();
+    let focusMinDistance=.06;
     const trackViewOffset=new T.Vector3();
     const trackViewUp=new T.Vector3(0,1,0);
     const trackLookBehind=new T.Vector3();
@@ -2288,6 +2416,20 @@
     const previousFocusPosition=new T.Vector3(),focusMotion=new T.Vector3();
     let focusHeight=0;
     const desiredPosition=new T.Vector3();
+    function placeShoreCrab(crab,level){
+      const phase=crab.phase;
+      const x=17+1.8*Math.sin(phase);
+      const z=shorelineAt(level,17)-.75-.65*(1-Math.cos(phase));
+      const aheadX=17+1.8*Math.sin(phase+.002);
+      const aheadZ=shorelineAt(level,17)-.75-.65*(1-Math.cos(phase+.002));
+      crab.root.position.set(x,sandElevation(z,x)+.001,z);
+      crab.root.rotation.y=Math.atan2(x-aheadX,z-aheadZ);
+    }
+    function placeFirefly(firefly){
+      const phase=firefly.phase,x=8+.75*Math.cos(phase),z=-9+.49*Math.sin(phase);
+      firefly.root.position.set(x,sandElevation(z,x)+.63+.07*Math.sin(2*phase),z);
+      firefly.root.rotation.y=Math.atan2(.75*Math.sin(phase),-.49*Math.cos(phase));
+    }
     const trialButton=document.createElement('button');
     trialButton.textContent='Replay amber LED field trial';
     $('replayHatchlings').after(trialButton);
@@ -2300,12 +2442,14 @@
           const buffer=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
           const gltf=await new Promise((resolve,reject)=>loader.parse(buffer.buffer,'',resolve,reject));
           install(gltf);
+          return true;
         }catch(error){
           unavailable.push(name);
           const status=$('wildlifeAssetStatus');
           status.textContent=`Close-up unavailable: ${unavailable.join(', ')}.`;
           status.hidden=false;
           console.error(`Could not load ${name}`,error);
+          return false;
         }
       }
       loadAnimal('loggerhead hatchling',window.nightShiftLoggerhead,gltf=>{
@@ -2361,6 +2505,81 @@
       loadAnimal('sphinx moth',wildlife?.moth,gltf=>{
         coastalWildlife.moths=spawnAnimals(gltf,4);$('watchMoth').disabled=false;
       });
+      function bindWildlifeCloseup(id,name,kind,offset,height){
+        const button=$(id),label=button.textContent;
+        button.disabled=false;
+        button.onclick=async()=>{
+          if(!coastalWildlife[kind]){
+            button.disabled=true;
+            button.textContent='Loading…';
+            try{
+              const script=document.createElement('script');
+              script.src=`assets/${kind}-browser.js`;
+              try{
+                await new Promise((resolve,reject)=>{
+                  script.onload=resolve;script.onerror=reject;
+                  document.head.append(script);
+                });
+              }finally{script.remove();}
+              const encoded=window.noctimalsAnimals?.[kind];
+              if(!await loadAnimal(name,encoded,gltf=>{
+                const clip=gltf.animations[0];
+                const firstFrame=Math.min(...clip.tracks.map(track=>track.times[0]));
+                for(const track of clip.tracks)track.times=track.times.map(time=>time-firstFrame);
+                clip.resetDuration();
+                const motion=clip.tracks.find(track=>track.name==='Root.position');
+                const last=motion.values.length-3;
+                const speed=Math.abs(motion.values[last+2]-motion.values[2])/clip.duration;
+                const lantern=kind==='firefly'
+                  ?gltf.scene.getObjectsByProperty('isMesh',true).find(node=>node.material?.name==='Mat_FF_Lantern')?.material:null;
+                if((kind==='crab'&&!(speed>0))||(kind==='firefly'&&!lantern))throw new Error('Incomplete wildlife animation');
+                // Forward travel belongs to the scene route. Preserve local bob and sway.
+                for(let i=2;i<motion.values.length;i+=3)motion.values[i]=motion.values[2];
+                if(kind==='crab'){
+                  const neutral=new T.Quaternion(),pose=new T.Quaternion();
+                  for(const track of clip.tracks){
+                    if(/^(Root|Prosoma|Opisthosoma|Telson)\.quaternion$/.test(track.name)){
+                      neutral.fromArray(track.values);
+                      for(let i=0;i<track.values.length;i+=4){
+                        pose.fromArray(track.values,i).slerp(neutral,.72).toArray(track.values,i);
+                      }
+                    }else if(track.name==='Prosoma.position'){
+                      const neutralY=track.values[1];
+                      for(let i=1;i<track.values.length;i+=3)track.values[i]=neutralY+(track.values[i]-neutralY)*.3;
+                    }
+                  }
+                }
+                const [animal]=spawnAnimals(gltf,1);
+                animal.phase=kind==='crab'?.45:0;
+                if(kind==='crab'){
+                  animal.speed=speed;
+                  placeShoreCrab(animal,waterElevation());
+                }else{
+                  animal.root.scale.setScalar(.1);
+                  animal.lantern=lantern;
+                  animal.lantern.emissive.set('#c8ff3a');
+                  animal.lantern.emissiveIntensity=.6;
+                  placeFirefly(animal);
+                }
+                coastalWildlife[kind]=animal;
+              }))return;
+              delete window.noctimalsAnimals[kind];
+            }catch(error){
+              console.error(`Could not load ${name}`,error);
+              const status=$('wildlifeAssetStatus');
+              status.hidden=false;
+              status.textContent=`Close-up unavailable: ${name}.`;
+              return;
+            }finally{
+              button.disabled=false;
+              button.textContent=label;
+            }
+          }
+          watch(coastalWildlife[kind].root,...offset,height,false,true);
+        };
+      }
+      bindWildlifeCloseup('watchCrab','Atlantic horseshoe crab','crab',[.42,.28,-.4],.035);
+      bindWildlifeCloseup('watchFirefly','eastern firefly','firefly',[.041,.028,-.036],.004);
     }).catch(error=>{$('mothStatus').textContent='Wildlife models could not load.';console.error(error);});
     const marker=new T.Mesh(new T.RingGeometry(.29,.38,30),new T.MeshBasicMaterial({color:'#9df4df',side:T.DoubleSide}));
     marker.rotation.x=-Math.PI/2;scene.add(marker);
@@ -2855,10 +3074,38 @@
     function sync(){
       marker.position.set(meter.x,walkingElevation(meter.y,meter.x)+.035,meter.y);
       syncFixtures();
+      syncBirdWindows();
       if(poleGhost&&!placingPole)poleGhost.visible=false;
     }
     $('replayHatchlings').disabled=false;
+    $('birdComparison').hidden=!birdWindow;
+    function replayBird(){
+      if(fieldTrial)replay(false);
+      followingWildlife=null;ground=false;placingPole=false;placingObserver=false;
+      updateObserverControls();showView('model');
+      birdDemo??=createBirdDemo();
+      birdDemo.lit=null;
+      camera.position.copy(birdWindow).add(new T.Vector3(2,10,24));
+      camera.lookAt(birdWindow.x-2,birdWindow.y,birdWindow.z+5);
+      updateBirdDemo(0);
+    }
+    $('replayBird').onclick=replayBird;
+    birdWindowsButton.onclick=()=>{
+      if(fieldTrial)replay(false);
+      storefrontMode=storefrontOn()?'off':'on';
+      before=false;
+      update();replayBird();
+    };
     function replay(useFieldTrial){
+      if(birdDemo){
+        scene.remove(birdDemo.group,birdDemo.trail,birdDemo.impact);
+        birdDemo.group.traverse(node=>node.geometry?.dispose());
+        birdDemo.group.children[0].material.dispose();
+        for(const mesh of [birdDemo.trail,birdDemo.impact]){
+          mesh.geometry.dispose();mesh.material.dispose();
+        }
+        birdDemo=null;
+      }
       const skyChanged=fieldTrial!==useFieldTrial;
       followingWildlife=null;naturalCrawl=false;fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
       $('lightingReadings').hidden=$('visibleStars').hidden=fieldTrial;
@@ -2868,14 +3115,23 @@
       syncFixtures();
       showView('model');hatchlingTime=0;resetTracks();
       if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
-      else{camera.position.set(16,10,8);camera.lookAt(4,0,6);}
+      else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
     }
-    $('replayHatchlings').onclick=()=>replay(false);
+    $('replayHatchlings').onclick=()=>{
+      showHatchlingPaths.checked=true;
+      showHatchlingPaths.onchange();
+      replay(false);
+    };
+    $('replayComparison').onclick=$('replayHatchlings').onclick;
     trialButton.onclick=()=>replay(!fieldTrial);
     function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks){
       if(!animal)return;
       showView('model');ground=false;placingObserver=false;placingPole=false;updateObserverControls();
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
+      focusMinDistance=focusOffset.length()*.55;
+      focusOrbit.setFromVector3(focusOffset);
+      $('viewHint').textContent='Drag to orbit · Scroll to zoom · Q to release';
+      renderer.domElement.focus({preventScroll:true});
       previousFocusPosition.copy(animal.position);
       followingTracks=showTracks;followAnimalHeading=followHeading;
       trackViewOffset.copy(focusOffset);
@@ -3010,7 +3266,7 @@
       return Math.hypot(first.x-second.x,first.y-second.y);
     }
     view.onpointerdown=event=>{
-      followingWildlife=null;view.focus();view.setPointerCapture(event.pointerId);
+      view.focus();view.setPointerCapture(event.pointerId);
       previewPointer=null;
       if(poleGhost)poleGhost.visible=false;
       if(event.pointerType==='touch'){
@@ -3038,6 +3294,12 @@
       if(!drag)return;
       const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
       drag={x:event.clientX,y:event.clientY,travel:drag.travel+Math.hypot(dx,dy)};
+      if(followingWildlife){
+        focusOrbit.theta-=dx*.006;
+        focusOrbit.phi=T.MathUtils.clamp(focusOrbit.phi-dy*.006,.25,1.52);
+        focusOffset.setFromSpherical(focusOrbit);
+        return;
+      }
       camera.rotation.y-=dx*.004;
       camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-dy*.004,-1.53,1.53);
     };
@@ -3047,7 +3309,7 @@
         if(!touches.size)pinching=false;
         return;
       }
-      if(drag&&drag.travel<6) {
+      if(drag&&drag.travel<6&&!followingWildlife) {
         if(placingPole){
           const hit=pickSurface(event.clientX,event.clientY);
           const valid=validGroundPoint(hit?.point);
@@ -3084,7 +3346,12 @@
       drag=null;view.onpointerleave();
     };
     function zoomView(distance){
-      followingWildlife=null;
+      if(followingWildlife){
+        focusOrbit.radius=T.MathUtils.clamp(focusOrbit.radius*Math.exp(-distance*.13),focusMinDistance,45);
+        focusOffset.setFromSpherical(focusOrbit);
+        view.focus({preventScroll:true});
+        return;
+      }
       camera.getWorldDirection(direction);
       camera.position.addScaledVector(direction,distance);
     }
@@ -3118,6 +3385,14 @@
         if(!event.repeat)rotatePole(event.shiftKey?-1:1);
         return;
       }
+      if(followingWildlife){
+        if(key==='q'||key==='escape'){
+          followingWildlife=null;keys.clear();updateObserverControls();
+          event.preventDefault();
+        }else if('wasde'.includes(key)&&key.length===1)event.preventDefault();
+        return;
+      }
+      if(key==='q'&&event.repeat&&!keys.has(key))return;
       if('wasdqe'.includes(key)&&key.length===1){followingWildlife=null;event.preventDefault();keys.add(key);}
     };
     view.onkeyup=event=>keys.delete(event.key.toLowerCase());
@@ -3128,9 +3403,13 @@
 
     let wildlifeLightingRevision=-1;
     let nestLighting,mothLamp;
+    const routeComparison=$('routeComparison');
+    $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
     let renderedFirstFrame=false;
     renderer.setAnimationLoop(()=>{
       const dt=Math.min(.06,clock.getDelta());
+      const hideComparison=fieldTrial||activeView!=='model';
+      if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
       if(activeView!=='model')return;
       if(previewPointer){
         if(placingPole&&!drag)showPolePreview(pickSurface(...previewPointer)?.point);
@@ -3147,12 +3426,15 @@
       }
       camera.position.addScaledVector(direction,(Number(keys.has('w'))-Number(keys.has('s')))*dt*10);
       camera.position.addScaledVector(side,(Number(keys.has('d'))-Number(keys.has('a')))*dt*10);
-      camera.position.y=T.MathUtils.clamp(camera.position.y+(Number(keys.has('e'))-Number(keys.has('q')))*dt*8,walkingElevation(camera.position.z,camera.position.x)+.12,105);
+      if(!followingWildlife)camera.position.y=T.MathUtils.clamp(camera.position.y+(Number(keys.has('e'))-Number(keys.has('q')))*dt*8,walkingElevation(camera.position.z,camera.position.x)+.12,105);
       const active=before?original:lights;
       if(wildlifeLightingRevision!==lightingRevision){
         wildlifeLightingRevision=lightingRevision;
         nestLighting=strongestAtNest(active);
         mothLamp=mothAttractor(active);
+        const editedExposure=before?strongestAtNest(lights).exposure:nestLighting.exposure;
+        const oceanCount=sensitivities.filter(sensitivity=>editedExposure<=sensitivity).length;
+        $('editedOceanCount').value=`${oceanCount} of ${sensitivities.length} toward ocean`;
       }
       const {lamp:attractingLight,exposure}=nestLighting;
       const routes=sensitivities.map((sensitivity,i)=>fieldTrial?(i===0||i===2||i===5):exposure>sensitivity);
@@ -3289,14 +3571,36 @@
         const message=Math.abs(batDetour)>1?'Bat flight · Detouring from the lit corridor.':'Bat flight · Following its usual corridor.';
         if($('batStatus').textContent!==message)$('batStatus').textContent=message;
       }
+      const {crab,firefly}=coastalWildlife;
+      const near=(firefly&&followingWildlife===firefly.root) ? 0.003 : 0.08;
+      if(camera.near!==near){
+        camera.near=near;
+        camera.updateProjectionMatrix();
+      }
+      if(crab){
+        const {x,z}=crab.root.position;
+        crab.phase+=dt*.026;
+        placeShoreCrab(crab,level);
+        if(crab.level===level)crab.mixer.update(Math.hypot(crab.root.position.x-x,crab.root.position.z-z)/crab.speed);
+        crab.level=level;
+      }
+      if(firefly){
+        firefly.phase+=dt*.58;
+        placeFirefly(firefly);
+        firefly.mixer.update(dt);
+        const frame=1+firefly.actions[0].time*24;
+        const pulse=Math.max(Math.exp(-(((frame-32)/7)**2)),Math.exp(-(((frame-78)/7)**2)));
+        firefly.lantern.emissiveIntensity=.6+11.4*pulse;
+      }
       const [lampX,lampZ]=opticPosition(fieldTrial?trialSource:attractingLight);
+      updateBirdDemo(dt);
       const mode=`${fieldTrial}:${lampX}:${lampZ}:${routes.join(',')}`;
       if(mode!==wildlifeMode){
         wildlifeMode=mode;hatchlingTime=0;resetTracks();
         const inland=routes.filter(Boolean).length;
         $('wildlifeResult').textContent=fieldTrial
           ?'Field trial at 25 m · 37% of 49 hatchlings headed toward the amber lamp. In this replay, 3 of 8 head toward it (amber paths). The others crawl seaward (blue paths). The ring marks where researchers recorded crawl direction.'
-          :`Simulated routes · ${inland} of ${routes.length} toward ${inland?attractingLight.name:'a lamp'}, compared with ${originalInland} of ${routes.length} under original lighting.`;
+          :`${routes.length-inland} head toward the ocean · ${inland} head toward ${inland?attractingLight.name:'a lamp'} (${originalInland} under original lighting).`;
       }
       hatchlingTime+=dt;
       waves.forEach(({wave,positions,rest,shore},i)=>{
@@ -3330,7 +3634,7 @@
         const z=T.MathUtils.lerp(startZ,targetZ,progress);
         const x=T.MathUtils.lerp(startX,targetX,progress);
         const {line,positions}=trialPaths[i];
-        line.visible=fieldTrial&&progress>0;
+        line.visible=(fieldTrial||showHatchlingPaths.checked&&!followingWildlife&&!birdDemo)&&progress>0;
         if(line.visible){
           line.material.color.set(attracted?'#f3a94f':'#86cde7');
           for(let segment=0;segment<=trialPathSegments;segment++){
@@ -3368,6 +3672,7 @@
           ?trackViewOffset.copy(focusOffset).applyAxisAngle(trackViewUp,followingWildlife.rotation.y)
           :focusOffset;
         desiredPosition.copy(followingWildlife.position).add(offset);
+        desiredPosition.y=Math.max(desiredPosition.y,sandElevation(desiredPosition.z,desiredPosition.x)+.006);
         camera.position.lerp(desiredPosition,1-Math.exp(-dt*9));
         focusTarget.copy(followingWildlife.position);
         focusTarget.y+=focusHeight;
