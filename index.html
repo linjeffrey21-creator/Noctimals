@@ -2709,6 +2709,22 @@
                     }
                   }
                 }
+                if(kind==='firefly'){
+                  // Seat the entire head rig under the pronotum in model space.
+                  const head=gltf.scene.getObjectByName('Head');
+                  gltf.scene.updateMatrixWorld(true);
+                  const origin=head.parent.worldToLocal(gltf.scene.localToWorld(new T.Vector3()));
+                  const shift=head.parent.worldToLocal(gltf.scene.localToWorld(new T.Vector3(0,.0015,.010))).sub(origin);
+                  head.position.add(shift);
+                  const headTrack=clip.tracks.find(track=>track.name==='Head.position');
+                  if(headTrack){
+                    for(let i=0;i<headTrack.values.length;i+=3){
+                      headTrack.values[i]+=shift.x;
+                      headTrack.values[i+1]+=shift.y;
+                      headTrack.values[i+2]+=shift.z;
+                    }
+                  }
+                }
                 const [animal]=spawnAnimals(gltf,1);
                 animal.phase=kind==='crab'?.45:0;
                 if(kind==='crab'){
@@ -2717,14 +2733,6 @@
                 }else{
                   animal.root.scale.setScalar(.1);
                   animal.lantern=lantern;
-                  // Bridge the gap beneath the pronotum without moving the eyes or antenna rig.
-                  const head=animal.root.getObjectByName('Head');
-                  const bridge=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({color:'#33251c',roughness:.58}));
-                  bridge.scale.set(.006,.005,.0105);
-                  animal.root.updateMatrixWorld(true);
-                  bridge.position.copy(head.worldToLocal(animal.root.localToWorld(new T.Vector3(0,.038,-.0355))));
-                  bridge.quaternion.copy(head.getWorldQuaternion(new T.Quaternion()).invert()).multiply(animal.root.getWorldQuaternion(new T.Quaternion()));
-                  head.add(bridge);
                   animal.lantern.emissive.set('#c8ff3a');
                   animal.lantern.emissiveIntensity=.6;
                   placeFirefly(animal);
