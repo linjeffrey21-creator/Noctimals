@@ -152,7 +152,7 @@
   .panel-nav button[aria-pressed=true]{border-bottom-color:var(--collar);color:var(--lunar)}
   .panel-nav button:hover{background:var(--sky-tint)}
   .control-panel{padding:8px 10px}
-  .choices{margin-bottom:6px;padding:0;border:1px solid var(--edge)}
+  .choices{margin-bottom:6px;padding:0;border:1px solid var(--edge);max-height:134px;overflow:auto}
   .choices button{border:0;border-bottom:1px solid var(--edge)}
   .choices button:last-child{border-bottom:0}
   .metrics{margin-top:8px;padding-top:8px}
@@ -201,6 +201,7 @@
   .comparison-result output{font-size:12px}
   .comparison-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
   #birdResult,#wildlifeResult{flex:1;font-size:12px}
+  .scene-time{flex:none;margin:7px 10px;padding-bottom:7px;border-bottom:1px solid var(--edge)}
   .activity-options{margin-top:10px;padding-top:8px;border-top:1px solid var(--edge)}
   @media(max-width:760px){
     .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"controls" "scene" "results"}
@@ -231,7 +232,7 @@
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Pole to place<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option></select></label>
       <button id="placePole" aria-pressed="false" disabled>Place pole</button>
       <button id="movePole" aria-pressed="false" disabled>Move selected pole</button>
-<button id="placeObserver" aria-pressed="false">Place observer</button><div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit" aria-label="Reset viewpoint">↻ View</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
+<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit" aria-label="Reset viewpoint">↻ View</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
@@ -257,6 +258,7 @@
         <button class="activity" type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15 2c0 5 2 7 7 7-5 0-7 2-7 7 0-5-2-7-7-7 5 0 7-2 7-7M7 11c0 4 2 6 6 6-4 0-6 2-6 6 0-4-2-6-6-6 4 0 6-2 6-6"/></svg> Night sky</button>
         <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button><button type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
       </nav>
+      <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
       <section class="control-panel" id="panel-lighting" aria-label="Lighting">
       <h2>Edit a fixture</h2><div class="choices" id="choices"></div>
       <p id="solarEstimate" hidden></p>
@@ -276,7 +278,6 @@
       </details>
       </section>
       <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway sky</summary>
-        <label>Sky date and time (New York)<input id="skyDateTime" type="datetime-local"></label>
         <label><input id="skyFigures" type="checkbox"> Show constellation outlines</label>
         <p id="skyStatus" role="status">Loading the sky…</p>
         <p id="moonStatus"></p>
@@ -289,10 +290,7 @@
       </details>
       </section>
       <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
-        <label>Prediction date (UTC) <input id="tideDate" type="date"></label>
-        <button id="loadTide">Load NOAA predictions</button>
-        <label>Time <output id="tideTime" for="tideMinute"></output><input id="tideMinute" type="range" min="0" max="1439" step="1" value="1200" disabled></label>
-        <label><input id="matchSkyToTide" type="checkbox" disabled> Match sky to tide time</label>
+        <button id="loadTide" hidden>Load NOAA predictions</button>
         <button id="tidePlay" type="button" disabled>Play tide</button>
         <button id="tideLow" disabled>Low tide</button> <button id="tideHigh" disabled>High tide</button> <button id="shoreView" disabled>View shoreline</button>
         <label>Offshore wave sample<select id="waveSample"><option value="calm">Calmer · 0.43 m</option><option value="rough">Rougher · 1.78 m</option></select></label>
@@ -335,6 +333,7 @@
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
         <p>The deck uses the typical 40-foot width documented in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">Rockaway Boardwalk Reconstruction assessment</a>. Its supports and ramp are simplified.</p>
+        <p>The inland edge of the deck follows the building footprints it meets. The adjacent ground has been raised to meet the boardwalk in the model.</p>
         <p>Road alignments and widths come from the <a href="https://data.cityofnewyork.us/City-Government/NYC-Street-Centerline-CSCL-/inkn-q76z">NYC Street Centerline dataset</a>. Pavement and markings are simplified.</p>
         <p>The shore protection groyne and landscaped strips beside the boardwalk follow the visible layout in the <a href="https://www.google.com/maps/@40.582806,-73.817611,520m/data=!3m1!1e3">Google Maps satellite reference</a>. Individual rocks and garden paths are approximate.</p>
         <p>Ocean tide uses six-minute predictions from <a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8516881">NOAA East Rockaway Inlet station 8516881</a>. A November 17, 2026 UTC sample is bundled. The beach uses a 460 m by 290 m terrain grid sampled every 2 m from <a href="https://www.usgs.gov/3d-elevation-program">USGS 3DEP</a>. The ocean surface extends beyond the grid and uses the nearest edge height there. At this station, mean lower low water is 0.872 m below the NAVD88 datum used by the terrain. The model uses this offset to align the tide with the beach. Breaking waves are illustrative. <a href="https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8516881/datums.json?units=metric">NOAA station datums</a>.</p>
@@ -432,7 +431,7 @@
     {name:'Boardwalk east', x:22, y:-14, power:65, on:true, shield:'full'},
   ];
   const meter = {x:4,y:-14};
-  let placingObserver=false, placingPole=false, ground=false, lookUp=.38, windowMode='all';
+  let placingPole=false, ground=false, lookUp=.38, windowMode='all';
   let storefrontMode='district';
   function windowsOn(mode,beachFacing){return mode==='all'||mode==='inland'&&!beachFacing;}
   function windowSkyGlow(mode,emission,daylightMix){
@@ -491,7 +490,7 @@
     const panel=$('solarEstimate');
     panel.hidden=light.kind!=='solar';
     if(panel.hidden)return;
-    const time=new Date(parseRockawayTime($('skyDateTime').value));
+    const time=new Date(sceneTime());
     const date=Number.isFinite(time.getTime())?time:new Date();
     const yaw=poleYaw(light);
     const {wattHours,hours,nightHours}=solarRuntime(date,light.on?light.power:0,yaw);
@@ -546,7 +545,7 @@
   }));
   const sceneZeroNAVD88=elevationProfile?(elevationProfile[91]+elevationProfile[92])/2:0;
   const mllwNAVD88=-.872;
-  function sandElevation(z,x=0){
+  function surveyedElevation(z,x=0){
     if(terrainGrid){
       const row=Math.max(0,Math.min(145,(z+197)/2));
       const col=Math.max(0,Math.min(230,(x+230)/2));
@@ -594,9 +593,41 @@
     :(tideHeight??.82)-coast.crestMLLW;
   const deckZ=-14,deckWidth=12.192;
   const deckHeight=Math.max(...Array.from({length:8},(_,i)=>
-    Math.max(...Array.from({length:221},(_,j)=>sandElevation(deckZ-7+2*i,-220+2*j)))
+    Math.max(...Array.from({length:221},(_,j)=>surveyedElevation(deckZ-7+2*i,-220+2*j)))
   ))+.18;
   const deckEdge=deckZ+deckWidth/2;
+  const deckBack=deckZ-deckWidth/2;
+  const deckCutEdges=[];
+  const deckBreaks=new Set([-220,220]);
+  for(const {rings} of window.rockawayBuildings||[]){
+    const exterior=rings[0];
+    for(let i=0;i<exterior.length;i++){
+      const [ax,az]=exterior[i],[bx,bz]=exterior[(i+1)%exterior.length];
+      if(ax===bx||Math.max(az,bz)<=deckBack||Math.min(ax,bx)>=220||Math.max(ax,bx)<=-220)continue;
+      const slope=(bz-az)/(bx-ax);
+      const lo=Math.max(-220,Math.min(ax,bx)),hi=Math.min(220,Math.max(ax,bx));
+      deckCutEdges.push({lo,hi,ax,az,slope});
+      deckBreaks.add(lo);deckBreaks.add(hi);
+      if(slope){
+        const crossing=ax+(deckBack-az)/slope;
+        if(crossing>lo&&crossing<hi)deckBreaks.add(crossing);
+      }
+    }
+  }
+  function deckRearEdge(x){
+    let rear=deckBack;
+    for(const edge of deckCutEdges){
+      if(x>=edge.lo&&x<=edge.hi)rear=Math.max(rear,edge.az+(x-edge.ax)*edge.slope);
+    }
+    return Math.min(deckEdge,rear);
+  }
+  function sandElevation(z,x=0){
+    const raw=surveyedElevation(z,x);
+    if(z>-13||Math.abs(x)>220)return raw;
+    const rear=deckRearEdge(x);
+    const blend=Math.max(0,Math.min(1,(rear+2.5-z)/2.5));
+    return raw+Math.max(0,deckHeight-.06-raw)*blend*blend*(3-2*blend);
+  }
   const rampEnd=5,rampX=1,rampWidth=3.4;
   const rampRun=rampEnd-deckEdge;
   const rampSegments=40;
@@ -615,7 +646,7 @@
   }
   function walkingElevation(z,x=0){
     const groundHeight=sandElevation(z,x);
-    if(Math.abs(x)<=220&&Math.abs(z-deckZ)<=deckWidth/2)return deckHeight;
+    if(Math.abs(x)<=220&&z<=deckEdge&&z>=deckRearEdge(x))return deckHeight;
     if(Math.abs(x-rampX)<=rampWidth/2&&z>=deckEdge&&z<=rampEnd){
       return Math.max(groundHeight,rampElevation(z));
     }
@@ -662,10 +693,8 @@
     return height*depthFactor*(primary+crossing+chop);
   }
   let tideHeight=null, tideEvents=[], tideDay=null, tideRequest=0, tideSource='';
-  let tidePlayback=null;
-  const predictionDate=$('tideDate');
+  let tidePlayback=null,lastTideDate=null;
   const tideSample=window.rockawayTideSample;
-  predictionDate.value=tideSample?'2026-11-17':new Date().toISOString().slice(0,10);
   const dateParam=time=>new Date(time).toISOString().slice(0,10).replaceAll('-','');
   const rockawayClock=new Intl.DateTimeFormat('en-US',{
     timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',
@@ -697,117 +726,101 @@
     const ratio=(time-a.time)/(b.time-a.time);
     return a.height+(b.height-a.height)*ratio;
   }
-  function updateTide(){
-    const minutes=Number($('tideMinute').value);
-    const display=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')+' UTC';
-    const selectedMidnight=Date.parse(predictionDate.value+'T00:00:00Z');
-    $('tideTime').value=Number.isFinite(selectedMidnight)
-      ?`${display} · ${rockawayClock.format(selectedMidnight+minutes*60000)}`:display;
-    tideHeight=tideDay===null?null:tideAt(tideEvents,tideDay+minutes*60000);
-    return display;
+  const sceneClock=$('skyDateTime');
+  sceneClock.value=(tideSample?'2026-11-17':rockawayInputTime(Date.now()).slice(0,10))+'T22:00';
+  function sceneTime(){
+    return Number(sceneClock.dataset.sceneTime??parseRockawayTime(sceneClock.value));
   }
-  function matchSkyToTide(){
-    if(tideHeight===null||!$('matchSkyToTide').checked)return;
-    const time=tideDay+Number($('tideMinute').value)*60000;
-    const sky=$('skyDateTime');
-    const dateTime=rockawayInputTime(time);
-    if(sky.value===dateTime&&sky.dataset.tideTime===String(time))return;
-    sky.value=dateTime;
-    sky.dataset.tideTime=String(time);
-    sky.dispatchEvent(new Event('input'));
+  function setSceneTime(time){
+    sceneClock.value=rockawayInputTime(time);
+    sceneClock.dataset.sceneTime=String(time);
+    sceneClock.dispatchEvent(new Event('input'));
   }
-  $('matchSkyToTide').onchange=matchSkyToTide;
+  function sceneDayBounds(){
+    const date=sceneClock.value.slice(0,10);
+    const midnight=Date.parse(date+'T00:00:00Z');
+    if(!Number.isFinite(midnight))return null;
+    const next=new Date(midnight+86400000).toISOString().slice(0,10);
+    return [parseRockawayTime(date+'T00:00'),parseRockawayTime(next+'T00:00')];
+  }
   function stopTidePlayback(){
     clearInterval(tidePlayback);
     tidePlayback=null;
     $('tidePlay').textContent='Play tide';
   }
-  $('tideMinute').oninput=event=>{
-    if(event?.isTrusted)stopTidePlayback();
-    updateTide();
-    if(tideHeight!==null)$('tideStatus').textContent=`${tideHeight.toFixed(2)} m above MLLW · NOAA 8516881 ${tideSource}`;
-    matchSkyToTide();
-  };
-  $('tidePlay').onclick=()=>{
-    if(tideDay===null)return;
-    if(tidePlayback!==null){stopTidePlayback();return;}
-    const slider=$('tideMinute');
-    if(Number(slider.value)>=1439){
-      slider.value=0;
-      slider.oninput();
+  function updateTide(){
+    const time=sceneTime(),bounds=sceneDayBounds();
+    const date=bounds?.[0]??null;
+    if(lastTideDate!==date){
+      lastTideDate=date;
+      ++tideRequest;
+      $('loadTide').disabled=false;
     }
+    if(tideSample&&bounds&&tideDay!==bounds[0]){
+      const first=tideSample.first,last=first+(tideSample.heights.length-1)*360000;
+      if(bounds[0]>=first&&bounds[1]<=last){
+        tideDay=bounds[0];
+        tideEvents=tideSample.heights.map((height,i)=>({time:first+i*360000,height}));
+        tideSource='bundled prediction';
+      }
+    }
+    const available=Boolean(bounds&&tideDay===bounds[0]&&Number.isFinite(time));
+    tideHeight=available?tideAt(tideEvents,time):null;
+    $('tideLow').disabled=$('tideHigh').disabled=$('tidePlay').disabled=tideHeight===null;
+    $('loadTide').hidden=tideHeight!==null;
+    $('tideStatus').textContent=tideHeight!==null
+      ?tideHeight.toFixed(2)+' m above MLLW · NOAA 8516881 '+tideSource
+      :'Load NOAA predictions for the selected scene date. Water is at the illustrative level.';
+  }
+  $('tidePlay').onclick=()=>{
+    if(tideHeight===null)return;
+    if(tidePlayback!==null){stopTidePlayback();return;}
+    const [start,nextDay]=sceneDayBounds(),end=nextDay-60000;
+    if(sceneTime()>=end)setSceneTime(start);
     $('tidePlay').textContent='Pause tide';
     tidePlayback=setInterval(()=>{
-      const minute=Math.min(1439,Number(slider.value)+2);
-      slider.value=minute;
-      slider.oninput();
-      if(minute===1439)stopTidePlayback();
-    },100);
+      const time=Math.min(end,sceneTime()+10*60000);
+      setSceneTime(time);
+      if(time===end)stopTidePlayback();
+    },450);
   };
   function jumpToTide(high){
-    if(tideDay===null)return;
+    if(tideHeight===null)return;
     stopTidePlayback();
-    const end=tideDay+1439*60000;
-    const points=[
-      {time:tideDay,height:tideAt(tideEvents,tideDay)},
-      ...tideEvents.filter(point=>point.time>tideDay&&point.time<end),
-      {time:end,height:tideAt(tideEvents,end)},
-    ];
+    const [start,nextDay]=sceneDayBounds(),end=nextDay-60000;
+    const points=[{time:start,height:tideAt(tideEvents,start)},...tideEvents.filter(p=>p.time>start&&p.time<end),{time:end,height:tideAt(tideEvents,end)}];
     const extreme=points.reduce((a,b)=>(high?b.height>a.height:b.height<a.height)?b:a);
-    $('tideMinute').value=(extreme.time-tideDay)/60000;
-    $('tideMinute').oninput();
+    setSceneTime(extreme.time);
   }
   $('tideLow').onclick=()=>jumpToTide(false);
   $('tideHigh').onclick=()=>jumpToTide(true);
-  function showTides(day,events,source){
-    const first=events.findIndex(event=>event.time===day);
-    // Include the next midnight so the final minutes can be interpolated.
-    const samples=first<0?[]:events.slice(first,first+241);
-    if(samples.length!==241||samples.some((sample,i)=>sample.time!==day+i*360000||!Number.isFinite(sample.height)))return false;
-    tideDay=day;tideEvents=samples;tideSource=source;
-    $('tideMinute').disabled=$('tideLow').disabled=$('tideHigh').disabled=$('tidePlay').disabled=false;
-    $('matchSkyToTide').disabled=false;
-    $('tideMinute').oninput();
-    return true;
-  }
-  function showTideSample(){
-    if(!tideSample)return false;
-    const day=Date.parse(predictionDate.value+'T00:00:00Z');
-    if(day!==tideSample.first+86400000)return false;
-    return showTides(day,tideSample.heights.map((height,i)=>({time:tideSample.first+i*360000,height})),'bundled prediction');
-  }
-  predictionDate.onchange=()=>{
-    stopTidePlayback();
-    ++tideRequest;tideDay=null;tideHeight=null;tideEvents=[];
-    $('tideMinute').disabled=$('tideLow').disabled=$('tideHigh').disabled=$('tidePlay').disabled=true;
-    $('matchSkyToTide').disabled=true;
-    $('loadTide').disabled=false;updateTide();
-    if(!showTideSample())$('tideStatus').textContent='Load predictions for the selected date.';
-  };
   $('loadTide').onclick=async()=>{
-    const day=Date.parse(predictionDate.value+'T00:00:00Z');
-    if(!Number.isFinite(day)){$('tideStatus').textContent='Choose a date first.';return;}
-    const request=++tideRequest;
+    const bounds=sceneDayBounds();
+    if(!bounds||!Number.isFinite(sceneTime())){$('tideStatus').textContent='Choose a valid scene time first.';return;}
+    const [start,end]=bounds,request=++tideRequest;
     $('loadTide').disabled=true;$('tideStatus').textContent='Loading NOAA predictions…';
-    try {
-      const params=new URLSearchParams({begin_date:dateParam(day-86400000),end_date:dateParam(day+86400000),station:'8516881',product:'predictions',datum:'MLLW',time_zone:'gmt',interval:'6',units:'metric',format:'json',application:'NightShift'});
+    try{
+      const params=new URLSearchParams({begin_date:dateParam(start),end_date:dateParam(end),station:'8516881',product:'predictions',datum:'MLLW',time_zone:'gmt',interval:'6',units:'metric',format:'json',application:'Noctimals'});
       const result=await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?'+params,{signal:AbortSignal.timeout(12000)});
       if(!result.ok)throw new Error('NOAA returned '+result.status);
       const data=await result.json();
       const events=(data.predictions||[]).map(row=>({
-        time:Date.parse(String(row.t).replace(' ','T')+'Z'),
-        height:String(row.v??'').trim()===''?NaN:Number(row.v),
-      }))
-        .filter(event=>Number.isFinite(event.time)&&Number.isFinite(event.height)).sort((a,b)=>a.time-b.time);
-      if(request!==tideRequest)return;
-      if(!showTides(day,events,'prediction'))throw new Error('Incomplete station data');
-    } catch {
-      if(request===tideRequest)$('tideStatus').textContent=tideHeight===null?'NOAA could not be reached for this date. Water remains at the illustrative level.':'NOAA refresh failed. The last loaded prediction is still shown.';
-    } finally {
+        time:Date.parse(String(row.t).replace(' ','T')+'Z'),height:String(row.v??'').trim()===''?NaN:Number(row.v),
+      })).filter(event=>Number.isFinite(event.time)&&Number.isFinite(event.height)).sort((a,b)=>a.time-b.time);
+      if(request!==tideRequest||sceneDayBounds()?.[0]!==start)return;
+      if(tideAt(events,start)===null||tideAt(events,end)===null||
+        events.some((event,i)=>i>0&&event.time-events[i-1].time!==360000))throw new Error('Incomplete station data');
+      tideDay=start;tideEvents=events;tideSource='prediction';updateTide();
+    }catch{
+      if(request===tideRequest&&sceneDayBounds()?.[0]===start)$('tideStatus').textContent='NOAA predictions were unavailable for this date. Water is at the illustrative level.';
+    }finally{
       if(request===tideRequest)$('loadTide').disabled=false;
     }
   };
-  if(!showTideSample())updateTide();
+  sceneClock.onchange=()=>{
+    if(tideHeight===null&&Number.isFinite(sceneTime())&&!$('loadTide').disabled)$('loadTide').click();
+  };
+  updateTide();
   function upwardFraction(light){
     const direction=beamDirection(light);
     return direction==='up'?1:direction==='all'?.5:light.shield==='open'?.15:0;
@@ -994,11 +1007,6 @@
     return [width/2+across*scale,screenHeight*.54+(depth*.49-z*.9)*scale];
   }
 
-  function groundPoint(x,y) {
-    const across=(x-width/2)/scale;
-    const depth=(y-screenHeight*.54)/(scale*.49);
-    return {x:across*Math.cos(azimuth)+depth*Math.sin(azimuth),y:-across*Math.sin(azimuth)+depth*Math.cos(azimuth)};
-  }
   function line(points,color,weight=1,fill) {
     ctx.beginPath();
     points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
@@ -1192,28 +1200,26 @@
   $('orbit').onclick=()=>{if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
   function updateObserverControls() {
     $('placementRotation').hidden=!placingPole;
-    $('cancelPlacement').hidden=!(placingPole||placingObserver);
-    $('placeObserver').setAttribute('aria-pressed',placingObserver);
+    $('cancelPlacement').hidden=!placingPole;
     $('placePole').setAttribute('aria-pressed',placingPole==='new');
     $('movePole').setAttribute('aria-pressed',placingPole==='move');
     $('groundView').setAttribute('aria-pressed',ground);
     $('groundView').textContent=ground?'Back to map':'Look from ground';
-    $('viewHint').textContent=placingPole?'Move pointer to preview · R to rotate · Click dry ground or the boardwalk to confirm · Esc to cancel':placingObserver?'Click dry ground or the boardwalk to place the observer.':window.nightShift3D?'Drag to look · W A S D to move · Q / E to descend / ascend · Scroll to fly forward or back':ground?'Drag to look around and up. Stars are illustrative · Toggle Original lighting to compare.':views.model;
+    $('viewHint').textContent=placingPole?'Move pointer to preview · R to rotate · Click dry ground or the boardwalk to confirm · Esc to cancel':window.nightShift3D?'Drag to look · W A S D to move · Q / E to descend / ascend · Scroll to fly forward or back':ground?'Drag to look around and up. Stars are illustrative · Toggle Original lighting to compare.':views.model;
   }
   function cancelPlacement(){
-    placingPole=false;placingObserver=false;updateObserverControls();draw();
+    placingPole=false;updateObserverControls();draw();
   }
   $('cancelPlacement').onclick=cancelPlacement;
-  $('placeObserver').onclick=()=>{const next=!placingObserver;if(ground&&window.nightShift3D)window.nightShift3D.overview();ground=false;placingPole=false;placingObserver=next;updateObserverControls();draw();};
   function choosePolePlacement(mode){
     const next=placingPole===mode?false:mode;
     showView('model');if(ground)window.nightShift3D.overview();
-    placingObserver=false;placingPole=next;before=false;updateObserverControls();update();
+    placingPole=next;before=false;updateObserverControls();update();
     if(next)window.nightShift3D?.startPlacement();
   }
   $('placePole').onclick=()=>choosePolePlacement('new');
   $('movePole').onclick=()=>choosePolePlacement('move');
-  $('groundView').onclick=()=>{placingObserver=false;ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
+  $('groundView').onclick=()=>{ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
   for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>showView(view);
   canvas.onpointerdown=e=>{pointer={x:e.clientX,moved:false};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{
@@ -1228,13 +1234,6 @@
   canvas.onpointerup=e=>{
     if(pointer&&!pointer.moved){
       const rect=canvas.getBoundingClientRect();
-      if(placingObserver){
-        const point=groundPoint(e.clientX-rect.left,e.clientY-rect.top);
-        if(Math.abs(point.x)<=44&&Math.abs(point.y)<=32&&walkingElevation(point.y,point.x)>waterElevation()){
-          Object.assign(meter,point);placingObserver=false;ground=true;updateObserverControls();update();
-        }
-        pointer=null;return;
-      }
       const i=projected.findIndex(([x,y])=>Math.hypot(x-e.clientX+rect.left,y-e.clientY+rect.top)<19);
       if(i>=0){selected=i;update();}
     }
@@ -1629,9 +1628,26 @@
           diffuseColor.rgb*=1.+.14*weathering+.25*aggregate*fineDetail;
         `);
     };
-    const deck=new T.Mesh(new T.BoxGeometry(440,.32,deckWidth),concreteDeck);
+    const deckShape=new T.Shape().moveTo(-220,deckZ-deckEdge).lineTo(220,deckZ-deckEdge);
+    const deckXs=[...deckBreaks].sort((a,b)=>b-a);
+    for(let i=0;i<deckXs.length-1;i++){
+      const right=deckXs[i],left=deckXs[i+1],middle=(right+left)/2;
+      let rear=deckBack,cut;
+      for(const edge of deckCutEdges){
+        if(middle<=edge.lo||middle>=edge.hi)continue;
+        const z=edge.az+(middle-edge.ax)*edge.slope;
+        if(z>rear){rear=z;cut=edge;}
+      }
+      for(const x of [right,left]){
+        const z=cut?Math.min(deckEdge,cut.az+(x-cut.ax)*cut.slope):deckBack;
+        deckShape.lineTo(x,deckZ-z);
+      }
+    }
+    deckShape.closePath();
+    const deckGeometry=new T.ExtrudeGeometry(deckShape,{depth:.32,bevelEnabled:false}).rotateX(-Math.PI/2);
+    const deck=new T.Mesh(deckGeometry,concreteDeck);
     deck.castShadow=deck.receiveShadow=true;
-    deck.position.set(0,deckHeight-.16,deckZ);scene.add(deck);
+    deck.position.set(0,deckHeight-.32,deckZ);scene.add(deck);
     const rampThickness=.17;
     const rampGeometry=new T.BoxGeometry(rampWidth,rampThickness,rampRun,1,1,rampSegments);
     const rampVertices=rampGeometry.attributes.position;
@@ -1851,8 +1867,9 @@
     const planking=new T.MeshStandardMaterial({color:'#49392f'});
     const fence=new T.MeshStandardMaterial({color:'#837469'});
     for(let x=-216;x<=216;x+=3.6) {
-      const seam=new T.Mesh(new T.BoxGeometry(.018,.006,deckWidth),planking);
-      seam.position.set(x,deckHeight+.002,deckZ);scene.add(seam);
+      const rear=deckRearEdge(x);
+      const seam=new T.Mesh(new T.BoxGeometry(.018,.006,deckEdge-rear),planking);
+      seam.position.set(x,deckHeight+.002,(rear+deckEdge)/2);scene.add(seam);
     }
     for(let x=-46;x<=46;x+=2.4) {
       if(Math.abs(x-1)<3)continue;
@@ -2851,6 +2868,15 @@
     }
     const fixtureHeads=[];
     const fixtures=[];
+    const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
+    let renderedPoles=new Set(),poleBudgetRevision=-1,nextPoleBudget=0;
+    function rankRenderedPoles(active,cameraX,cameraZ,previous){
+      return new Set(active
+        .map((light,index)=>({index,score:(light.x-cameraX)**2+(light.y-cameraZ)**2,lit:light.on&&light.power>0}))
+        .filter(pole=>pole.lit)
+        .sort((a,b)=>a.score*(previous.has(a.index) ? .87 : 1)-b.score*(previous.has(b.index) ? .87 : 1))
+        .slice(0,renderedPoleBudget).map(pole=>pole.index));
+    }
     function createFixture(fixture,i,preview=false){
       const group=new T.Group();group.position.set(fixture.x,walkingElevation(fixture.y,fixture.x),fixture.y);scene.add(group);
       group.rotation.y=poleYaw(fixture);
@@ -2989,7 +3015,7 @@
         fixture.lamp.shadow.camera.up.set(-Math.sin(yaw),0,-Math.cos(yaw));
       });
       if(moved&&sunlight.castShadow)sunlight.shadow.needsUpdate=true;
-      $('placePole').disabled=lights.length>=6;
+      $('placePole').disabled=false;
       $('movePole').disabled=false;
     }
 
@@ -3112,7 +3138,6 @@
     let nextVisibilityReadout=0;
     const fieldTrialSkyTime=Date.UTC(2026,10,17,5);
     const skyControl=$('skyDateTime');
-    skyControl.value ||= rockawayInputTime(Date.now()).slice(0,10)+'T22:00';
     const starGeometry=new T.BufferGeometry();
     const starMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{threshold:{value:1},time:{value:0},pixelRatio:{value:renderer.getPixelRatio()}},vertexShader:`
       attribute float brightness; attribute float colorIndex; varying float light; varying float phase; varying float spectralColor;
@@ -3191,7 +3216,7 @@
       }
     }
     function rebuildSky(){
-      const time=fieldTrial?fieldTrialSkyTime:Number(skyControl.dataset.tideTime??parseRockawayTime(skyControl.value));
+      const time=fieldTrial?fieldTrialSkyTime:sceneTime();
       if(!Number.isFinite(time)){
         $('skyStatus').textContent='Choose a valid New York date and time.';
         return;
@@ -3263,13 +3288,15 @@
     }
     skyControl.oninput=event=>{
       if(event?.isTrusted){
-        $('matchSkyToTide').checked=false;
-        delete skyControl.dataset.tideTime;
+        stopTidePlayback();
+        delete skyControl.dataset.sceneTime;
         if(fieldTrial&&Number.isFinite(parseRockawayTime(skyControl.value))){
+          updateTide();
           replay(false);
           return;
         }
       }
+      updateTide();
       rebuildSky();
       updateSolarEstimate(before?(original[selected]||original[1]):lights[selected]);
     };
@@ -3280,18 +3307,18 @@
     let poleGhost=null,ghostKind='',placementYaw=0;
     let drag;
     camera.rotation.order='YXZ';
-    function overview(){followingWildlife=null;ground=false;placingObserver=false;camera.position.set(57,47,94);camera.lookAt(0,-1,22);updateObserverControls();}
+    function overview(){followingWildlife=null;ground=false;camera.position.set(57,47,94);camera.lookAt(0,-1,22);updateObserverControls();}
     function reposition(){followingWildlife=null;if(!ground){overview();return;}camera.position.set(meter.x,walkingElevation(meter.y,meter.x)+1.65,meter.y);camera.rotation.set(.57,Math.PI,0,'YXZ');}
     $('shoreView').disabled=false;
     $('shoreView').onclick=()=>{
-      showView('model');followingWildlife=null;ground=false;placingObserver=false;placingPole=false;
+      showView('model');followingWildlife=null;ground=false;placingPole=false;
       camera.position.set(18,sandElevation(19,18)+9,19);
       camera.lookAt(0,waterElevation(),48);
       updateObserverControls();
     };
     $('lookUp').onclick=()=>{
       if(!ground){ground=true;reposition();}
-      placingObserver=false;placingPole=false;followingWildlife=null;
+      placingPole=false;followingWildlife=null;
       camera.rotation.x=Math.PI/2-.015;
       updateObserverControls();
     };
@@ -3299,13 +3326,13 @@
       if(!moon.visible)return;
       showView('model');
       ground=true;reposition();
-      placingObserver=false;placingPole=false;
+      placingPole=false;
       camera.lookAt(focusTarget.copy(camera.position).add(moonDirection));
       updateObserverControls();
     };
     $('findSun').onclick=()=>{
       showView('model');ground=true;reposition();
-      placingObserver=false;placingPole=false;
+      placingPole=false;
       camera.lookAt(focusTarget.copy(camera.position).add(sunDirection));
       updateObserverControls();
     };
@@ -3318,7 +3345,7 @@
     trialButton.disabled=false;
     function replayBird(){
       if(fieldTrial)replay(false);
-      followingWildlife=null;ground=false;placingPole=false;placingObserver=false;
+      followingWildlife=null;ground=false;placingPole=false;
       updateObserverControls();showView('model');
       birdDemo??=createBirdDemo();
       birdDemo.lit=null;
@@ -3374,7 +3401,7 @@
     function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks){
       if(!animal)return;
       clearBirdDemo();
-      showView('model');ground=false;placingObserver=false;placingPole=false;updateObserverControls();
+      showView('model');ground=false;placingPole=false;updateObserverControls();
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
       focusMinDistance=focusOffset.length()*.55;
       focusOrbit.setFromVector3(focusOffset);
@@ -3568,16 +3595,10 @@
             lights[selected].y=hit.point.z;
             lights[selected].yaw=placementYaw;
             placingPole=false;updateObserverControls();update();
-          }else if(valid&&lights.length<6){
+          }else if(valid){
             const kind=$('poleType').value;
             lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,shield:kind==='globe'?'open':'full',spectrum:'warm',direction:kind==='globe'?'all':'down'});
             selected=lights.length-1;placingPole=false;renderFixtureChoices();updateObserverControls();update();
-          }
-        } else if(placingObserver) {
-          const hit=pickSurface(event.clientX,event.clientY);
-          if(validGroundPoint(hit?.point,.15)){
-            meter.x=hit.point.x;meter.y=hit.point.z;
-            placingObserver=false;ground=true;reposition();updateObserverControls();update();
           }
         } else {
           aimPointerRay(event.clientX,event.clientY);
@@ -3627,7 +3648,7 @@
     };
     view.onkeydown=event=>{
       const key=event.key.toLowerCase();
-      if((placingPole||placingObserver)&&key==='escape'){
+      if(placingPole&&key==='escape'){
         event.preventDefault();cancelPlacement();return;
       }
       if(placingPole&&key==='r'){
@@ -4010,6 +4031,11 @@
       glassTarget.copy(windowsOn(activeWindowMode,false)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       inlandWindowMaterial.color.lerp(glassTarget,smoothing);
       let glow=windowSkyGlow(activeWindowMode,litGlass.r,daylightWindowMix);
+      if(poleBudgetRevision!==lightingRevision||elapsed>=nextPoleBudget){
+        renderedPoles=rankRenderedPoles(active,camera.position.x,camera.position.z,renderedPoles);
+        poleBudgetRevision=lightingRevision;
+        nextPoleBudget=elapsed+.18;
+      }
       fixtures.forEach((fixture,i)=>{
         const light=active[i];
         if(!light)return;
@@ -4028,17 +4054,23 @@
           ?fixture.power*poleProfile(light).lumens*cobraPeak/cobraPhotometry.lumens
           :fixture.power*poleProfile(light).lumens*(direction==='up'?1:1-upwardFraction(light))/coneSolidAngle(fixture.lamp.angle);
         fixture.lamp.target.position.y=direction==='up'?2*height:0;
-        const castsShadow=light.on&&light.power>0&&direction==='down';
+        const renderLight=renderedPoles.has(i);
+        const castsShadow=renderLight&&light.on&&light.power>0&&direction==='down';
         const shadowSettings=castsShadow?light.shield:'off';
         if(fixture.shadowSettings!==shadowSettings){
           fixture.shadowSettings=shadowSettings;
           fixture.lamp.castShadow=castsShadow;
           fixture.lamp.shadow.needsUpdate=castsShadow;
+          if(!castsShadow&&fixture.lamp.shadow.map){
+            fixture.lamp.shadow.dispose();
+            fixture.lamp.shadow.map=null;
+            fixture.lamp.shadow.mapPass=null;
+          }
         }
         fixture.lamp.color.set(spectrum.color);fixture.spill.color.set(spectrum.color);fixture.beam.material.color.set(spectrum.color);
         fixture.spill.intensity=direction==='all'?fixture.power*poleProfile(light).lumens/(4*Math.PI):0;
-        fixture.lamp.visible=fixture.lamp.intensity>0;
-        fixture.spill.visible=fixture.spill.intensity>0;
+        fixture.lamp.visible=renderLight&&fixture.lamp.intensity>0;
+        fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
         fixture.beam.material.opacity=fixture.power*(.026+.03*fixture.openness);
         fixture.beam.position.y=direction==='up'?height*1.5:height*.5;
         fixture.beam.rotation.z=direction==='up'?Math.PI:0;
