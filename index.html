@@ -18,14 +18,14 @@
   @keyframes intro-photo{from{opacity:0}to{opacity:1}}
   @keyframes intro-type{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
   @media(prefers-reduced-motion:reduce){.intro,.intro img,.intro-name,.intro-subtitle{animation:none;transition:none}}
-  main,.layout,.stage,.viewport,#modelView,#satelliteView,#google3dView{position:absolute;inset:0}
+  main,.layout,.stage,.viewport,#modelView,#satelliteView{position:absolute;inset:0}
   main{height:100dvh;overflow:hidden}.stage{isolation:isolate}.viewport{z-index:0}
-  canvas,.map-surface,.map-surface iframe,.map-surface gmp-map-3d{display:block;width:100%;height:100%;border:0}
+  canvas,.map-surface,.map-surface iframe{display:block;width:100%;height:100%;border:0}
   canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-  .map-surface{height:100%}#google3dView{background:#101322}
+  .map-surface{height:100%}
   h1,h2,h3,p{margin:0}h1{font-size:18px;letter-spacing:-.035em}h2{font-size:16px;margin-bottom:11px}
   header{position:absolute;z-index:3;inset:16px 16px auto;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}
-  header>*{pointer-events:auto}.brand,.map-tabs,.placement-tools,.toolbar,.key-form,aside,.hint{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--edge);box-shadow:0 5px 20px #09071065}
+  header>*{pointer-events:auto}.brand,.map-tabs,.placement-tools,.toolbar,aside,.hint{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--edge);box-shadow:0 5px 20px #09071065}
   .brand{display:flex;align-items:center;gap:12px;padding:10px 15px 10px 11px;border-radius:8px 24px 24px 8px}
   .brand-orbit{width:31px;height:31px;flex:none;border:1px solid #645782;border-radius:50%;position:relative;background:#29213f}
   .brand-orbit::before{content:"";position:absolute;inset:5px;border-radius:50%;box-shadow:-4px 2px 0 var(--lunar);transform:translate(3px,-2px)}
@@ -50,7 +50,6 @@
   .placement-rotation button{width:auto;flex:1;text-align:center;margin:0}
   .placement-rotation output{min-width:39px;text-align:center;font-variant-numeric:tabular-nums}
   #placePole:not(:disabled){color:#21172c;background:#d7bcfc;border-color:#d7bcfc;font-weight:700}
-  .key-form{position:absolute;top:90px;left:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:min(420px,calc(100% - 32px));z-index:1;padding:12px;border-radius:8px}
   aside{position:absolute;z-index:2;top:65px;right:16px;width:min(350px,calc(100% - 32px));max-height:calc(100dvh - 137px);display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
   .panel-nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--edge);padding:4px;gap:2px}
   .panel-nav button{padding:5px 2px;font-size:11px;font-weight:700;background:transparent;border-color:transparent}
@@ -63,7 +62,7 @@
   .footer{font-size:12px;line-height:1.5;margin-top:10px}.footer p{margin-top:7px}.research h3{font-size:13px;color:var(--ink);margin:13px 0 4px}
   summary{color:var(--ink);font-weight:680}
   :root{--ink:#f5f3f7;--muted:#c0bacb;--panel:#201e27;--soft:#302d37;--edge:#ffffff22;--lunar:#e1d5ff}
-  .brand,.map-tabs,.placement-tools,.toolbar,.key-form,aside,.hint{background:#201e27f2;box-shadow:0 4px 14px #09081038}
+  .brand,.map-tabs,.placement-tools,.toolbar,aside,.hint{background:#201e27f2;box-shadow:0 4px 14px #09081038}
   .brand{border-radius:19px}
   .brand-orbit{background:#353044;border-color:transparent}
   .map-tabs,.toolbar,.placement-tools{border-radius:16px;padding:5px}
@@ -93,8 +92,8 @@
     --edge:#c7beb0;--lunar:#a1272e;--gold:#745209;
     --collar:#b32931;--collar-dark:#902027;--woodstock:#f9d65b;--sky-tint:#dfeaf0;
   }
-  header,.map-tabs,.toolbar,.placement-tools,.key-form,aside,.hint{color-scheme:light}
-  .brand,.map-tabs,.placement-tools,.toolbar,.key-form,aside,.hint,.header-actions{
+  header,.map-tabs,.toolbar,.placement-tools,aside,.hint{color-scheme:light}
+  .brand,.map-tabs,.placement-tools,.toolbar,aside,.hint,.header-actions{
     background:var(--panel);border-color:var(--ink);box-shadow:2px 3px 0 #211f1c80;
   }
   .brand,.map-tabs,.placement-tools,.toolbar,.header-actions,aside{border-radius:8px}
@@ -118,13 +117,13 @@
   .toolbar .compass{background:var(--sky-tint);border-radius:5px}
   .compass-needle{color:var(--lunar)}
   input{accent-color:var(--collar)}
-  #google3dView{background:#15131b}
+  
   main{display:grid;grid-template-rows:auto minmax(0,1fr)}
   header,.layout,.stage{position:relative;inset:auto}
   header{align-items:center;gap:8px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--edge)}
   .layout{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}
   .stage{min-width:0;min-height:0;container-type:inline-size}
-  .brand,.map-tabs,.placement-tools,.toolbar,.key-form,aside,.hint,.header-actions{
+  .brand,.map-tabs,.placement-tools,.toolbar,aside,.hint,.header-actions{
     border-radius:0;border-color:var(--edge);box-shadow:none;
   }
   .brand{border:0;padding:6px 0;gap:8px;min-width:0}
@@ -145,7 +144,7 @@
   .map-tabs button,.toolbar button{border:0;border-right:1px solid var(--edge)}
   .map-tabs button:last-child,.toolbar button:last-child{border-right:0}
   .hint{bottom:36px;max-width:calc(100% - 16px);padding:3px 6px}
-  .placement-tools,.key-form{top:8px;left:8px;padding:4px 8px}
+  .placement-tools{top:8px;left:8px;padding:4px 8px}
   .placement-tools button{margin-top:2px}
   aside{position:relative;inset:auto;width:306px;max-height:none;min-height:0;border:0;border-left:1px solid var(--edge)}
   .panel-nav{padding:0;gap:0}
@@ -224,13 +223,9 @@
   <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
-      <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Google Maps</button><button id="google3dTab" aria-pressed="false">Google 3D</button></nav>
+      <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Google Maps</button></nav>
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div id="google3dView" hidden>
-          <form class="key-form" id="googleSetup"><input id="googleKey" type="password" autocomplete="off" aria-label="Google Maps API key" placeholder="Google Maps API key" required><button type="submit">Load 3D map</button><p id="googleStatus" role="status">Use a browser key with the Maps JavaScript API enabled.</p></form>
-          <div class="map-surface" id="googleMap" hidden></div>
-        </div>
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Pole to place<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option></select></label>
       <button id="placePole" aria-pressed="false" disabled>Place pole</button>
       <button id="movePole" aria-pressed="false" disabled>Move selected pole</button>
@@ -825,11 +820,9 @@
   let selected = 1, azimuth = -.48, before = false, pointer, projected = [];
   let width, screenHeight, scale;
   let activeView = 'model';
-  const googleFixtures = [];
   const meadow = window.rockawayGeography.boardwalk;
   const views = {
     satellite:'Explore Rockaway Beach in satellite view. Open the lighting model to test fixtures and follow the hatchlings.',
-    google3d:'Click a fixture marker to edit it. The markers show simulated fixture settings over Google imagery.',
     model:'Drag to orbit · Click a lamp or select it from the panel · The teal ring marks the path measurement',
   };
 
@@ -846,54 +839,6 @@
     }
     if(view==='model'){updateObserverControls();draw();}
   }
-
-  function loadMaps(key) {
-    return new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      const parameters=new URLSearchParams({key,v:'beta',loading:'async',callback:'nightShiftMapsReady'});
-      const timeout=setTimeout(()=>fail('Google Maps did not respond. Check your connection and try again.'),15000);
-      function fail(message) {
-        clearTimeout(timeout);script.remove();reject(new Error(message));
-      }
-      window.nightShiftMapsReady=()=>{clearTimeout(timeout);resolve();};
-      window.gm_authFailure=()=>{
-        const message='Google rejected the key or this origin. Check billing, API access and website restrictions.';
-        $('googleSetup').hidden=false;$('googleMap').hidden=true;$('googleStatus').textContent=message;
-        fail(message);
-      };
-      script.onerror=()=>fail('Could not load Google Maps. Check your connection and try again.');
-      script.src='https://maps.googleapis.com/maps/api/js?'+parameters;
-      document.head.append(script);
-    });
-  }
-
-  $('googleSetup').onsubmit=async event=>{
-    event.preventDefault();
-    const submit=event.submitter;
-    const key=$('googleKey').value.trim();
-    if(!key)return;
-    submit.disabled=true;$('googleStatus').textContent='Loading Google 3D…';
-    try {
-      await loadMaps(key);
-      const {Map3DElement,Marker3DInteractiveElement}=await google.maps.importLibrary('maps3d');
-      const {PinElement}=await google.maps.importLibrary('marker');
-      const map=new Map3DElement({center:{...meadow,altitude:45},range:350,tilt:57,heading:325,mode:'SATELLITE'});
-      googleFixtures.length=0;
-      original.forEach((light,i)=>{
-        const position=window.rockawayGeography.toGeographic(light.x,light.y);
-        const marker=new Marker3DInteractiveElement({position:{...position,altitude:poleProfile(light).height},altitudeMode:'RELATIVE_TO_GROUND',extruded:true,drawsWhenOccluded:true});
-        const pin=new PinElement();marker.append(pin);
-        marker.addEventListener('gmp-click',()=>{selected=i;update();});
-        googleFixtures.push({marker,pin});map.append(marker);
-      });
-      $('googleMap').replaceChildren(map);$('googleMap').hidden=false;$('googleSetup').hidden=true;
-      $('googleKey').value='';update();
-    } catch(error) {
-      $('googleStatus').textContent=error.message;
-    } finally {
-      submit.disabled=false;
-    }
-  };
 
   let buildingBlocksLight=()=>false;
   function cobraCandela(verticalAngle,horizontalAngle){
@@ -1222,15 +1167,6 @@
     const referenceLux=illumination(meter.x,meter.y,original,true);
     $('pathValue').textContent=`${formatLux(lux)} lx`;$('pathChange').textContent=`${formatLux(lux-referenceLux)} lx vs. original`;
     $('spillValue').textContent=`${Math.round(spill)}%`;$('spillChange').textContent='of original';
-    googleFixtures.forEach(({marker,pin},i)=>{
-      const fixture=active[i];
-      if(!fixture)return;
-      marker.position={...window.rockawayGeography.toGeographic(fixture.x,fixture.y),altitude:poleProfile(fixture).height};
-      const lit=fixture.on&&fixture.power>0;
-      marker.label=`${fixture.name} · ${lit ? fixture.power+'%' : 'Off'}${lit&&fixture.shield==='full'?' · Shielded':''}`;
-      pin.background=lit?(fixture.shield==='full'?'#a0d9d4':'#f5cc8e'):'#64768a';
-      pin.borderColor=i===displaySelection?'#ffffff':'#253345';
-    });
     draw();
   }
   function edit(field,value) {
