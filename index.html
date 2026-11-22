@@ -260,7 +260,7 @@
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
       </section>
-      <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway night sky</summary>
+      <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway sky</summary>
         <label>Sky date and time (New York)<input id="skyDateTime" type="datetime-local"></label>
         <label><input id="skyFigures" type="checkbox"> Show constellation outlines</label>
         <p id="skyStatus" role="status">Loading the sky…</p>
@@ -3002,7 +3002,7 @@
           float scatter=exp(-max(0.,1.-towardSun)*22.);
           vec3 solarTint=mix(vec3(1.,.94,.8),vec3(1.,.53,.21),sunWarmth);
           sky+=sunPresence*solarTint*(.09*scatter+.48*corona);
-          sky=mix(sky,solarTint,sunPresence*solarDisk);
+          sky=mix(sky,max(sky,1.6*solarTint),sunPresence*solarDisk);
           gl_FragColor=vec4(sky,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
