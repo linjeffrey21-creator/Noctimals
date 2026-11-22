@@ -220,7 +220,7 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Google Maps</button></nav>
@@ -830,6 +830,7 @@
 
   function showView(view) {
     activeView=view;
+    window.nightShift3D?.setSoundScene(view==='model');
     for(const name of Object.keys(views)) {
       $(name+'View').hidden=name!==view;
       $(name+'Tab').setAttribute('aria-pressed',name===view);
@@ -1260,6 +1261,7 @@
 <script src="assets/rockaway-skyglow.js"></script>
 <script src="assets/rockaway-atlas-sample.js"></script>
 <script src="assets/rockaway-sand.js"></script>
+<script src="assets/noctimals-audio.js"></script>
 <script type="module">
   // Paint the opening shot before starting the synchronous 3D scene setup.
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
@@ -2363,7 +2365,7 @@
       const impact=new T.Mesh(new T.RingGeometry(.28,.37,24),new T.MeshBasicMaterial({color:'#ff8875',side:T.DoubleSide}));
       impact.position.copy(birdWindow);impact.position.z+=.045;
       scene.add(group,trail,impact);
-      return {group,wings,trail,impact,time:0,lit:null};
+      return {group,root:group,wings,trail,impact,time:0,lit:null};
     }
     function birdFlight(lit){
       const {x,y,z}=birdWindow;
@@ -3443,7 +3445,9 @@
         renderer.domElement.focus({preventScroll:true});
       }
     };
-    window.nightShift3D={overview,reposition,sync,startPlacement};
+    const sound=window.createNoctimalsSound($('soundToggle'));
+    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene};
+    sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
     const touches=new Map();
@@ -4025,6 +4029,10 @@
       waterZenithColor.value.copy(skyDomeMaterial.uniforms.zenith.value);
       scene.fog.color.copy(skyDomeMaterial.uniforms.seaHorizon.value);
       renderer.render(scene,camera);
+      if(sound.active){
+        const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
+        sound.update(camera,coastalWildlife,birdDemo,shoreZ,level,waveState.height,timePhase,elapsed);
+      }
       if(!renderedFirstFrame){
         renderedFirstFrame=true;
         finishIntro();
