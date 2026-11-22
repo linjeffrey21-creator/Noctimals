@@ -339,7 +339,7 @@
         <p>I built Noctimals to explore how outdoor lighting changes the stars we can see and the places wildlife can navigate after dark.</p>
         <p>The scene uses surveyed terrain, predicted tides, and satellite-derived sky brightness. Fixture edits and wildlife routes are simulated comparisons. The hatchling field-trial replay illustrates a published result from a separate site.</p>
         <h3>Rockaway Beach and ocean</h3>
-        <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. Facade materials, windows, and roof-edge details are modeled approximations.</p>
+        <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. Facade materials, windows, and rooftop equipment are illustrative.</p>
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
         <p>The deck uses the typical 40-foot width documented in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">Rockaway Boardwalk Reconstruction assessment</a>. Its supports and ramp are simplified.</p>
@@ -1862,6 +1862,16 @@
         depth.fillStyle='#aaaaaa';depth.fillRect(x+1,y+1,62,14);
         depth.fillStyle='#c3c3c3';depth.fillRect(x+2,y+2,60,12);
       }
+      const surface=context.getImageData(0,0,256,128);
+      for(let y=0;y<128;y++)for(let x=0;x<256;x++){
+        const i=(y*256+x)*4;
+        const grain=((Math.imul(x+5,374761393)^Math.imul(y+41,668265263))>>>24)%15-7;
+        const streak=(Math.cos(x*Math.PI/32)+Math.sin(x*Math.PI/64))*2;
+        surface.data[i]+=grain+streak+2;
+        surface.data[i+1]+=grain+streak;
+        surface.data[i+2]+=grain+streak-2;
+      }
+      context.putImageData(surface,0,0);
       const color=new T.CanvasTexture(canvas),bump=new T.CanvasTexture(relief);
       for(const texture of [color,bump]){
         texture.wrapS=texture.wrapT=T.RepeatWrapping;
@@ -1891,12 +1901,29 @@
     roofTexture.repeat.set(1/6,1/6);
     roofTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     const roofMaterial=new T.MeshStandardMaterial({map:roofTexture,roughness:.94});
+    const paneCanvas=document.createElement('canvas');
+    paneCanvas.width=64;paneCanvas.height=96;
+    const pane=paneCanvas.getContext('2d');
+    const glassShade=pane.createLinearGradient(0,0,44,96);
+    glassShade.addColorStop(0,'#e8e1d7');
+    glassShade.addColorStop(.52,'#fff7e9');
+    glassShade.addColorStop(1,'#aca49c');
+    pane.fillStyle=glassShade;pane.fillRect(0,0,64,96);
+    pane.fillStyle='#b4aaa2';pane.fillRect(1,1,9,94);pane.fillRect(54,1,9,94);
+    pane.fillStyle='#6d655c';pane.fillRect(0,45,64,4);
+    pane.fillStyle='#82796e';pane.fillRect(30,0,3,96);
+    pane.fillStyle='#f2e6d5';pane.fillRect(10,5,18,2);pane.fillRect(35,5,18,2);
+    const paneTexture=new T.CanvasTexture(paneCanvas);
+    paneTexture.colorSpace=T.SRGBColorSpace;
+    windowMaterial.map=paneTexture;
+    inlandWindowMaterial.map=paneTexture;
     const windowGeometry=new T.PlaneGeometry(.74,1.15);
     const frameGeometry=new T.BoxGeometry(.92,1.33,.09);
     const sillGeometry=new T.BoxGeometry(1.02,.12,.22);
     const doorGeometry=new T.BoxGeometry(1.05,2.2,.12);
     const frameMaterial=new T.MeshStandardMaterial({color:'#89837b',roughness:.82});
     const doorMaterial=new T.MeshStandardMaterial({color:'#343e43',roughness:.74});
+    const roofEquipmentMaterial=new T.MeshStandardMaterial({color:'#a09b92',roughness:.84});
     const storefrontBays=6;
     const interiorCanvas=document.createElement('canvas');
     interiorCanvas.width=storefrontBays*128;interiorCanvas.height=128;
@@ -1922,7 +1949,7 @@
       emissive:'#dca973',emissiveMap:interiorLight,emissiveIntensity:.35,
     });
     const concessionSpill=[];
-    const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[];
+    const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[],roofEquipment=[];
     const panelTransform=new T.Object3D();
     let birdWindow,storefrontBounds;
     function addConcessionFront(grade,roofHeight){
@@ -2010,6 +2037,18 @@
       lightObstacles.push({building,bounds:new T.Box3().setFromObject(building)});
       if(Math.abs(centre[0])>130||centre[1]<-125)return;
       const exterior=rings[0];
+      const roof=grade+height;
+      if(!concession&&height>=6&&index%4!==0){
+        for(const shift of [-1.65,1.65]){
+          const x=centre[0]+shift,z=centre[1]+(index%3-1)*1.15;
+          const fits=[-1,1].every(dx=>[-.7,.7].every(dz=>nearBuildingFootprint(x+dx,z+dz,0,[{rings}])));
+          if(!fits)continue;
+          const bodyHeight=.66+((index+Math.round(shift))%3)*.13;
+          for(const [y,w,h,d] of [[roof+.08,1.82,.16,1.2],[roof+.16+bodyHeight/2,1.55,bodyHeight,.97],[roof+.2+bodyHeight,1.66,.08,1.05]]){
+            roofEquipment.push(new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));
+          }
+        }
+      }
       const signedArea=exterior.reduce((sum,[x,z],i)=>{const [nx,nz]=exterior[(i+1)%exterior.length];return sum+x*nz-nx*z;},0);
       for(let side=0;side<exterior.length;side++){
         const [x,z]=exterior[side],[nx,nz]=exterior[(side+1)%exterior.length];
@@ -2029,7 +2068,6 @@
         const beachFacing=-outward*dx>0;
         if(concession&&beachFacing&&Math.min(z,nz)>-16)continue;
         let entrance=false;
-        const roof=grade+height;
         if(length>4&&height>3&&beachFacing){
           const doorX=x+dx*.5+outward*dz/length,doorZ=z+dz*.5-outward*dx/length;
           const doorGround=sandElevation(doorZ,doorX);
@@ -2100,10 +2138,19 @@
         [sillGeometry,frameMaterial,sillTransforms],
         [doorGeometry,doorMaterial,doorTransforms],
         [new T.BoxGeometry(1,1,1),roofMaterial,parapetTransforms],
+        [new T.BoxGeometry(1,1,1),roofEquipmentMaterial,roofEquipment],
       ]){
         if(!transforms.length)continue;
         const details=new T.InstancedMesh(geometry,material,transforms.length);
-        transforms.forEach((matrix,i)=>details.setMatrixAt(i,matrix));
+        const isWindow=geometry===windowGeometry;
+        const tint=new T.Color();
+        transforms.forEach((matrix,i)=>{
+          details.setMatrixAt(i,matrix);
+          if(isWindow){
+            const shade=.67+((Math.imul(i+119,374761393)>>>17)%34)/100;
+            details.setColorAt(i,tint.setRGB(shade,shade*.98,shade*.96));
+          }
+        });
         district.add(details);
       }
       placeholderBuildings.visible=false;
