@@ -321,6 +321,7 @@
                 <p>Piping plovers forage along the waterline.</p>
                 <p>Watch the moth bank around an exposed lamp, then shield the light to compare its flight.</p>
                 <p>The bat illustrates how a light-sensitive species can detour around a lit route.</p>
+                <p>Wildlife sounds are synthesized. The bat uses an audible bat-detector effect.</p>
                 <p>The horseshoe crab and firefly use illustrative routes. The crab walks on legs under its shell, including a rear pair of pusher legs. <a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0191400" target="_blank" rel="noopener">Horseshoe crab anatomy study</a></p>
               </div>
             </details>
@@ -2716,6 +2717,14 @@
                 }else{
                   animal.root.scale.setScalar(.1);
                   animal.lantern=lantern;
+                  // Bridge the gap beneath the pronotum without moving the eyes or antenna rig.
+                  const head=animal.root.getObjectByName('Head');
+                  const bridge=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({color:'#33251c',roughness:.58}));
+                  bridge.scale.set(.006,.005,.0105);
+                  animal.root.updateMatrixWorld(true);
+                  bridge.position.copy(head.worldToLocal(animal.root.localToWorld(new T.Vector3(0,.038,-.0355))));
+                  bridge.quaternion.copy(head.getWorldQuaternion(new T.Quaternion()).invert()).multiply(animal.root.getWorldQuaternion(new T.Quaternion()));
+                  head.add(bridge);
                   animal.lantern.emissive.set('#c8ff3a');
                   animal.lantern.emissiveIntensity=.6;
                   placeFirefly(animal);
@@ -3791,7 +3800,9 @@
         const {x,z}=crab.root.position;
         crab.phase+=dt*.026;
         placeShoreCrab(crab,level);
-        if(crab.level===level)crab.mixer.update(Math.hypot(crab.root.position.x-x,crab.root.position.z-z)/crab.speed);
+        const travel=Math.hypot(crab.root.position.x-x,crab.root.position.z-z);
+        crab.audioMoving=crab.level===level&&travel>1e-5;
+        if(crab.audioMoving)crab.mixer.update(travel/crab.speed);
         crab.level=level;
       }
       if(firefly){
@@ -3851,6 +3862,7 @@
         const strideTime=movingTime-.23*Math.sin(movingTime*strokeFrequency)/strokeFrequency;
         const travel=Math.max(.01,Math.hypot(targetX-startX,targetZ-startZ));
         const progress=T.MathUtils.clamp(naturalCrawl?(.046+i*.0012)*strideTime/travel:movingTime/12,0,1);
+        hatchling.audioMoving=progress>0&&progress<1;
         const z=T.MathUtils.lerp(startZ,targetZ,progress);
         const x=T.MathUtils.lerp(startX,targetX,progress);
         const path=trialPaths[i],{line,positions}=path;
@@ -4043,7 +4055,7 @@
       renderer.render(scene,camera);
       if(sound.active){
         const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
-        sound.update(camera,coastalWildlife,birdDemo,shoreZ,level,waveState.height,timePhase,elapsed);
+        sound.update(camera,coastalWildlife,hatchlings,birdDemo,shoreZ,level,waveState.height,timePhase,elapsed);
       }
       if(!renderedFirstFrame){
         renderedFirstFrame=true;

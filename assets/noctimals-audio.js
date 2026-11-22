@@ -1,8 +1,9 @@
 window.createNoctimalsSound = function createNoctimalsSound(button) {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-  let context, master, surf, foam, buzz, wings;
+  let context, master, surf, foam, buzz, wings, sand, footfall;
   let enabled = false, inScene = true, nextUpdate = 0, nextCall = 0;
   let closeBird = null;
+  let nextBatCall = 0;
 
   function level(param, value, speed = .12) {
     param.setTargetAtTime(value, context.currentTime, speed);
@@ -45,6 +46,8 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     surf = noiseLayer(buffer, 'lowpass', 285);
     foam = noiseLayer(buffer, 'bandpass', 1460);
     buzz = noiseLayer(buffer, 'bandpass', 480);
+    sand = noiseLayer(buffer, 'bandpass', 650);
+    footfall = noiseLayer(buffer, 'bandpass', 1120);
     wings = context.createOscillator();
     wings.type = 'triangle';
     const wingGain = context.createGain();
@@ -86,7 +89,7 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     let source = null, distance = radius;
     for (const animal of animals) {
       if (!animal) continue;
-      const {root} = animal;
+      const root = animal.root || animal.turtle;
       const gap = camera.position.distanceTo(root.position);
       if (root.visible && gap < distance) {
         source = animal;
@@ -96,26 +99,27 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     return {source, distance};
   }
 
-  function birdCall(pan, volume, migrant) {
+  function animalCall(pan, volume, type) {
     const output = context.createStereoPanner();
     output.pan.value = pan;
     output.connect(master);
-    const peaks = migrant ? [1240, 1560, 1030] : [2440, 2840, 2540];
-    const spacing = migrant ? .19 : .14;
+    const peaks = type==='bat' ? [3950,3640,4180] : type==='migrant' ? [1240,1560,1030] : [2440,2840,2540];
+    const spacing = type==='bat' ? .067 : type==='migrant' ? .19 : .14;
+    const length = type==='bat' ? .035 : .125;
     for (const [i, peak] of peaks.entries()) {
       const start = context.currentTime + i * spacing;
       const voice = context.createOscillator();
       const envelope = context.createGain();
       voice.type = 'triangle';
       voice.frequency.setValueAtTime(peak * .79, start);
-      voice.frequency.exponentialRampToValueAtTime(peak, start + .033);
-      voice.frequency.exponentialRampToValueAtTime(peak * .73, start + .105);
+      voice.frequency.exponentialRampToValueAtTime(peak, start + length*.26);
+      voice.frequency.exponentialRampToValueAtTime(peak * .73, start + length*.84);
       envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(volume, start + .018);
-      envelope.gain.exponentialRampToValueAtTime(.0001, start + .11);
+      envelope.gain.linearRampToValueAtTime(volume, start + length*.14);
+      envelope.gain.exponentialRampToValueAtTime(.0001, start + length*.88);
       voice.connect(envelope).connect(output);
       voice.start(start);
-      voice.stop(start + .125);
+      voice.stop(start + length);
       voice.onended = () => {
         voice.disconnect();
         envelope.disconnect();
@@ -129,7 +133,7 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
       inScene = active;
       refreshVolume();
     },
-    update(camera, animals, migrant, shoreZ, shoreY, waveHeight, wavePhase, time) {
+    update(camera, animals, hatchlings, migrant, shoreZ, shoreY, waveHeight, wavePhase, time) {
       if (!enabled || !inScene || document.hidden || time < nextUpdate) return;
       nextUpdate = time + .06;
       const listener = camera.position;
@@ -155,6 +159,24 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
         level(buzz.gain.gain, 0);
       }
 
+      const turtle=nearest(camera,hatchlings.filter(hatchling=>hatchling.audioMoving),.9);
+      const crab=nearest(camera,[animals.crab?.audioMoving ? animals.crab : null],1.6);
+      for(const [crawler,channel,radius,rate,volume] of [[turtle,sand,.9,9,.16],[crab,footfall,1.6,19,.10]]){
+        if(crawler.source){
+          const {x,z}=(crawler.source.root||crawler.source.turtle).position;
+          const steps=(.5+.5*Math.sin(time*rate))**3;
+          level(channel.gain.gain,volume*steps*(1-crawler.distance/radius)**2,.055);
+          level(channel.pan.pan,panTo(camera,x,z));
+        }else level(channel.gain.gain,0);
+      }
+      // Audible stand-in for a bat detector during a close pass.
+      const bat=nearest(camera,[animals.bat],5.5);
+      if(bat.source&&time>=nextBatCall){
+        const {x,z}=bat.source.root.position;
+        animalCall(panTo(camera,x,z),.015*(1-bat.distance/5.5)**2+.001,'bat');
+        nextBatCall=time+1.45;
+      }
+
       const passingBird = nearest(camera, [migrant], 30);
       const bird = passingBird.source ? passingBird : nearest(camera, animals.plovers, 30);
       if (bird.source !== closeBird) {
@@ -163,7 +185,7 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
       }
       if (bird.source && time >= nextCall) {
         const {x, z} = bird.source.root.position;
-        birdCall(panTo(camera, x, z), .022 * (1 - bird.distance / 30) ** 2 + .001, bird.source === migrant);
+        animalCall(panTo(camera, x, z), .022 * (1 - bird.distance / 30) ** 2 + .001, bird.source===migrant?'migrant':'plover');
         nextCall = time + 5 + Math.random() * 5;
       }
     },
