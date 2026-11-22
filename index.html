@@ -1511,20 +1511,27 @@
     waterGeometry.rotateX(-Math.PI/2);waterGeometry.translate(0,0,96);
     const waterPositions=waterGeometry.attributes.position;
     const waterNormals=waterGeometry.attributes.normal.setUsage(T.DynamicDrawUsage);
-    const waterCoordinates=waterPositions.array,waterNormalValues=waterNormals.array;
+    const waterHeights=new Float32Array(waterPositions.count);
+    const waterDisplacement=new T.BufferAttribute(waterHeights,1).setUsage(T.DynamicDrawUsage);
+    waterGeometry.setAttribute('waterDisplacement',waterDisplacement);
+    const waterNormalValues=waterNormals.array;
     function updateWaterNormals(){
       const stride=waterColumns+1;
-      const dx=waterWidth/waterColumns,dz=waterLength/waterRows;
-      for(let row=0;row<=waterRows;row++)for(let col=0;col<=waterColumns;col++){
-        const index=(row*stride+col)*3;
-        const left=col>0?1:0,right=col<waterColumns?1:0;
+      const inverseDx=waterColumns/waterWidth,inverseDz=waterRows/waterLength;
+      for(let row=0;row<=waterRows;row++){
         const back=row>0?1:0,front=row<waterRows?1:0;
-        const sx=(waterCoordinates[index+right*3+1]-waterCoordinates[index-left*3+1])/((left+right)*dx);
-        const sz=(waterCoordinates[index+front*stride*3+1]-waterCoordinates[index-back*stride*3+1])/((back+front)*dz);
-        const inverse=1/Math.sqrt(1+sx*sx+sz*sz);
-        waterNormalValues[index]=-sx*inverse;
-        waterNormalValues[index+1]=inverse;
-        waterNormalValues[index+2]=-sz*inverse;
+        const zScale=(back&&front ? .5 : 1)*inverseDz;
+        const rowIndex=row*stride,frontIndex=(row+front)*stride,backIndex=(row-back)*stride;
+        for(let col=0;col<=waterColumns;col++){
+          const vertex=rowIndex+col,index=vertex*3;
+          const left=col>0?1:0,right=col<waterColumns?1:0;
+          const sx=(waterHeights[vertex+right]-waterHeights[vertex-left])*(left&&right ? .5 : 1)*inverseDx;
+          const sz=(waterHeights[frontIndex+col]-waterHeights[backIndex+col])*zScale;
+          const inverse=1/Math.sqrt(1+sx*sx+sz*sz);
+          waterNormalValues[index]=-sx*inverse;
+          waterNormalValues[index+1]=inverse;
+          waterNormalValues[index+2]=-sz*inverse;
+        }
       }
       waterNormals.needsUpdate=true;
     }
@@ -1553,7 +1560,6 @@
     }
     waterGeometry.setAttribute('waterBed',new T.BufferAttribute(waterBed,1));
     const waterLevel={value:0};
-    waterPositions.setUsage(T.DynamicDrawUsage);
     const waterMaterial=new T.MeshStandardMaterial({
       color:'#194657',roughness:.43,metalness:0,transparent:true,depthWrite:false,
     });
@@ -1566,8 +1572,8 @@
       shader.uniforms.waterHorizonColor=waterHorizonColor;
       shader.uniforms.waterZenithColor=waterZenithColor;
       shader.vertexShader=shader.vertexShader
-        .replace('#include <common>','#include <common>\nattribute float waterBed;\nuniform float waterLevel;\nvarying float waterColumn;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\nwaterColumn=waterLevel+position.y-waterBed;');
+        .replace('#include <common>','#include <common>\nattribute float waterBed;\nattribute float waterDisplacement;\nuniform float waterLevel;\nvarying float waterColumn;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=waterDisplacement;\nwaterColumn=waterLevel+transformed.y-waterBed;');
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>',`
           #include <common>
@@ -1598,6 +1604,9 @@
         `);
     };
     const water=new T.Mesh(waterGeometry,waterMaterial);
+    // Keep the culling bounds conservative for the shader-displaced surface.
+    waterGeometry.computeBoundingSphere();
+    waterGeometry.boundingSphere.radius+=2;
     water.renderOrder=-1;
     water.position.y=-1.08;scene.add(water);
     const foam=new T.MeshBasicMaterial({color:'#80a9ad',transparent:true,opacity:.30,depthWrite:false});
@@ -3570,9 +3579,9 @@
           phase[offset+2]*cosCrossing+phase[offset+3]*sinCrossing+
           phase[offset+4]*cosChop+phase[offset+5]*sinChop
         );
-        waterCoordinates[i*3+1]=swell;
+        waterHeights[i]=swell;
       }
-      waterPositions.needsUpdate=true;
+      waterDisplacement.needsUpdate=true;
       updateWaterNormals();
       ploverTime+=dt;
       coastalWildlife.plovers.forEach((bird,i)=>{
@@ -3735,16 +3744,22 @@
         const progress=T.MathUtils.clamp(naturalCrawl?(.046+i*.0012)*strideTime/travel:movingTime/12,0,1);
         const z=T.MathUtils.lerp(startZ,targetZ,progress);
         const x=T.MathUtils.lerp(startX,targetX,progress);
-        const {line,positions}=trialPaths[i];
+        const path=trialPaths[i],{line,positions}=path;
         line.visible=(fieldTrial||showHatchlingPaths.checked&&!followingWildlife&&!birdDemo)&&progress>0;
         if(line.visible){
-          line.material.color.set(attracted?'#f3a94f':'#86cde7');
-          for(let segment=0;segment<=trialPathSegments;segment++){
-            const t=segment/trialPathSegments;
-            const pathX=T.MathUtils.lerp(startX,x,t),pathZ=T.MathUtils.lerp(startZ,z,t);
-            positions.setXYZ(segment,pathX,sandElevation(pathZ,pathX)+.023,pathZ);
+          if(path.attracted!==attracted){
+            line.material.color.set(attracted?'#f3a94f':'#86cde7');
+            path.attracted=attracted;
           }
-          positions.needsUpdate=true;
+          if(path.mode!==mode||path.x!==x||path.z!==z){
+            for(let segment=0;segment<=trialPathSegments;segment++){
+              const t=segment/trialPathSegments;
+              const pathX=T.MathUtils.lerp(startX,x,t),pathZ=T.MathUtils.lerp(startZ,z,t);
+              positions.setXYZ(segment,pathX,sandElevation(pathZ,pathX)+.023,pathZ);
+            }
+            positions.needsUpdate=true;
+            Object.assign(path,{mode,x,z});
+          }
         }
         turtle.position.set(x,sandElevation(z,x),z);
         turtle.rotation.y=Math.atan2(targetX-startX,targetZ-startZ);
