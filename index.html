@@ -1746,73 +1746,106 @@
       return false;
     }
     const plantedTrees=trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,window.rockawayBuildings||[]));
-    const leaves=['#345244','#2c4936','#435940'].map(color=>new T.Color(color));
-    const crownGeometry=new T.IcosahedronGeometry(1,2);
-    const crownVertices=crownGeometry.attributes.position;
-    for(let i=0;i<crownVertices.count;i++){
-      const x=crownVertices.getX(i),y=crownVertices.getY(i),z=crownVertices.getZ(i);
-      const profile=1+.11*Math.sin(x*11+y*5)*Math.sin(z*13-y*7);
-      crownVertices.setXYZ(i,x*profile,y*profile,z*profile);
+    const leaves=['#c5c998','#91aa84','#b0af7a','#a6bb9c'].map(color=>new T.Color(color));
+    function treeVariation(seed){
+      return ((Math.imul(seed,1597334677)^Math.imul(seed>>>3,668265263))>>>0)/4294967296;
     }
-    // Keep the sphere's shared radial normals so the irregular crown stays smoothly lit.
-    const foliageMaterial=new T.MeshStandardMaterial({roughness:1});
-    foliageMaterial.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader
-        .replace('#include <common>','#include <common>\nvarying vec3 foliagePoint;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\nfoliagePoint=position;');
-      shader.fragmentShader=shader.fragmentShader
-        .replace('#include <common>','#include <common>\nvarying vec3 foliagePoint;')
-        .replace('#include <color_fragment>',`
-          #include <color_fragment>
-          vec3 leafGrid=foliagePoint*vec3(37.,48.,39.);
-          float detail=1.-smoothstep(.25,1.2,length(fwidth(leafGrid)));
-          float stipple=fract(sin(dot(floor(leafGrid),vec3(39.7,73.5,117.1)))*43758.5453);
-          float sprays=sin(foliagePoint.x*17.+foliagePoint.y*13.)*
-            sin(foliagePoint.z*19.-foliagePoint.y*8.);
-          diffuseColor.rgb*=1.+.12*sprays+.25*(stipple-.5)*detail;
-        `);
-    };
-    const canopy=new T.InstancedMesh(crownGeometry,foliageMaterial,plantedTrees.length*7);
-    const wood=new T.InstancedMesh(new T.CylinderGeometry(.60,1,1,7),bark,plantedTrees.length*4);
-    const treePose=new T.Object3D(),treeUp=new T.Vector3(0,1,0),branchAxis=new T.Vector3(),branchBase=new T.Vector3(),branchTip=new T.Vector3();
-    function addTreeLimb(index,base,tip,radius){
+    const leafCanvas=document.createElement('canvas');
+    leafCanvas.width=leafCanvas.height=256;
+    const leafInk=leafCanvas.getContext('2d');
+    // Paint individual leaves and twigs into an alpha-cutout foliage card.
+    for(let twig=0;twig<13;twig++){
+      const angle=twig*2.39996,reach=48+treeVariation(twig+17)*72;
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      leafInk.strokeStyle='#665c35';leafInk.lineWidth=2.4;
+      leafInk.beginPath();leafInk.moveTo(128,128);leafInk.lineTo(128+dx*reach,128+dy*reach);leafInk.stroke();
+      for(let leaf=0;leaf<13;leaf++){
+        const seed=twig*13+leaf+47,side=leaf%2?1:-1;
+        const along=reach*(leaf+2)/15;
+        const span=(5+treeVariation(seed)*16)*side;
+        const x=128+dx*along-dy*span,y=128+dy*along+dx*span;
+        const length=5+treeVariation(seed+210)*10,width=3+treeVariation(seed+370)*4;
+        const green=85+Math.round(treeVariation(seed+180)*64);
+        leafInk.save();
+        leafInk.translate(x,y);leafInk.rotate(angle+side*.67);
+        leafInk.fillStyle='rgb('+Math.round(green*.71)+','+green+','+Math.round(green*.51)+')';
+        leafInk.beginPath();leafInk.moveTo(-length,0);
+        leafInk.quadraticCurveTo(0,-width*1.7,length,0);
+        leafInk.quadraticCurveTo(0,width*1.6,-length,0);
+        leafInk.fill();
+        leafInk.strokeStyle='#c1c68b44';leafInk.lineWidth=.65;
+        leafInk.beginPath();leafInk.moveTo(-length+1,0);leafInk.lineTo(length-1,0);leafInk.stroke();
+        leafInk.restore();
+      }
+    }
+    const foliageTexture=new T.CanvasTexture(leafCanvas);
+    foliageTexture.colorSpace=T.SRGBColorSpace;
+    foliageTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    const foliageMaterial=new T.MeshStandardMaterial({map:foliageTexture,alphaTest:.35,side:T.DoubleSide,roughness:.95,alphaToCoverage:true});
+    const canopy=new T.InstancedMesh(new T.PlaneGeometry(1,1),foliageMaterial,plantedTrees.length*32);
+    canopy.castShadow=canopy.receiveShadow=true;
+    const wood=new T.InstancedMesh(new T.CylinderGeometry(.48,1,1,7),bark,plantedTrees.length*10);
+    wood.castShadow=wood.receiveShadow=true;
+    const treePose=new T.Object3D(),treeUp=new T.Vector3(0,1,0),branchAxis=new T.Vector3();
+    const trunkFoot=new T.Vector3(),trunkFork=new T.Vector3(),trunkTip=new T.Vector3();
+    const branchBase=new T.Vector3(),branchFork=new T.Vector3(),branchTip=new T.Vector3();
+    let limbIndex=0,leafIndex=0;
+    function addTreeLimb(base,tip,radius){
       branchAxis.subVectors(tip,base);
       treePose.position.copy(base).lerp(tip,.5);
       treePose.scale.set(radius,branchAxis.length(),radius);
       treePose.quaternion.setFromUnitVectors(treeUp,branchAxis.normalize());
       treePose.updateMatrix();
-      wood.setMatrixAt(index,treePose.matrix);
+      wood.setMatrixAt(limbIndex++,treePose.matrix);
+    }
+    function addLeafSpray(x,y,z,seed,size,tint){
+      treePose.position.set(x,y,z);
+      treePose.rotation.set(treeVariation(seed)*2.3-.65,treeVariation(seed+91)*Math.PI*2,treeVariation(seed+253)*Math.PI*2);
+      treePose.scale.set(size,size*(.65+.48*treeVariation(seed+300)),1);
+      treePose.updateMatrix();
+      canopy.setMatrixAt(leafIndex,treePose.matrix);
+      canopy.setColorAt(leafIndex++,tint);
     }
     plantedTrees.forEach((tree,index)=>{
       const {x,y:z,h}=tree;
       const grade=sandElevation(z,x),bearing=index*2.39996;
-      branchBase.set(x,grade-.04,z);
-      branchTip.set(x+Math.cos(bearing)*.23,grade+h*.86,z+Math.sin(bearing)*.23);
-      addTreeLimb(index*4,branchBase,branchTip,.15+.012*h);
-      for(let branch=0;branch<3;branch++){
-        const azimuth=bearing+branch*2*Math.PI/3;
+      const spread=h*(.32+.20*treeVariation(index+11));
+      const lean=spread*(.16+.25*treeVariation(index+23));
+      const leanX=Math.cos(bearing)*lean,leanZ=Math.sin(bearing)*lean;
+      trunkFoot.set(x,grade-.035,z);
+      trunkFork.set(x+leanX*.45,grade+h*.51,z+leanZ*.45);
+      trunkTip.set(x+leanX,grade+h*1.03,z+leanZ);
+      const trunkRadius=.095+.014*h;
+      addTreeLimb(trunkFoot,trunkFork,trunkRadius);
+      addTreeLimb(trunkFork,trunkTip,trunkRadius*.53);
+      for(let branch=0;branch<4;branch++){
+        const seed=index*33+branch*6+1;
+        const azimuth=bearing+branch*2.12+(treeVariation(seed)-.5)*.7;
         const dx=Math.cos(azimuth),dz=Math.sin(azimuth);
-        branchBase.set(x,grade+h*(.53+branch*.05),z);
-        branchTip.set(x+dx*1.18,grade+h*(.91+branch*.044),z+dz*1.18);
-        addTreeLimb(index*4+branch+1,branchBase,branchTip,.078);
-        for(let layer=0;layer<2;layer++){
-          treePose.position.copy(branchTip).addScaledVector(treeUp,layer*.56);
-          treePose.position.x+=dx*(.25-layer*.64);
-          treePose.position.z+=dz*(.25-layer*.64);
-          treePose.scale.set(1.21-layer*.25,.78+branch*.08,1.03-layer*.15);
-          treePose.rotation.set(layer*.18,azimuth,branch*.13);
-          treePose.updateMatrix();
-          const crownIndex=index*7+branch*2+layer;
-          canopy.setMatrixAt(crownIndex,treePose.matrix);
-          canopy.setColorAt(crownIndex,leaves[(tree.shade+branch+layer)%leaves.length]);
+        const reach=spread*(.63+.45*treeVariation(seed+42));
+        branchBase.copy(trunkFork).lerp(trunkTip,branch*.12);
+        branchFork.copy(branchBase).add(new T.Vector3(dx*reach*.57,h*.19,dz*reach*.57));
+        branchTip.set(x+leanX+dx*reach,grade+h*(.79+.20*treeVariation(seed+65)),z+leanZ+dz*reach);
+        addTreeLimb(branchBase,branchFork,trunkRadius*(.43-branch*.045));
+        addTreeLimb(branchFork,branchTip,trunkRadius*(.25-branch*.025));
+        for(let spray=0;spray<6;spray++){
+          const key=seed+spray;
+          const along=.54+.49*treeVariation(key+135),side=(treeVariation(key+117)-.5)*spread*.8;
+          addLeafSpray(
+            x+leanX+dx*reach*along-dz*side,
+            branchTip.y+(treeVariation(key+73)-.36)*h*.37,
+            z+leanZ+dz*reach*along+dx*side,
+            key,spread*(.83+.64*treeVariation(key+1)),leaves[(tree.shade+branch+spray)%leaves.length]
+          );
         }
       }
-      treePose.position.set(x,grade+h+1.02,z);
-      treePose.rotation.set(0,bearing,0);
-      treePose.scale.set(1.05,1.03,.92);
-      treePose.updateMatrix();
-      canopy.setMatrixAt(index*7+6,treePose.matrix);
-      canopy.setColorAt(index*7+6,leaves[tree.shade]);
+      for(let spray=0;spray<8;spray++){
+        const seed=index*11+spray+479;
+        const angle=spray*2.39996+bearing;
+        const distance=spread*(.14+.52*treeVariation(seed+137));
+        addLeafSpray(trunkTip.x+Math.cos(angle)*distance,trunkTip.y+(treeVariation(seed)-.35)*h*.32,
+          trunkTip.z+Math.sin(angle)*distance,seed,spread*(1+.51*treeVariation(seed+91)),leaves[(tree.shade+spray)%leaves.length]);
+      }
     });
     scene.add(wood,canopy);
     const planking=new T.MeshStandardMaterial({color:'#49392f'});
