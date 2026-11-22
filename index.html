@@ -1979,7 +1979,7 @@
     const concessionSpill=[];
     const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[];
     const panelTransform=new T.Object3D();
-    let birdWindow;
+    let birdWindow,storefrontBounds;
     function addConcessionFront(grade,roofHeight){
       const facade=new T.Group();
       const wallZ=-15.79;
@@ -2028,6 +2028,7 @@
       const sign=new T.Mesh(new T.PlaneGeometry(5.6,.7),new T.MeshBasicMaterial({map:signTexture,color:'#aaaaaa'}));
       sign.position.set(16.05,sill+height+.57,wallZ+.10);facade.add(sign);
       district.add(facade);
+      storefrontBounds=new T.Box3().setFromObject(facade);
     }
     function makeBuilding({rings,centre,height},index){
       const grade=sandElevation(centre[1],centre[0]);
@@ -2166,6 +2167,56 @@
       $('geographyStatus').textContent='Beach 97th Street · Building dataset missing. Illustrative buildings shown.';
     }
     const shadowRay=new T.Raycaster(),shadowOrigin=new T.Vector3(),shadowDirection=new T.Vector3(),boxHit=new T.Vector3();
+    const wildlifeWalls=lightObstacles.map(({bounds})=>bounds);
+    if(storefrontBounds)wildlifeWalls.push(storefrontBounds);
+    const flightWalls=[...wildlifeWalls,new T.Box3().setFromObject(deck),new T.Box3().setFromObject(ramp)];
+    const wildlifeSweep=new T.Ray(),wildlifeBox=new T.Box3(),wildlifeHit=new T.Vector3();
+    const animalStep=new T.Vector3(),animalTarget=new T.Vector3();
+    function wildlifeClearance(from,to,radius,walls,grounded=false){
+      wildlifeSweep.origin.copy(from);
+      wildlifeSweep.direction.subVectors(to,from);
+      if(grounded){wildlifeSweep.origin.y=0;wildlifeSweep.direction.y=0;}
+      const length=wildlifeSweep.direction.length();
+      if(length<1e-7)return 1;
+      wildlifeSweep.direction.multiplyScalar(1/length);
+      let limit=length;
+      const minX=Math.min(from.x,to.x)-radius,maxX=Math.max(from.x,to.x)+radius;
+      const minZ=Math.min(from.z,to.z)-radius,maxZ=Math.max(from.z,to.z)+radius;
+      for(const wall of walls){
+        if(wall.min.x>maxX||wall.max.x<minX||wall.min.z>maxZ||wall.max.z<minZ)continue;
+        wildlifeBox.copy(wall).expandByScalar(radius);
+        if(grounded){wildlifeBox.min.y=-1;wildlifeBox.max.y=1;}
+        if(wildlifeBox.containsPoint(wildlifeSweep.origin))return 0;
+        if(wildlifeSweep.intersectBox(wildlifeBox,wildlifeHit)){
+          limit=Math.min(limit,Math.max(0,wildlifeHit.distanceTo(wildlifeSweep.origin)-.002));
+        }
+      }
+      return limit/length;
+    }
+    function flightRoof(x,z,radius){
+      let height=-Infinity;
+      for(const wall of flightWalls){
+        if(x>=wall.min.x-radius&&x<=wall.max.x+radius&&z>=wall.min.z-radius&&z<=wall.max.z+radius){
+          height=Math.max(height,wall.max.y+radius+.02);
+        }
+      }
+      return height;
+    }
+    function moveWildlife(root,target,radius,grounded=false){
+      const walls=grounded?wildlifeWalls:flightWalls;
+      const from=root.position;
+      const fraction=wildlifeClearance(from,target,radius,walls,grounded);
+      if(fraction===1){from.copy(target);return;}
+      // Keep tangential motion when the direct step reaches a wall.
+      animalStep.set(target.x,from.y,from.z);
+      from.lerp(animalStep,wildlifeClearance(from,animalStep,radius,walls,grounded));
+      animalStep.set(from.x,from.y,target.z);
+      from.lerp(animalStep,wildlifeClearance(from,animalStep,radius,walls,grounded));
+      if(!grounded){
+        animalStep.set(from.x,target.y,from.z);
+        from.lerp(animalStep,wildlifeClearance(from,animalStep,radius,walls));
+      }else from.y=sandElevation(from.z,from.x);
+    }
     buildingBlocksLight=(ax,ay,az,bx,by,bz)=>{
       shadowOrigin.set(ax,ay,az);
       shadowDirection.set(bx-ax,by-ay,bz-az);
@@ -2441,12 +2492,17 @@
       const z=shorelineAt(level,17)-.75-.65*(1-Math.cos(phase));
       const aheadX=17+1.8*Math.sin(phase+.002);
       const aheadZ=shorelineAt(level,17)-.75-.65*(1-Math.cos(phase+.002));
-      crab.root.position.set(x,sandElevation(z,x)+.001,z);
+      animalTarget.set(x,sandElevation(z,x)+.001,z);
+      if(crab.positioned)moveWildlife(crab.root,animalTarget,.22,true);
+      else{crab.root.position.copy(animalTarget);crab.positioned=true;}
       crab.root.rotation.y=Math.atan2(x-aheadX,z-aheadZ);
     }
     function placeFirefly(firefly){
       const phase=firefly.phase,x=8+.75*Math.cos(phase),z=-9+.49*Math.sin(phase);
-      firefly.root.position.set(x,sandElevation(z,x)+.63+.07*Math.sin(2*phase),z);
+      const y=Math.max(sandElevation(z,x)+.63+.07*Math.sin(2*phase),flightRoof(x,z,.03));
+      animalTarget.set(x,y,z);
+      if(firefly.positioned)moveWildlife(firefly.root,animalTarget,.03);
+      else{firefly.root.position.copy(animalTarget);firefly.positioned=true;}
       firefly.root.rotation.y=Math.atan2(.75*Math.sin(phase),-.49*Math.cos(phase));
     }
     const trialButton=document.createElement('button');
@@ -3529,7 +3585,9 @@
         root.rotation.y=Math.atan2(lastX-nextX,lastZ-nextZ);
         const distance=bird.level===level?Math.hypot(x-root.position.x,z-root.position.z):0;
         bird.level=level;
-        root.position.set(x,sandElevation(z,x),z);
+        animalTarget.set(x,sandElevation(z,x),z);
+        if(bird.positioned)moveWildlife(root,animalTarget,.12,true);
+        else{root.position.copy(animalTarget);bird.positioned=true;}
         // The authored gait advances 11 cm every 20 frames at 24 fps.
         mixer.update(distance/(.11*24/20));
       });
@@ -3553,7 +3611,7 @@
         const y=(mothBanks?mothSource.y-.2:sandElevation(z,x)+.69)+Math.sin(phase*1.6+i)*.23;
         desiredPosition.set(x,y,z);
         if(!moth.flightStarted){
-          root.position.copy(desiredPosition);
+          root.position.set(x,Math.max(y,flightRoof(x,z,.08)),z);
           moth.flightStarted=true;
         }
         mothForward.copy(desiredPosition).sub(root.position);
@@ -3564,8 +3622,9 @@
         mothForward.normalize();
         // A change in the strongest lamp can move the orbit target across the beach.
         const step=Math.min(distance*(1-Math.exp(-dt*4)),4*dt);
-        root.position.addScaledVector(mothForward,step);
-        root.position.y=Math.max(root.position.y,sandElevation(root.position.z,root.position.x)+.1);
+        animalTarget.copy(root.position).addScaledVector(mothForward,step);
+        animalTarget.y=Math.max(animalTarget.y,sandElevation(animalTarget.z,animalTarget.x)+.1);
+        moveWildlife(root,animalTarget,.08);
         mothUp.set(0,1,0);
         if(mothBanks){
           desiredPosition.copy(mothSource).sub(root.position);
@@ -3590,7 +3649,11 @@
         batDetour=T.MathUtils.lerp(batDetour,desiredDetour,1-Math.exp(-dt*2.2));
         const crossTrack=.95*Math.cos(phase);
         const flightZ=corridorZ+crossTrack+batDetour;
-        root.position.set(x,sandElevation(flightZ,x)+2.7+.22*Math.cos(phase*3),flightZ);
+        const flightY=Math.max(sandElevation(flightZ,x)+2.7+.22*Math.cos(phase*3),flightRoof(x,flightZ,.26),flightRoof(lookAheadX,flightZ,.26));
+        const approachY=coastalWildlife.bat.positioned?root.position.y+T.MathUtils.clamp(flightY-root.position.y,-4*dt,6*dt):flightY;
+        animalTarget.set(x,approachY,flightZ);
+        if(coastalWildlife.bat.positioned)moveWildlife(root,animalTarget,.26);
+        else{root.position.copy(animalTarget);coastalWildlife.bat.positioned=true;}
         const lateralSpeed=-.95*.19*Math.sin(phase)+(batDetour-previousDetour)/Math.max(dt,.001);
         const heading=Math.atan2(14*.19*Math.cos(phase),lateralSpeed);
         const deltaHeading=Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y));
@@ -3653,7 +3716,17 @@
         const startZ=releaseZ+(i%2===0?-.24:.24)+.06*Math.sin(i*2.4);
         const seaX=releaseX+offset*1.1;
         const route=attracted?approachLamp(startX,startZ,lampX,lampZ,offset):[seaX,fieldTrial?trialZ+6:shorelineAt(level,seaX)+.9];
-        const [targetX,targetZ]=fieldTrial?trialEndpoint(startX,startZ,...route):route;
+        let [targetX,targetZ]=fieldTrial?trialEndpoint(startX,startZ,...route):route;
+        if(!fieldTrial&&attracted){
+          if(hatchling.wallRouteMode!==mode){
+            animalStep.set(startX,0,startZ);
+            animalTarget.set(targetX,0,targetZ);
+            const clear=wildlifeClearance(animalStep,animalTarget,.10,wildlifeWalls,true);
+            hatchling.wallRouteMode=mode;
+            hatchling.wallRouteEnd=[T.MathUtils.lerp(startX,targetX,clear),T.MathUtils.lerp(startZ,targetZ,clear)];
+          }
+          [targetX,targetZ]=hatchling.wallRouteEnd;
+        }
         const cycle=actions[0]?.getClip().duration||40/30;
         const movingTime=Math.max(0,hatchlingTime-i*.27);
         const strokeFrequency=4*Math.PI/cycle;
