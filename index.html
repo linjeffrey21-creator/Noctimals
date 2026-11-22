@@ -161,7 +161,6 @@
   .wildlife-section+.wildlife-section{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
   .wildlife-heading{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .wildlife-heading h2{margin:0}
-  .wildlife-actions{display:flex;flex-wrap:wrap;gap:4px}
   .wildlife-list{list-style:none;margin:0;padding:0}
   .wildlife-list li{padding:5px 0;border-bottom:1px solid var(--edge)}
   .wildlife-list li:last-child{border-bottom:0}
@@ -192,7 +191,7 @@
   .panel-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:10px}
   .panel-nav button,.panel-nav button[aria-pressed=true]{border:0;padding:6px 8px}
   .panel-nav button.activity{grid-column:1/-1;display:flex;align-items:center;gap:10px;text-align:left;min-height:38px;font-size:13px}
-  .panel-nav button[aria-pressed=true],#replayComparison{background:var(--collar-dark);color:#fff}
+  .panel-nav button[aria-pressed=true],#replayComparison,#replayBird{background:var(--collar-dark);color:#fff}
   .activity-icon{width:23px;height:23px;flex:none}
   .comparison{grid-area:results;display:flex;align-items:center;gap:14px;padding:7px 10px;background:var(--panel);border-top:1px solid var(--edge)}
   .comparison h2,.comparison p{margin:0}
@@ -200,6 +199,9 @@
   .comparison-result{flex:1;min-width:0;border-left:1px solid var(--edge);padding-left:12px}
   .comparison-result strong,.comparison-result output{display:block}
   .comparison-result output{font-size:12px}
+  .comparison-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+  #birdResult,#wildlifeResult{flex:1;font-size:12px}
+  .activity-options{margin-top:10px;padding-top:8px;border-top:1px solid var(--edge)}
   @media(max-width:760px){
     .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"controls" "scene" "results"}
     .layout:has(#inspector[hidden]){grid-template-rows:minmax(0,1fr) auto}
@@ -234,10 +236,19 @@
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
     <section class="comparison" id="routeComparison" aria-label="Hatchling route comparison" hidden>
-      <div class="wildlife-heading"><h2>Hatchling routes</h2><details class="wildlife-info"><summary aria-label="About hatchling route results">i</summary><div class="wildlife-info-content">Simulated routes for eight hatchlings. Blue paths lead toward the ocean and amber paths toward a lamp.</div></details></div>
+      <div class="wildlife-heading"><h2>Hatchling routes</h2><details class="wildlife-info"><summary aria-label="About hatchling route results">i</summary><div class="wildlife-info-content"><p>Blue paths lead toward the ocean. Amber paths lead toward a lamp.</p><p>Artificial light can draw hatchlings inland. <a href="https://www.fws.gov/project/kauai-island-utility-cooperative-habitat-conservation-plan" target="_blank" rel="noopener">U.S. Fish &amp; Wildlife Service</a></p></div></details></div>
       <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
       <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
       <button type="button" id="replayComparison">Replay hatchlings</button>
+    </section>
+    <section class="comparison" id="birdComparison" aria-label="Bird window demo" hidden>
+      <div class="wildlife-heading"><h2>Window strikes</h2><details class="wildlife-info"><summary aria-label="About the bird collision demo">i</summary><div class="wildlife-info-content"><p>This replay illustrates a possible window strike. Glass, weather, and migration activity also affect risk. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Collision study</a></p></div></details></div>
+      <p id="birdResult" role="status">Watch a simulated migrant approach the storefront.</p>
+      <div class="comparison-actions"><button id="replayBird">Replay flight</button><button id="toggleBirdWindows">Turn storefront lights off</button></div>
+    </section>
+    <section class="comparison" id="trialComparison" aria-label="Amber LED field trial" hidden>
+      <p id="wildlifeResult" role="status">3 of 8 simulated hatchlings head toward the amber lamp, representing 37% of 49 in the field trial.</p>
+      <button id="exitFieldTrial" type="button">Back to Rockaway</button>
     </section>
     <aside id="inspector" aria-label="Simulation controls">
       <nav class="panel-nav" aria-label="Activities and controls">
@@ -259,6 +270,10 @@
       <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
+      <details class="activity-options"><summary>Hatchling options</summary>
+        <label><input id="showHatchlingPaths" type="checkbox"> Show crawl paths</label>
+        <button id="replayFieldTrial" type="button" disabled>Replay amber LED field trial</button>
+      </details>
       </section>
       <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway sky</summary>
         <label>Sky date and time (New York)<input id="skyDateTime" type="datetime-local"></label>
@@ -271,7 +286,6 @@
         <p id="visibleStars"></p>
         <p id="trialSkyNote" hidden>The field-trial replay uses a fixed nighttime sky. Rockaway sky settings and star comparisons resume afterward.</p>
         <p id="atlasStatus" role="status">Loading the 2025 regional sky brightness estimate…</p>
-        <p>Star positions and twilight use the selected time.</p>
       </details>
       </section>
       <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
@@ -287,32 +301,6 @@
       </details>
       </section>
       <section class="control-panel" id="panel-wildlife" aria-label="Wildlife" hidden>
-        <section class="wildlife-section">
-          <div class="wildlife-heading">
-            <h2>Hatchling route</h2>
-            <details class="wildlife-info" name="wildlife-info"><summary aria-label="About the hatchling route">i</summary>
-              <div class="wildlife-info-content">
-                <p>Artificial light can draw hatchlings inland, exposing them to exhaustion, dehydration, and predators. <a href="https://www.fws.gov/project/kauai-island-utility-cooperative-habitat-conservation-plan" target="_blank" rel="noopener">U.S. Fish &amp; Wildlife Service</a></p>
-                <p>Rockaway-inspired scenery. The nest and fixtures are illustrative.</p>
-                <p id="geographyStatus" role="status">Beach 97th Street · Loading NYC footprints…</p>
-              </div>
-            </details>
-          </div>
-          <div class="wildlife-actions"><button id="replayHatchlings" disabled>Replay from nest</button></div>
-          <label><input id="showHatchlingPaths" type="checkbox"> Show crawl paths</label>
-          <p class="wildlife-result" id="hatchlingPathKey" hidden>Amber · toward a lamp. Blue · toward the ocean.</p>
-          <p id="wildlifeResult" class="wildlife-result" role="status">The hatchling route loads with the 3D scene.</p>
-        </section>
-        <section class="wildlife-section" id="birdComparison" hidden>
-          <div class="wildlife-heading">
-            <h2>Migrating birds</h2>
-            <details class="wildlife-info" name="wildlife-info"><summary aria-label="About the bird collision demo">i</summary>
-              <div class="wildlife-info-content"><p>This illustrative replay shows one possible window strike and one flight past the building. Real collision risk also depends on glass, weather, and migration activity. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Study of nighttime window lighting and bird collisions</a></p></div>
-            </details>
-          </div>
-          <div class="wildlife-actions"><button id="replayBird">Replay window demo</button><button id="toggleBirdWindows">Turn storefront lights off</button></div>
-          <p class="wildlife-result" id="birdResult" role="status">Watch a simulated migrant approach the Beach 97th Street storefront.</p>
-        </section>
         <section class="wildlife-section">
           <div class="wildlife-heading">
             <h2>Wildlife close-ups</h2>
@@ -338,6 +326,7 @@
         </section>
       </section>
       <section class="control-panel" id="panel-research" aria-label="About" hidden>      <details class="footer research" open><summary>About Me &amp; research</summary>
+        <p id="geographyStatus" role="status">Beach 97th Street · Loading NYC footprints…</p>
         <p>I built Noctimals to explore how outdoor lighting changes the stars we can see and the places wildlife can navigate after dark.</p>
         <p>The scene uses surveyed terrain, predicted tides, and satellite-derived sky brightness. Fixture edits and wildlife routes are simulated comparisons. The hatchling field-trial replay illustrates a published result from a separate site.</p>
         <h3>Rockaway Beach and ocean</h3>
@@ -404,6 +393,7 @@
 <script>
   const inspectorToggle=document.getElementById('inspector-toggle');
   const inspector=document.getElementById('inspector');
+  let activeActivity='lighting';
   function showInspector(open){
     inspector.hidden=!open;
     inspectorToggle.setAttribute('aria-expanded',String(open));
@@ -413,11 +403,13 @@
   document.querySelector('.panel-nav').addEventListener('click',event=>{
     const button=event.target.closest('button[data-panel]');
     if(!button)return;
+    activeActivity=button.dataset.panel;
     for(const item of event.currentTarget.querySelectorAll('button[data-panel]')){
       const selected=item===button;
       item.setAttribute('aria-pressed',String(selected));
       document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
     }
+    window.nightShift3D?.changeActivity(activeActivity);
   });
 </script>
 <script src="assets/rockaway-geography.js"></script>
@@ -2351,9 +2343,6 @@
       return {line,positions};
     });
     const showHatchlingPaths=$('showHatchlingPaths');
-    showHatchlingPaths.onchange=()=>{
-      $('hatchlingPathKey').hidden=!showHatchlingPaths.checked;
-    };
     let birdDemo=null;
     const birdWindowsButton=$('toggleBirdWindows');
     function syncBirdWindows(){
@@ -2590,9 +2579,7 @@
       else{firefly.root.position.copy(animalTarget);firefly.positioned=true;}
       firefly.root.rotation.y=Math.atan2(.75*Math.sin(phase),-.49*Math.cos(phase));
     }
-    const trialButton=document.createElement('button');
-    trialButton.textContent='Replay amber LED field trial';
-    $('replayHatchlings').after(trialButton);
+    const trialButton=$('replayFieldTrial');
     Promise.resolve().then(()=>{
       const loader=new GLTFLoader();
       const unavailable=[];
@@ -3295,8 +3282,7 @@
       syncBirdWindows();
       if(poleGhost&&!placingPole)poleGhost.visible=false;
     }
-    $('replayHatchlings').disabled=false;
-    $('birdComparison').hidden=!birdWindow;
+    trialButton.disabled=false;
     function replayBird(){
       if(fieldTrial)replay(false);
       followingWildlife=null;ground=false;placingPole=false;placingObserver=false;
@@ -3314,7 +3300,7 @@
       before=false;
       update();replayBird();
     };
-    function replay(useFieldTrial){
+    function clearBirdDemo(){
       if(birdDemo){
         scene.remove(birdDemo.group,birdDemo.trail,birdDemo.impact);
         birdDemo.group.traverse(node=>node.geometry?.dispose());
@@ -3323,27 +3309,38 @@
           mesh.geometry.dispose();mesh.material.dispose();
         }
         birdDemo=null;
+        $('birdResult').textContent='Watch a simulated migrant approach the storefront.';
       }
+    }
+    function changeActivity(activity){
+      if(activity!=='lighting'&&fieldTrial)replay(false);
+      if(activity!=='wildlife'){
+        const leavingCloseup=Boolean(followingWildlife)||Boolean(birdDemo);
+        clearBirdDemo();
+        if(leavingCloseup)overview();
+      }
+    }
+    function replay(useFieldTrial){
+      clearBirdDemo();
       const skyChanged=fieldTrial!==useFieldTrial;
       followingWildlife=null;naturalCrawl=false;fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
       $('lightingReadings').hidden=$('visibleStars').hidden=fieldTrial;
       $('trialLightingNote').hidden=$('trialSkyNote').hidden=!fieldTrial;
-      trialButton.textContent=fieldTrial?'Return to Rockaway lighting':'Replay amber LED field trial';
       if(skyChanged)rebuildSky();
       syncFixtures();
       showView('model');hatchlingTime=0;resetTracks();
       if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
       else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
     }
-    $('replayHatchlings').onclick=()=>{
+    $('replayComparison').onclick=()=>{
       showHatchlingPaths.checked=true;
-      showHatchlingPaths.onchange();
       replay(false);
     };
-    $('replayComparison').onclick=$('replayHatchlings').onclick;
-    trialButton.onclick=()=>replay(!fieldTrial);
+    trialButton.onclick=()=>replay(true);
+    $('exitFieldTrial').onclick=()=>replay(false);
     function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks){
       if(!animal)return;
+      clearBirdDemo();
       showView('model');ground=false;placingObserver=false;placingPole=false;updateObserverControls();
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
       focusMinDistance=focusOffset.length()*.55;
@@ -3475,7 +3472,7 @@
       }
     };
     const sound=window.createNoctimalsSound($('soundToggle'));
-    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene};
+    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
@@ -3624,12 +3621,17 @@
     let wildlifeLightingRevision=-1;
     let nestLighting,mothLamp;
     const routeComparison=$('routeComparison');
+    const birdComparison=$('birdComparison'),trialComparison=$('trialComparison');
     $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
     let renderedFirstFrame=false;
     renderer.setAnimationLoop(()=>{
       const dt=Math.min(.06,clock.getDelta());
-      const hideComparison=fieldTrial||activeView!=='model';
+      const hideComparison=fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
+      const hideBird=!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
+      if(birdComparison.hidden!==hideBird)birdComparison.hidden=hideBird;
+      const hideTrial=!fieldTrial||activeView!=='model';
+      if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
       if(activeView!=='model')return;
       if(previewPointer){
         if(placingPole&&!drag)showPolePreview(pickSurface(...previewPointer)?.point);
@@ -3826,10 +3828,6 @@
       const mode=`${fieldTrial}:${lampX}:${lampZ}:${routes.join(',')}`;
       if(mode!==wildlifeMode){
         wildlifeMode=mode;hatchlingTime=0;resetTracks();
-        const inland=routes.filter(Boolean).length;
-        $('wildlifeResult').textContent=fieldTrial
-          ?'Field trial at 25 m · 37% of 49 hatchlings headed toward the amber lamp. In this replay, 3 of 8 head toward it (amber paths). The others crawl seaward (blue paths). The ring marks where researchers recorded crawl direction.'
-          :`${routes.length-inland} head toward the ocean · ${inland} head toward ${inland?attractingLight.name:'a lamp'} (${originalInland} under original lighting).`;
       }
       hatchlingTime+=dt;
       waves.forEach(({wave,positions,rest,shore},i)=>{
@@ -3874,7 +3872,7 @@
         const z=T.MathUtils.lerp(startZ,targetZ,progress);
         const x=T.MathUtils.lerp(startX,targetX,progress);
         const path=trialPaths[i],{line,positions}=path;
-        line.visible=(fieldTrial||showHatchlingPaths.checked&&!followingWildlife&&!birdDemo)&&progress>0;
+        line.visible=(fieldTrial||activeActivity==='lighting'&&showHatchlingPaths.checked&&!followingWildlife)&&progress>0;
         if(line.visible){
           if(path.attracted!==attracted){
             line.material.color.set(attracted?'#f3a94f':'#86cde7');
