@@ -266,7 +266,7 @@
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
       </section>
       <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway night sky</summary>
-        <label>Sky date and time (UTC)<input id="skyDateTime" type="datetime-local"></label>
+        <label>Sky date and time (New York)<input id="skyDateTime" type="datetime-local"></label>
         <label><input id="skyFigures" type="checkbox"> Show constellation outlines</label>
         <p id="skyStatus" role="status">Loading the sky…</p>
         <p id="moonStatus"></p>
@@ -501,7 +501,7 @@
     const panel=$('solarEstimate');
     panel.hidden=light.kind!=='solar';
     if(panel.hidden)return;
-    const time=new Date($('skyDateTime').value+'Z');
+    const time=new Date(parseRockawayTime($('skyDateTime').value));
     const date=Number.isFinite(time.getTime())?time:new Date();
     const yaw=poleYaw(light);
     const {wattHours,hours,nightHours}=solarRuntime(date,light.on?light.power:0,yaw);
@@ -680,6 +680,24 @@
   const rockawayClock=new Intl.DateTimeFormat('en-US',{
     timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',
   });
+  const rockawayInputClock=new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+  });
+  function rockawayInputTime(time){
+    const parts=Object.fromEntries(rockawayInputClock.formatToParts(time).map(({type,value})=>[type,value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }
+  function parseRockawayTime(value){
+    const wallTime=Date.parse(value+'Z');
+    if(!Number.isFinite(wallTime))return NaN;
+    let time=wallTime;
+    for(let i=0;i<3;i++){
+      const shown=rockawayInputTime(time);
+      if(shown===value)return time;
+      time+=wallTime-Date.parse(shown+'Z');
+    }
+    return NaN;
+  }
   function tideAt(events,time){
     const next=events.findIndex(event=>event.time>=time);
     if(next<0)return null;
@@ -702,9 +720,10 @@
     if(tideHeight===null||!$('matchSkyToTide').checked)return;
     const time=tideDay+Number($('tideMinute').value)*60000;
     const sky=$('skyDateTime');
-    const dateTime=new Date(time).toISOString().slice(0,16);
-    if(sky.value===dateTime)return;
+    const dateTime=rockawayInputTime(time);
+    if(sky.value===dateTime&&sky.dataset.tideTime===String(time))return;
     sky.value=dateTime;
+    sky.dataset.tideTime=String(time);
     sky.dispatchEvent(new Event('input'));
   }
   $('matchSkyToTide').onchange=matchSkyToTide;
@@ -2896,7 +2915,7 @@
     let nextVisibilityReadout=0;
     const fieldTrialSkyTime=Date.UTC(2026,10,17,5);
     const skyControl=$('skyDateTime');
-    skyControl.value ||= new Date().toISOString().slice(0,10)+'T03:00';
+    skyControl.value ||= rockawayInputTime(Date.now()).slice(0,10)+'T22:00';
     const starGeometry=new T.BufferGeometry();
     const starMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{threshold:{value:1},time:{value:0},pixelRatio:{value:renderer.getPixelRatio()}},vertexShader:`
       attribute float brightness; attribute float colorIndex; varying float light; varying float phase; varying float spectralColor;
@@ -2975,8 +2994,11 @@
       }
     }
     function rebuildSky(){
-      const time=fieldTrial?fieldTrialSkyTime:Date.parse(skyControl.value+'Z');
-      if(!Number.isFinite(time))return;
+      const time=fieldTrial?fieldTrialSkyTime:Number(skyControl.dataset.tideTime??parseRockawayTime(skyControl.value));
+      if(!Number.isFinite(time)){
+        $('skyStatus').textContent='Choose a valid New York date and time.';
+        return;
+      }
       const [east,sunUp,south]=solarDirection(time,meadow.lat,meadow.lng);
       const sun=T.MathUtils.radToDeg(Math.asin(sunUp));
       twilight=T.MathUtils.smoothstep(sun,-18,0);
@@ -3037,7 +3059,14 @@
       $('skyStatus').textContent=`${timeLabel} · ${sun>=0?'Daylight':sun>=-18?'Twilight':'Night'} · ${catalogName} · ${magnitudes.length} catalog stars above the horizon${guidesStatus}`;
     }
     skyControl.oninput=event=>{
-      if(event?.isTrusted)$('matchSkyToTide').checked=false;
+      if(event?.isTrusted){
+        $('matchSkyToTide').checked=false;
+        delete skyControl.dataset.tideTime;
+        if(fieldTrial&&Number.isFinite(parseRockawayTime(skyControl.value))){
+          replay(false);
+          return;
+        }
+      }
       rebuildSky();
       updateSolarEstimate(before?(original[selected]||original[1]):lights[selected]);
     };
