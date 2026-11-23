@@ -328,7 +328,7 @@
         <p>I built Noctimals to explore how outdoor lighting changes the stars we can see and the places wildlife can navigate after dark.</p>
         <p>The scene uses surveyed terrain, predicted tides, and satellite-derived sky brightness. Fixture edits and wildlife routes are simulated comparisons. The hatchling field-trial replay illustrates a published result from a separate site.</p>
         <h3>Rockaway Beach and ocean</h3>
-        <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. Facade materials, windows, and rooftop equipment are illustrative.</p>
+        <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. The Blender cityscape models the concession, Garrison pavilions, Ocean One, and nearby housing. Inland facades and hidden details are approximate.</p>
         <p>The facade styles reflect the Rockaway peninsula’s mix of low-rise houses and taller apartment buildings. <a href="https://www.nyc.gov/assets/sirr/downloads/pdf/Ch16_SouthQueens_FINAL_singles.pdf">NYC’s South Queens neighborhood profile</a>.</p>
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
@@ -1895,6 +1895,7 @@
       }
     }
     const district=new T.Group();scene.add(district);
+    let cityscapeGlass=null;
     const lightObstacles=[];
     function masonryTexture(){
       const canvas=document.createElement('canvas');
@@ -2397,6 +2398,59 @@
     const birdWindowsButton=$('toggleBirdWindows');
     function syncBirdWindows(){
       birdWindowsButton.textContent=storefrontOn()?'Turn storefront lights off':'Turn storefront lights on';
+    }
+    async function loadRockawayCityscape(){
+      if(location.protocol==='file:')return;
+      try{
+        const {scene:model}=await new GLTFLoader().loadAsync('assets/rockaway-cityscape.glb');
+        const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
+        const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
+        const inland=model.getObjectByName('WindowGlass_Inland');
+        for(const glass of [storefront,beachFacing,inland]){
+          if(!glass?.isMesh||!glass.material.emissiveMap)throw new Error('Cityscape window group missing');
+          glass.material.emissive.setRGB(1,1,1);
+          glass.material.emissiveIntensity=0;
+        }
+        model.traverse(node=>{
+          if(!node.isMesh)return;
+          node.receiveShadow=true;
+          node.castShadow=!/^WindowGlass_|^BalconyGlass_/.test(node.name);
+        });
+        model.updateMatrixWorld(true);
+        if(birdWindow){
+          const positions=storefront.geometry.attributes.position,index=storefront.geometry.index;
+          const vertex=new T.Vector3(),centre=new T.Vector3(),nearestPane=new T.Vector3();
+          let closest=Infinity;
+          for(let i=0;i<(index?.count||positions.count);i+=3){
+            centre.set(0,0,0);
+            for(let j=0;j<3;j++)centre.add(vertex.fromBufferAttribute(positions,index?index.getX(i+j):i+j));
+            storefront.localToWorld(centre.multiplyScalar(1/3));
+            const distance=centre.distanceToSquared(birdWindow);
+            if(distance<closest){
+              closest=distance;
+              nearestPane.copy(centre);
+            }
+          }
+          const ray=new T.Raycaster(new T.Vector3(birdWindow.x,birdWindow.y,birdWindow.z+3),new T.Vector3(0,0,-1));
+          const pane=ray.intersectObject(storefront,false)[0];
+          if(pane&&pane.distance<4)birdWindow.copy(pane.point);
+          else if(Number.isFinite(closest))birdWindow.copy(nearestPane);
+        }
+        // Preserve the existing photometric storefront lights when replacing its mesh.
+        for(const spill of concessionSpill){scene.attach(spill.target);scene.attach(spill);}
+        scene.add(model);
+        district.visible=false;
+        cityscapeGlass={storefront:storefront.material,beachFacing:beachFacing.material,inland:inland.material};
+        $('geographyStatus').textContent=`Beach 97th Street · Detailed cityscape on ${buildings.length} NYC footprints`;
+        if(sunlight.castShadow)sunlight.shadow.needsUpdate=true;
+        for(const {lamp} of fixtures)if(lamp.castShadow)lamp.shadow.needsUpdate=true;
+        if(birdDemo){
+          birdDemo.impact.position.copy(birdWindow);birdDemo.impact.position.z+=.045;
+          birdDemo.lit=null;
+        }
+      }catch(error){
+        console.warn('Detailed cityscape could not load',error);
+      }
     }
     function createBirdDemo(){
       const group=new T.Group();
@@ -4021,6 +4075,12 @@
       const activeWindowMode=fieldTrial?'off':before?'all':windowMode;
       const concessionLit=!fieldTrial&&storefrontOn();
       const daylightWindowMix=T.MathUtils.smoothstep(twilight,.45,.96);
+      if(cityscapeGlass){
+        const night=1-daylightWindowMix;
+        cityscapeGlass.storefront.emissiveIntensity=concessionLit?1.6*night:0;
+        cityscapeGlass.beachFacing.emissiveIntensity=windowsOn(activeWindowMode,true)?1.25*night:0;
+        cityscapeGlass.inland.emissiveIntensity=windowsOn(activeWindowMode,false) ? .85*night : 0;
+      }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
         spill.visible=concessionLit;
@@ -4131,6 +4191,7 @@
       if(!renderedFirstFrame){
         renderedFirstFrame=true;
         finishIntro();
+        void loadRockawayCityscape();
       }
     });
   } catch(error) {
