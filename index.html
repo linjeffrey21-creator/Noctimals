@@ -1306,10 +1306,15 @@
     const sandWetLevel={value:waterElevation()};
     const sandWavePhase={value:new T.Vector3()};
     const sandRunup={value:0};
+    // Follow the ocean-facing tide line rather than wetting isolated inland dips.
+    const sandShoreline=new Float32Array(231);
+    const sandShoreProfiles=Array.from(sandShoreline,(_,i)=>shorelineProfile(-230+2*i));
+    const sandShoreTexture=new T.DataTexture(sandShoreline,sandShoreline.length,1,T.RedFormat,T.FloatType);
     sandMaterial.onBeforeCompile=shader=>{
       shader.uniforms.sandWetLevel=sandWetLevel;
       shader.uniforms.sandWavePhase=sandWavePhase;
       shader.uniforms.sandRunup=sandRunup;
+      shader.uniforms.sandShoreline={value:sandShoreTexture};
       shader.vertexShader=shader.vertexShader
         .replace('#include <common>','#include <common>\nvarying vec3 sandCoordinates;\nattribute float sandIndentation;\nvarying float trackDepth;')
         .replace('#include <begin_vertex>','#include <begin_vertex>\nsandCoordinates=position;\ntrackDepth=sandIndentation;');
@@ -1321,6 +1326,7 @@
           uniform float sandWetLevel;
           uniform vec3 sandWavePhase;
           uniform float sandRunup;
+          uniform sampler2D sandShoreline;
           float sandHash(vec2 point){
             vec3 p=fract(vec3(point.xyx)*.1031);
             p+=dot(p,p.yzx+33.33);
@@ -1336,7 +1342,12 @@
         .replace('#include <color_fragment>',`
           #include <color_fragment>
           float wash=sin(dot(sandCoordinates.xz,sandWavePhase.xy)+sandWavePhase.z);
-          float wetness=1.-smoothstep(.02,.34,sandCoordinates.y-sandWetLevel-wash*sandRunup);
+          float column=clamp((sandCoordinates.x+230.)*.5,0.,230.);
+          int left=int(floor(column));
+          float shoreline=mix(texelFetch(sandShoreline,ivec2(left,0),0).r,
+            texelFetch(sandShoreline,ivec2(min(left+1,230),0),0).r,fract(column));
+          float coastalWetness=smoothstep(shoreline-4.,shoreline-.5,sandCoordinates.z);
+          float wetness=coastalWetness*(1.-smoothstep(.02,.34,sandCoordinates.y-sandWetLevel-wash*sandRunup));
           vec2 beach=sandCoordinates.xz;
           float mottling=.65*sandNoise(beach*.24)+.35*sandNoise(beach*.91+vec2(19.,37.));
           diffuseColor.rgb*=1.+.055*(mottling-.5);
@@ -3779,6 +3790,8 @@
       sandWavePhase.value.set(waveState.x*waveState.waveNumber,waveState.z*waveState.waveNumber,swellPhase(0,0,elapsed));
       sandRunup.value=.035+.055*waveState.height;
       if(previousWashLevel!==level){
+        for(let i=0;i<sandShoreline.length;i++)sandShoreline[i]=shorelineAt(level,-230+2*i,sandShoreProfiles[i]);
+        sandShoreTexture.needsUpdate=true;
         for(let i=0;i<washShore.length;i++)washShore[i]=shorelineAt(level,washVertices.getX(i),washProfiles[i]);
         for(let i=0;i<waterShore.length;i++)waterShore[i]=shorelineAt(level,waterPositions.getX(i),waterProfiles[i]);
         for(let i=0;i<waterPositions.count;i++){
