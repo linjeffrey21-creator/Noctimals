@@ -2469,7 +2469,7 @@
     let visitorTime=0;
     async function loadBoardwalkVisitor(){
       try{
-        const {scene:model,animations}=await new GLTFLoader().loadAsync('assets/boardwalk-visitor.glb?v=2');
+        const {scene:model,animations}=await new GLTFLoader().loadAsync('assets/boardwalk-visitor.glb?v=3');
         const actor=new T.Group();
         model.scale.setScalar(2.08);
         actor.add(model);
