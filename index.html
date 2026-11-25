@@ -215,6 +215,20 @@
     .comparison-result{padding-left:5px;font-size:11px}
     .comparison-result output,#replayComparison{font-size:11px}
   }
+  .mission-panel{grid-area:results;background:var(--panel);border-top:1px solid var(--edge);padding:10px 16px;max-height:38dvh;overflow:auto}
+  .mission-heading,.mission-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .mission-heading h2,.mission-panel p{margin:0}
+  .mission-heading h2{font:700 20px Georgia,serif}
+  #missionStep,#missionStatus{font-size:12px}
+  #missionStatus:empty{display:none}
+  .mission-row,.mission-tools,#missionStatus,#missionResults{margin-top:8px}
+  .mission-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+  #vendorSchedules{display:flex;gap:8px;flex-wrap:wrap}
+  .mission-panel label{font-size:12px}
+  #missionBrightness{width:100%;max-width:230px}
+  #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
+  #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
+  @media(max-width:760px){.mission-panel{padding:7px 10px}.mission-tools{grid-template-columns:1fr}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -223,7 +237,7 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Google Maps</button></nav>
@@ -235,6 +249,29 @@
 <div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit" aria-label="Reset viewpoint">↻ View</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
+    </section>
+    <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
+      <div class="mission-heading">
+        <div><h2 id="missionTitle" tabindex="-1">One Night at Beach 97th</h2><p id="missionStep">1 of 3 · Observe</p></div>
+        <button id="closeMission" type="button">Back to sandbox</button>
+      </div>
+      <div id="missionObserve" class="mission-row">
+        <p>You're in charge of the boardwalk tonight. Watch what the original lights do before making your plan.</p>
+        <button type="button" id="startMission">Watch the original scene</button>
+        <button type="button" id="editMission" hidden>Make a plan</button>
+      </div>
+      <div id="missionPlan" hidden>
+        <div class="mission-tools">
+          <div><strong>Keep two counters open at 10 p.m.</strong><div id="vendorSchedules"></div></div>
+          <div><strong>Keep 75% of the path light. Cut the nest cue by 25%.</strong>
+            <label for="missionBrightness">Beach entrance light <output id="missionPower"></output></label>
+            <input type="range" id="missionBrightness" min="0" max="100">
+          </div>
+        </div>
+        <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
+      </div>
+      <p id="missionStatus" role="status"></p>
+      <ul id="missionResults" hidden></ul>
     </section>
     <section class="comparison" id="routeComparison" aria-label="Hatchling route comparison" hidden>
       <div class="wildlife-heading"><h2>Hatchling routes</h2><details class="wildlife-info"><summary aria-label="About hatchling route results">i</summary><div class="wildlife-info-content"><p>Blue paths lead toward the ocean. Amber paths lead toward a lamp.</p><p>Artificial light can draw hatchlings inland. <a href="https://www.fws.gov/project/kauai-island-utility-cooperative-habitat-conservation-plan" target="_blank" rel="noopener">U.S. Fish &amp; Wildlife Service</a></p></div></details></div>
@@ -269,19 +306,6 @@
       <label>Direction<select id="direction"><option value="down">Downward</option><option value="all">All directions</option><option value="up">Upward</option></select></label>
       <label>Building windows<select id="buildingLights"><option value="all">All sides lit</option><option value="inland">Beach-facing windows dark</option><option value="off">All windows dark</option></select></label>
       <label>Beach 97th Street storefront<select id="storefrontLights"><option value="district">Follow building settings</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
-      <details class="activity-options">
-        <summary>Boardwalk challenge</summary>
-        <p>At 10 p.m., keep two counters open, retain 75% of the original path light, and reduce the modeled nest cue by 25%.</p>
-        <button type="button" id="startMission">Run original lighting</button>
-        <button type="button" id="editMission" hidden>Edit lighting plan</button>
-        <div id="missionPlan" hidden>
-          <p>Set closing times and edit the fixtures above, then replay the same scene.</p>
-          <div id="vendorSchedules"></div>
-          <button type="button" id="compareMission">Replay and compare</button>
-        </div>
-        <p id="missionStatus" role="status"></p>
-        <ul id="missionResults" hidden></ul>
-      </details>
       <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
@@ -1203,6 +1227,7 @@
   const vendors=[['Pizza',32],['Seafood',27],['Drinks',21]];
   const closingHours=vendors.map(()=>23);
   let missionStarted=false;
+  let missionOpen=false;
   const localHour=()=>Number(sceneClock.value.slice(11,13));
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
   let missionBaseline;
@@ -1236,6 +1261,7 @@
       'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
     ];
     $('missionResults').hidden=false;
+    if(edited)$('missionStep').textContent='3 of 3 · Review';
     $('missionResults').replaceChildren(...items.map(text=>{
       const item=document.createElement('li');
       item.textContent=text;
@@ -1274,7 +1300,33 @@
     reportMission(edited);
     $('editMission').hidden=edited;
     $('missionPlan').hidden=!edited;
+    $('missionObserve').hidden=edited;
   }
+  $('openMission').onclick=()=>{
+    if(missionOpen){$('closeMission').click();return;}
+    missionOpen=true;
+    document.querySelector('button[data-panel="lighting"]').click();
+    if(activeView!=='model')showView('model');
+    $('missionPanel').hidden=false;
+    $('openMission').setAttribute('aria-expanded','true');
+    $('missionTitle').focus();
+  };
+  $('closeMission').onclick=()=>{
+    missionOpen=false;
+    before=false;
+    resetMission();
+    $('missionPanel').hidden=true;
+    $('openMission').setAttribute('aria-expanded','false');
+    $('openMission').focus();
+    update();
+  };
+  $('missionBrightness').oninput=event=>{
+    selected=1;
+    edit('power',Number(event.target.value));
+    $('missionStep').textContent='2 of 3 · Plan';
+    $('missionResults').hidden=true;
+    $('missionStatus').textContent='';
+  };
   $('startMission').onclick=()=>{
     missionStarted=true;
     void runMission(false);
@@ -1283,7 +1335,12 @@
     before=false;
     $('editMission').hidden=true;
     $('missionPlan').hidden=false;
+    $('missionObserve').hidden=true;
+    $('missionResults').hidden=true;
+    $('missionStatus').textContent='';
+    $('missionStep').textContent='2 of 3 · Plan';
     update();
+    $('missionBrightness').focus();
   };
   $('compareMission').onclick=()=>void runMission(true);
 
@@ -1297,11 +1354,17 @@
     $('missionPlan').hidden=true;
     $('missionResults').hidden=true;
     $('missionStatus').textContent='';
+    $('missionObserve').hidden=false;
+    $('missionStep').textContent='1 of 3 · Observe';
   }
 
   let lightingRevision=0;
   function update() {
     lightingRevision++;
+    if(missionOpen){
+      $('missionBrightness').value=lights[1].power;
+      $('missionPower').value=lights[1].power+'%';
+    }
     const active=before?original:lights;
     const displaySelection=selected<active.length?selected:1;
     const light=active[displaySelection];
@@ -4022,11 +4085,11 @@
     let renderedFirstFrame=false;
     renderer.setAnimationLoop(()=>{
       const dt=Math.min(.06,clock.getDelta());
-      const hideComparison=fieldTrial||activeView!=='model'||activeActivity!=='lighting';
+      const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
-      const hideBird=!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
+      const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
       if(birdComparison.hidden!==hideBird)birdComparison.hidden=hideBird;
-      const hideTrial=!fieldTrial||activeView!=='model';
+      const hideTrial=missionOpen||!fieldTrial||activeView!=='model';
       if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
       if(activeView!=='model')return;
       if(previewPointer){
