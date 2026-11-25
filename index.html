@@ -343,7 +343,7 @@
         <h3>Fixtures and energy</h3>
         <p>The lamp menu compares 3000 K and 4000 K white LEDs with a nominal 590 nm amber LED. Kelvin describes how warm or cool a white lamp appears. Nanometers describe the amber lamp’s peak wavelength. The <a href="https://myfwc.com/conservation/you-conserve/lighting/criteria/">Florida Fish and Wildlife Conservation Commission</a> recommends low, shielded fixtures with long-wavelength emissions for sea turtle habitat. Presets are illustrative and provide no certification.</p>
         <p>The cobrahead follows the 18 ft pedestrian-pole dimensions and 4 ft arm in the <a href="https://www.nycstreetdesign.info/index.php/lighting/octagonal">NYC Street Design Manual</a>. The lux estimate uses nominal fixture lumens, a simplified beam, inverse-square falloff, and the light's angle to a horizontal meter. Modeled building walls can block direct light. The path meter includes direct light from the modeled storefront. Its beam is illustrative. The estimate excludes reflected light and windows elsewhere in the district. See the <a href="https://darksky.org/app/uploads/2023/09/Five-Lighting-Principles-5.5x8.5inchbleed-08-2023.pdf">DarkSky and IES lighting principles</a> for shielding and aiming guidance.</p>
-        <p>The downward cobrahead uses the Type II distribution from <a href="https://www.webtools.cooperlighting.com/Public/files/ies/instabase/STREETWORKS/ROADWAY/VERD%20C%20VERDEON%20ROADWAY%20LED/7030-3000K-70CRI/VERD-C026-D-U-T2-7030.pdf">Streetworks Verdeon photometry report P233472</a>, which the manufacturer scaled from laboratory measurements. Noctimals uses all 814 angle-intensity samples, scales output to the selected preset, and models an illustrative cutoff when shielded. This is a representative optic for comparison. The modeled housing, hinged door, and two-bolt mount reference the <a href="https://www.cooperlighting.com/api/assets/v1/file/CLS/content/strworks-verdeon-cseries-spec/strworks-verdeon-cseries-spec.pdf">Verdeon C-Series specification</a>. <a href="https://www.webtools.cooperlighting.com/Public/files/ies/instabase/STREETWORKS/ROADWAY/VERD%20C%20VERDEON%20ROADWAY%20LED/7030-3000K-70CRI/VERD-C026-D-U-T2-7030.ies">Manufacturer IES file</a>.</p>
+        <p>The downward cobrahead uses the Type II distribution from <a href="https://www.webtools.cooperlighting.com/Public/files/ies/instabase/STREETWORKS/ROADWAY/VERD%20C%20VERDEON%20ROADWAY%20LED/7030-3000K-70CRI/VERD-C026-D-U-T2-7030.pdf">Streetworks Verdeon photometry report P233472</a>, which the manufacturer scaled from laboratory measurements. Noctimals uses all 814 angle-intensity samples, scales output to the selected preset, and models an illustrative shield with a gradual falloff and a cutoff below horizontal. This is a representative optic for comparison. The modeled housing, hinged door, and two-bolt mount reference the <a href="https://www.cooperlighting.com/api/assets/v1/file/CLS/content/strworks-verdeon-cseries-spec/strworks-verdeon-cseries-spec.pdf">Verdeon C-Series specification</a>. <a href="https://www.webtools.cooperlighting.com/Public/files/ies/instabase/STREETWORKS/ROADWAY/VERD%20C%20VERDEON%20ROADWAY%20LED/7030-3000K-70CRI/VERD-C026-D-U-T2-7030.ies">Manufacturer IES file</a>.</p>
         <p>The solar pole estimates daily energy from <a href="https://power.larc.nasa.gov/">NASA POWER</a> monthly irradiance for Rockaway (2001–2025). Panel rotation changes the estimate using the mid-month sun path, incident-angle projection, and an assumed 35% diffuse share. The model assumes a 75 W panel, 70% retained energy, a 200 Wh usable battery, and a 25 W lamp at full output. Local shade, individual cloudy days, and battery aging are outside this estimate. See the <a href="https://www.nrel.gov/docs/fy24osti/88300.pdf">NREL solar resource handbook</a> for the irradiance components.</p>
         <h3>Night sky</h3>
         <p>Sky time controls both star positions and solar twilight. The background uses an illustrative brightness curve driven by <a href="https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA solar position equations</a>.</p>
@@ -504,7 +504,7 @@
     panel.textContent=`Panel faces ${solarPanelBearing(yaw)}° true · ${name} average · about ${Math.round(wattHours)} Wh available · ${hours===null?coverage:`${hours.toFixed(1)} h runtime / ${nightHours.toFixed(1)} h night · ${coverage}`}`;
   }
   const beamAngle=light=>light.shield==='full'?.64:1.04;
-  const cobraBeamAngle=shield=>shield==='full'?.64:1.46;
+  const cobraBeamAngle=shield=>shield==='full'?1.02:1.46;
   const fixturePenumbra=.78;
   const spotRange=28,globeRange=16;
   function rangeAttenuation(distance,range){
@@ -870,7 +870,7 @@
   }
   function modeledCobraCandela(offAxis,azimuth,shield){
     const angle=cobraBeamAngle(shield);
-    const fade=Math.max(0,Math.min(1,(angle-offAxis)/(shield==='full'?.17:.075)));
+    const fade=Math.max(0,Math.min(1,(angle-offAxis)/(shield==='full'?.28:.075)));
     return cobraCandela(offAxis*180/Math.PI,azimuth*180/Math.PI)*fade*fade*(3-2*fade);
   }
   // The Type C zero plane points forward along the fixture arm.
