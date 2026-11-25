@@ -273,6 +273,7 @@
         <summary>Boardwalk challenge</summary>
         <p>At 10 p.m., keep two counters open, retain 75% of the original path light, and reduce the modeled nest cue by 25%.</p>
         <button type="button" id="startMission">Run original lighting</button>
+        <button type="button" id="editMission" hidden>Edit lighting plan</button>
         <div id="missionPlan" hidden>
           <p>Set closing times and edit the fixtures above, then replay the same scene.</p>
           <div id="vendorSchedules"></div>
@@ -1224,12 +1225,13 @@
     const passed=result.open>=2&&heldPath&&reducedCue;
     $('missionStatus').textContent=edited
       ? passed?'Challenge complete. Your plan met all three goals.':'Adjust your plan and compare again.'
-      :'Original lighting recorded. Try shielding a lamp or changing its brightness.';
-    const cueChange=reference.cue>0?Math.round(100*(result.cue/reference.cue-1)):null;
+      :'Original lighting recorded. Open the lighting plan to try a change.';
+    const cueChange=reference.cue>0?100*(result.cue/reference.cue-1):null;
+    const goal=(met)=>edited?(met?' · goal met':' · below goal'):'';
     const items=[
-      result.open+' of 3 counters open at 10 p.m.',
-      formatLux(result.path)+' lx at the path marker · original '+formatLux(reference.path)+' lx',
-      cueChange===null?'Hatchlings · original nest cue was zero':'Hatchlings · modeled nest cue '+(cueChange>0?'+':'')+cueChange+'% vs. original',
+      result.open+' of 3 counters open at 10 p.m.'+goal(result.open>=2),
+      formatLux(result.path)+' lx at the path marker · original '+formatLux(reference.path)+' lx'+goal(heldPath),
+      cueChange===null?'Hatchlings · original nest cue was zero':'Hatchlings · modeled nest cue '+(cueChange>0?'+':'')+cueChange.toFixed(1)+'% vs. original'+goal(reducedCue),
       result.moth?'Moth · banks near '+result.moth:'Moth · follows the dune-edge route',
       'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
     ];
@@ -1260,6 +1262,7 @@
   async function runMission(edited){
     const run=++missionRun;
     $('missionStatus').textContent='Running the 10 p.m. comparison…';
+    $('editMission').hidden=true;
     $('missionResults').hidden=true;
     const time=parseRockawayTime(sceneClock.value.slice(0,10)+'T22:00');
     before=!edited;
@@ -1269,13 +1272,20 @@
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     if(run!==missionRun)return;
     reportMission(edited);
-    $('missionPlan').hidden=false;
+    $('editMission').hidden=edited;
+    $('missionPlan').hidden=!edited;
   }
   $('startMission').onclick=()=>{
     missionStarted=true;
     void runMission(false);
   };
-  $('compareMission').onclick=()=>void runMission(Boolean(missionBaseline));
+  $('editMission').onclick=()=>{
+    before=false;
+    $('editMission').hidden=true;
+    $('missionPlan').hidden=false;
+    update();
+  };
+  $('compareMission').onclick=()=>void runMission(true);
 
   function resetMission(){
     missionRun++;
@@ -1283,6 +1293,7 @@
     missionBaseline=undefined;
     closingHours.fill(23);
     for(const select of $('vendorSchedules').querySelectorAll('select'))select.value=23;
+    $('editMission').hidden=true;
     $('missionPlan').hidden=true;
     $('missionResults').hidden=true;
     $('missionStatus').textContent='';
