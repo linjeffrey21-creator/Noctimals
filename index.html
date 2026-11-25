@@ -229,6 +229,12 @@
   #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
   #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
   @media(max-width:760px){.mission-panel{padding:7px 10px}.mission-tools{grid-template-columns:1fr}}
+  .panel-nav{grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+  #environmentTab{display:flex;align-items:center;gap:7px;text-align:left;font-size:13px}
+  #environmentTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px 10px;border-bottom:1px solid var(--edge)}
+  #environmentTopics button{padding:5px 2px;font-size:12px;border-color:transparent;background:transparent}
+  #environmentTopics button[aria-pressed=true]{color:var(--collar-dark);border-bottom:2px solid var(--collar-dark);font-weight:700}
+  @media(max-width:760px){.panel-nav{grid-template-columns:1fr auto}#environmentTopics{grid-template-columns:repeat(4,minmax(0,1fr));padding:2px 4px}#environmentTopics button{font-size:11px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -289,10 +295,15 @@
       <button id="exitFieldTrial" type="button">Back to Rockaway</button>
     </section>
     <aside id="inspector" aria-label="Simulation controls">
-      <nav class="panel-nav" aria-label="Activities and controls">
-        <button class="activity" type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="11" cy="13" rx="6" ry="4.5" transform="rotate(-25 11 13)"/><ellipse cx="18.7" cy="8.8" rx="2.6" ry="1.7" transform="rotate(-25 18.7 8.8)"/><path d="M7 9C6 5 9 5 11 8M14 16c2 4 4 2 3-2M6 14c-4-1-4 2 0 3M9 17c-1 4-4 4-4 2l2-2"/></svg> Hatchling routes</button>
-        <button class="activity" type="button" data-panel="night" aria-controls="panel-night" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.8 2.3a8.1 8.1 0 1 0 7.9 12 7.6 7.6 0 0 1-7.9-12Z"/><path d="M9.2 19.1c2.6-3.9 5.2-4.2 8.1-2.6 1.6-2.4 3.8-3.1 5.7-2.8-1.8 1.1-3 2.6-3.7 4.9l1.4 1.3-2 .2-1.7-.8c-2.5-1.6-5-1.4-7.8-.2ZM19 3l.6 1.8 1.9.7-1.9.6L19 8l-.6-1.9-1.9-.6 1.9-.7L19 3Z"/></svg> Night life</button>
-        <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button><button type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
+      <nav class="panel-nav" aria-label="Simulation sections">
+        <button id="environmentTab" type="button" aria-controls="environmentTopics" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a5.5 5.5 0 1 0 3.7 8.7A5.6 5.6 0 0 1 10 2Z"/><path fill="currentColor" d="m18.5 4 .65 1.85L21 6.5l-1.85.65L18.5 9l-.65-1.85L16 6.5l1.85-.65Z"/><path d="M3 16q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg> Environment</button>
+        <button id="aboutTab" type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
+      </nav>
+      <nav id="environmentTopics" aria-label="Environment topics">
+        <button type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true">Hatchling routes</button>
+        <button type="button" data-panel="wildlife" aria-controls="panel-wildlife" aria-pressed="false">Wildlife</button>
+        <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button>
+        <button type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Night sky</button>
       </nav>
       <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
       <section class="control-panel" id="panel-lighting" aria-label="Lighting">
@@ -322,8 +333,8 @@
         <p id="tideStatus" role="status">Water is at the illustrative starting level.</p>
       </details>
       </section>
-      <section class="control-panel" id="panel-night" aria-label="Night life" hidden>
-      <details class="activity-options"><summary>Rockaway sky</summary>
+      <section class="control-panel" id="panel-sky" aria-label="Night sky" hidden>
+      <details class="activity-options" open><summary>Rockaway sky</summary>
         <label><input id="skyFigures" type="checkbox"> Show constellation outlines</label>
         <p id="skyStatus" role="status">Loading the sky…</p>
         <p id="moonStatus"></p>
@@ -334,6 +345,8 @@
         <p id="trialSkyNote" hidden>The field-trial replay uses a fixed nighttime sky. Rockaway sky settings and star comparisons resume afterward.</p>
         <p id="atlasStatus" role="status">Loading the 2025 regional sky brightness estimate…</p>
       </details>
+      </section>
+      <section class="control-panel" id="panel-wildlife" aria-label="Wildlife" hidden>
         <section class="wildlife-section">
           <div class="wildlife-heading">
             <h2>Wildlife close-ups</h2>
@@ -436,12 +449,17 @@
   }
   showInspector(!matchMedia('(max-width:600px)').matches);
   inspectorToggle.onclick=()=>showInspector(inspector.hidden);
-  document.querySelector('.panel-nav').addEventListener('click',event=>{
-    const button=event.target.closest('button[data-panel]');
+  let environmentTopic='lighting';
+  inspector.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-panel], #environmentTab');
     if(!button)return;
-    activeActivity=button.dataset.panel;
-    for(const item of event.currentTarget.querySelectorAll('button[data-panel]')){
-      const selected=item===button;
+    activeActivity=button.id==='environmentTab'?environmentTopic:button.dataset.panel;
+    const environment=activeActivity!=='research';
+    if(environment)environmentTopic=activeActivity;
+    document.getElementById('environmentTopics').hidden=!environment;
+    document.getElementById('environmentTab').setAttribute('aria-pressed',String(environment));
+    for(const item of inspector.querySelectorAll('button[data-panel]')){
+      const selected=item.dataset.panel===activeActivity;
       item.setAttribute('aria-pressed',String(selected));
       document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
     }
@@ -3777,7 +3795,7 @@
     }
     function changeActivity(activity){
       if(activity!=='lighting'&&fieldTrial)replay(false);
-      if(activity!=='night'){
+      if(activity!=='wildlife'){
         const leavingCloseup=Boolean(followingWildlife)||Boolean(birdDemo);
         clearBirdDemo();
         if(leavingCloseup)overview();
@@ -4085,7 +4103,7 @@
       const dt=Math.min(.06,clock.getDelta());
       const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
-      const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='night'||Boolean(followingWildlife);
+      const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
       if(birdComparison.hidden!==hideBird)birdComparison.hidden=hideBird;
       const hideTrial=missionOpen||!fieldTrial||activeView!=='model';
       if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
@@ -4521,7 +4539,7 @@
       starMaterial.uniforms.threshold.value=cutoff;
       skyStars.visible=twilight<1;
       if(elapsed>=nextVisibilityReadout&&!inspector.hidden){
-        if(!fieldTrial&&!$('panel-night').hidden){
+        if(!fieldTrial&&!$('panel-sky').hidden){
           const brightness=starGeometry.getAttribute('brightness')?.array;
           if(skyStars.visible&&brightness){
             const originalGlow=original.reduce((sum,light)=>{
@@ -4533,7 +4551,7 @@
             $('visibleStars').textContent=`${count} stars meet the visibility threshold above the modeled skyline · ${originalCount} with original lighting · zenith limit ${limitingMagnitude.toFixed(1)} mag`;
           }else $('visibleStars').textContent='Stars hidden by daylight';
         }
-        if(!$('panel-night').hidden){
+        if(!$('panel-wildlife').hidden){
           const birds=coastalWildlife.plovers;
           if(fieldTrial)$('ploverExposure').value='Rockaway habitat readings resume after the field-trial replay.';
           else if(birds.length)$('ploverExposure').value=ploverLightComparison(birds,active,before);
