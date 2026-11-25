@@ -432,7 +432,8 @@
     {name:'Beach entrance', x:-5, y:-18.6, yaw:-Math.PI/2, power:62, on:true, shield:'open'},
     {name:'Boardwalk east', x:42, y:-19.55, yaw:-Math.PI/2, power:65, on:true, shield:'full'},
     {name:'West approach', x:-63, y:-19.55, yaw:-Math.PI/2, power:67, on:true, shield:'full'},
-    {name:'East approach', x:78, y:-19.55, yaw:-Math.PI/2, power:67, on:true, shield:'full'},
+    {name:'West promenade', x:-45, y:-19.55, yaw:-Math.PI/2, power:52, on:true, shield:'full'},
+    {name:'East approach', x:64, y:-19.55, yaw:-Math.PI/2, power:62, on:true, shield:'full'},
   ];
   const meter = {x:4,y:-14};
   let placingPole=false, ground=false, lookUp=.38, windowMode='all';
@@ -504,7 +505,7 @@
     panel.textContent=`Panel faces ${solarPanelBearing(yaw)}° true · ${name} average · about ${Math.round(wattHours)} Wh available · ${hours===null?coverage:`${hours.toFixed(1)} h runtime / ${nightHours.toFixed(1)} h night · ${coverage}`}`;
   }
   const beamAngle=light=>light.shield==='full'?.64:1.04;
-  const cobraBeamAngle=shield=>shield==='full'?1.19:1.46;
+  const cobraBeamAngle=shield=>shield==='full'?1.29:1.46;
   const fixturePenumbra=.88;
   const spotRange=28,globeRange=16;
   function rangeAttenuation(distance,range){
@@ -876,10 +877,10 @@
     const shielded=shield==='full';
     const reach=Math.tan(offAxis);
     const across=reach*Math.cos(azimuth)/1.42;
-    const along=reach*Math.sin(azimuth)/2.49;
+    const along=reach*Math.sin(azimuth)/3.35;
     const cutoff=Math.hypot(across,along);
     const fade=shielded
-      ? 1-beamFade(.48,1,cutoff)
+      ? 1-beamFade(.45,1,cutoff)
       : 1-beamFade(1.25,cobraBeamAngle(shield),offAxis);
     const sample=shielded?Math.atan(Math.hypot(across*.90,along*1.68)):offAxis;
     return cobraCandela(sample*180/Math.PI,azimuth*180/Math.PI)*fade*(shielded?.72:1);
