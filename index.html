@@ -907,7 +907,7 @@
   function mountedFixtureLux(x,z,receiver,baseline){
     let lux=0;
     for(const {prefix,light,intensity,axis} of mountedLights){
-      if(prefix==='ConcessionSign'&&!storefrontOn(baseline))continue;
+      if(prefix.startsWith('Concession')&&!storefrontOn(baseline))continue;
       const {x:emitX,y:emitY,z:emitZ}=light.position;
       const dx=x-emitX,dy=receiver-emitY,dz=z-emitZ;
       const distance=Math.hypot(dx,dy,dz);
@@ -2492,10 +2492,29 @@
       for(const result of results)if(result.status==='rejected')console.warn('Rockaway lighting asset could not load',result.reason);
       update();
     }
+    const concessionBaySurfaces=[];
+    function mountConcessionBayLights(model){
+      for(const id of ['01','02','03']){
+        const prefix='B97_Bay'+id+'_';
+        for(const [suffix,level] of [['SignFace',.85],['WindowGlow',.44],['CanopyLens',1.7]]){
+          const surface=model.getObjectByName(prefix+suffix);
+          surface.material.emissive.setRGB(1,1,1);
+          surface.material.emissiveIntensity=0;
+          concessionBaySurfaces.push({surface,level});
+        }
+        const light=new T.SpotLight('#ffe1bd',0,5.5,.91,.94,2);
+        model.getObjectByName(prefix+'EmitterOrigin').getWorldPosition(light.position);
+        model.getObjectByName(prefix+'EmitterAimTarget').getWorldPosition(light.target.position);
+        light.visible=false;
+        scene.add(light,light.target);
+        const axis=light.target.position.clone().sub(light.position).normalize();
+        mountedLights.push({prefix:'ConcessionBay',light,intensity:38,axis});
+      }
+    }
     async function loadRockawayCityscape(){
       if(location.protocol==='file:')return;
       try{
-        const {scene:model}=await new GLTFLoader().loadAsync('assets/rockaway-cityscape.glb?v=3');
+        const {scene:model}=await new GLTFLoader().loadAsync('assets/rockaway-cityscape.glb?v=4');
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
         const inland=model.getObjectByName('WindowGlass_Inland');
@@ -2532,6 +2551,7 @@
         // Preserve the existing photometric storefront lights when replacing its mesh.
         for(const spill of concessionSpill){scene.attach(spill.target);scene.attach(spill);}
         scene.add(model);
+        mountConcessionBayLights(model);
         district.visible=false;
         void loadRockawayLighting();
         cityscapeGlass={storefront:storefront.material,beachFacing:beachFacing.material,inland:inland.material};
@@ -4243,11 +4263,14 @@
         update();
       }
       for(const {prefix,lens,light,intensity} of mountedLights){
-        const on=!fieldTrial&&(prefix!=='ConcessionSign'||concessionLit);
+        const on=!fieldTrial&&(!prefix.startsWith('Concession')||concessionLit);
         const power=on?1-daylightWindowMix:0;
         light.intensity=intensity*power;
         light.visible=power>0;
-        lens.material.emissiveIntensity=1.2*power;
+        if(lens)lens.material.emissiveIntensity=1.2*power;
+      }
+      for(const {surface,level} of concessionBaySurfaces){
+        surface.material.emissiveIntensity=concessionLit?level*fixtureNight:0;
       }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
