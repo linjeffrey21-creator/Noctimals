@@ -331,6 +331,7 @@
         <p>The scene is anchored at the <a href="https://www.nycgovparks.org/sub_opportunities/business_ops/rfp/rockaway.pdf">Beach 97th Street boardwalk concession</a>. Building footprints and roof heights come from the <a href="https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue/about_data">NYC building dataset</a>. The Blender cityscape models the concession, Garrison pavilions, Ocean One, and nearby housing. Inland facades and hidden details are approximate.</p>
         <p>The facade styles reflect the Rockaway peninsula’s mix of low-rise houses and taller apartment buildings. <a href="https://www.nyc.gov/assets/sirr/downloads/pdf/Ch16_SouthQueens_FINAL_singles.pdf">NYC’s South Queens neighborhood profile</a>.</p>
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
+        <p>Boardwalk visitor model and animations by <a href="https://kenney.nl/assets/mini-characters">Kenney (CC0)</a>.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
         <p>The deck uses the typical 40-foot width documented in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">Rockaway Boardwalk Reconstruction assessment</a>. Its supports and ramp are simplified.</p>
         <p>The inland edge of the deck follows the building footprints it meets. The adjacent ground has been raised to meet the boardwalk in the model.</p>
@@ -2464,6 +2465,50 @@
         console.warn('Detailed cityscape could not load',error);
       }
     }
+    let boardwalkVisitor;
+    let visitorTime=0;
+    async function loadBoardwalkVisitor(){
+      try{
+        const {scene:model,animations}=await new GLTFLoader().loadAsync('assets/boardwalk-visitor.glb');
+        const actor=new T.Group();
+        model.scale.setScalar(2.08);
+        actor.add(model);
+        actor.position.set(-24,deckHeight,-12.3);
+        actor.visible=!fieldTrial;
+        const mixer=new T.AnimationMixer(model);
+        const walk=mixer.clipAction(animations.find(clip=>clip.name==='walk'));
+        const idle=mixer.clipAction(animations.find(clip=>clip.name==='idle'));
+        walk.play();
+        scene.add(actor);
+        boardwalkVisitor={actor,mixer,walk,idle,moving:true};
+      }catch(error){
+        console.warn('Boardwalk visitor could not load',error);
+      }
+    }
+    function updateBoardwalkVisitor(dt){
+      if(!boardwalkVisitor)return;
+      const {actor,mixer,walk,idle}=boardwalkVisitor;
+      actor.visible=!fieldTrial;
+      if(fieldTrial)return;
+      const walkTime=16;
+      const pauseTime=1.1;
+      const legTime=walkTime+pauseTime;
+      visitorTime=(visitorTime+dt)%(2*legTime);
+      const returning=visitorTime>=legTime;
+      const timeOnLeg=visitorTime%legTime;
+      const progress=Math.min(1,timeOnLeg/walkTime);
+      actor.position.x=-24+(returning?1-progress:progress)*16;
+      actor.rotation.y=(returning?-1:1)*Math.PI/2;
+      const moving=timeOnLeg<walkTime;
+      if(moving!==boardwalkVisitor.moving){
+        (moving?idle:walk).fadeOut(.18);
+        (moving?walk:idle).reset().fadeIn(.18).play();
+        boardwalkVisitor.moving=moving;
+      }
+      mixer.update(dt);
+    }
+    loadBoardwalkVisitor();
+
     function createBirdDemo(){
       const group=new T.Group();
       const color=new T.MeshBasicMaterial({color:'#fff2cd',side:T.DoubleSide});
@@ -4197,6 +4242,7 @@
       waterHorizonColor.value.copy(skyDomeMaterial.uniforms.seaHorizon.value);
       waterZenithColor.value.copy(skyDomeMaterial.uniforms.zenith.value);
       scene.fog.color.copy(skyDomeMaterial.uniforms.seaHorizon.value);
+      updateBoardwalkVisitor(dt);
       renderer.render(scene,camera);
       if(sound.active){
         const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
