@@ -426,9 +426,9 @@
   const canvas = $('scene');
   const ctx = canvas.getContext('2d');
   const original = [
-    {name:'Boardwalk west', x:-21, y:-14, power:90, on:true, shield:'open'},
-    {name:'Beach entrance', x:1, y:-12, power:85, on:true, shield:'open'},
-    {name:'Boardwalk east', x:22, y:-14, power:65, on:true, shield:'full'},
+    {name:'Boardwalk west', x:-24, y:-9, yaw:Math.PI/2, power:90, on:true, shield:'open'},
+    {name:'Beach entrance', x:-5, y:-9, yaw:Math.PI/2, power:85, on:true, shield:'open'},
+    {name:'Boardwalk east', x:21, y:-9, yaw:Math.PI/2, power:65, on:true, shield:'full'},
   ];
   const meter = {x:4,y:-14};
   let placingPole=false, ground=false, lookUp=.38, windowMode='all';
