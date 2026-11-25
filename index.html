@@ -351,7 +351,7 @@
         <p>The regional star visibility limit uses <a href="https://academic.oup.com/mnras/article/442/3/2600/1052389">Crumey's naked-eye contrast model</a> with the paper's illustrative observer factor. Atmospheric extinction uses the <a href="https://doi.org/10.1364/AO.28.004735">Kasten–Young optical air mass approximation</a> and a fixed clear-sky coefficient of 0.22 magnitudes per air mass. Local glare, twilight, and the extra loss of star visibility near the Moon are illustrative.</p>
         <p>The local glare model also responds to lamp spectrum. <a href="https://www.sciencedirect.com/science/article/pii/S0022407313004792">Luginbuhl and colleagues</a> modeled how different lamp spectra affect perceived skyglow. Noctimals uses illustrative spectrum weights and a small reflected-light contribution, so shielding reduces glare while keeping some reflected light in the simulation.</p>
         <h3>Wildlife</h3>
-        <p>The field-trial replay illustrates a phosphor-converted (PC) amber LED experiment from eastern Australia. The lamp sits 25 meters to the side of the release point and 4.7 meters above the sand. The study used a 10 m arena with 24 direction sectors. Tick marks show the sectors in the replay. The researchers reported that 37% of the 49 loggerheads in that trial headed toward the lamp. The replay represents that result with 3 of 8 animated hatchlings. In the adjustable Rockaway scenario, simulated hatchlings have different sensitivities to the brightest lamp at the nest. The model uses lamp distance, output, aim, and the measured Type II beam shape for downward cobraheads. Spectrum weights and off-beam spill are illustrative.</p>
+        <p>The field-trial replay illustrates a phosphor-converted (PC) amber LED experiment from eastern Australia. The lamp sits 25 meters to the side of the release point and 4.7 meters above the sand. The study used a 10 m arena with 24 direction sectors. Tick marks show the sectors in the replay. The researchers reported that 37% of the 49 loggerheads in that trial headed toward the lamp. The replay represents that result with 3 of 8 animated hatchlings. In the adjustable Rockaway scenario, simulated hatchlings have different sensitivities to the combined cues from visible fixtures at the nest. They steer toward the fixture with the strongest individual cue. The model uses lamp distance, output, aim, and the measured Type II beam shape for downward cobraheads. Spectrum weights and off-beam spill are illustrative.</p>
         <p>The hatchling shell is about 4.6 cm long, comparable to published <a href="https://www.fao.org/4/ap959e/ap959e.pdf">loggerhead hatchling measurements</a>. The overview compresses time. The close-up uses about 5 cm/s, based on <a href="https://doi.org/10.1242/bio.20148995">measured loggerhead crawl speeds</a>. Sand displacement and grain motion are illustrative.</p>
         <p>The plover represents local shorebird habitat and foraging. The walking rig animates the shorebird in its foraging habitat, described in the <a href="https://www.mass.gov/info-details/piping-plover">Massachusetts Division of Fisheries and Wildlife species account</a>. <a href="https://www.sciencedirect.com/science/article/pii/S1146609X09001623">Field research on waders</a> shows that nighttime lighting can affect foraging, with different responses across species. This model estimates direct fixture light where the plovers forage and keeps their response to light illustrative. The moth's banking demonstrates the <a href="https://doi.org/10.1038/s41467-024-44785-3">dorsal light response observed by Fabian and colleagues</a>.</p>
         <p>The moth compares visible lamps from a modeled flight path along the dune edge. Lamp aim, shielding, distance, and building obstructions affect the cue. For a downward cobrahead, the cue uses the same Type II beam distribution as the lux meter, with an illustrative amount of spill. The switch to banking is simulated. The Blender model takes its forewing stripe and pink hindwings from the <a href="https://hort.extension.wisc.edu/articles/white-lined-sphinx-moth-hyles-lineata/">white-lined sphinx species account</a>.</p>
@@ -956,11 +956,12 @@
     }
     return output/4000*visibility*spectra[light.spectrum||'warm'].wildlife*400/(400+distance**2);
   }
-  function strongestAtNest(fixtures){
-    let lamp=fixtures[0],exposure=0;
+  function lightingAtNest(fixtures){
+    let lamp=fixtures[0],exposure=0,strongestCue=0;
     for(const fixture of fixtures){
       const stimulus=hatchlingStimulus(fixture,6,7);
-      if(stimulus>exposure){lamp=fixture;exposure=stimulus;}
+      exposure+=stimulus;
+      if(stimulus>strongestCue){lamp=fixture;strongestCue=stimulus;}
     }
     return {lamp,exposure};
   }
@@ -2539,7 +2540,7 @@
     const flipperMaterial=new T.MeshStandardMaterial({color:'#a69969',roughness:.7});
     const turtleGeometry=new T.SphereGeometry(1,10,7);
     const sensitivities=[.22,.42,.30,.71,.55,.34,.80,.64];
-    const originalExposure=strongestAtNest(original).exposure;
+    const originalExposure=lightingAtNest(original).exposure;
     const originalInland=sensitivities.filter(sensitivity=>originalExposure>sensitivity).length;
     const hatchlingScale=.107;
     const hatchlings=Array.from({length:8},(_,i)=>{
@@ -3771,9 +3772,9 @@
       const active=before?original:lights;
       if(wildlifeLightingRevision!==lightingRevision){
         wildlifeLightingRevision=lightingRevision;
-        nestLighting=strongestAtNest(active);
+        nestLighting=lightingAtNest(active);
         mothLamp=mothAttractor(active);
-        const editedExposure=before?strongestAtNest(lights).exposure:nestLighting.exposure;
+        const editedExposure=before?lightingAtNest(lights).exposure:nestLighting.exposure;
         const oceanCount=sensitivities.filter(sensitivity=>editedExposure<=sensitivity).length;
         $('editedOceanCount').value=`${oceanCount} of ${sensitivities.length} toward ocean`;
       }
