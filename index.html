@@ -229,12 +229,12 @@
   #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
   #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
   @media(max-width:760px){.mission-panel{padding:7px 10px}.mission-tools{grid-template-columns:1fr}}
-  .panel-nav{grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
-  #environmentTab{display:flex;align-items:center;gap:7px;text-align:left;font-size:13px}
+  .panel-nav{grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:stretch}
+  #environmentTab,#wildlifeTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:12px}
   #environmentTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px 10px;border-bottom:1px solid var(--edge)}
   #environmentTopics button{padding:5px 2px;font-size:12px;border-color:transparent;background:transparent}
   #environmentTopics button[aria-pressed=true]{color:var(--collar-dark);border-bottom:2px solid var(--collar-dark);font-weight:700}
-  @media(max-width:760px){.panel-nav{grid-template-columns:1fr auto}#environmentTopics{grid-template-columns:repeat(4,minmax(0,1fr));padding:2px 4px}#environmentTopics button{font-size:11px}}
+  @media(max-width:760px){#environmentTopics{padding:2px 4px}#environmentTopics button{font-size:11px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -296,14 +296,15 @@
     </section>
     <aside id="inspector" aria-label="Simulation controls">
       <nav class="panel-nav" aria-label="Simulation sections">
-        <button id="environmentTab" type="button" aria-controls="environmentTopics" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a5.5 5.5 0 1 0 3.7 8.7A5.6 5.6 0 0 1 10 2Z"/><path fill="currentColor" d="m18.5 4 .65 1.85L21 6.5l-1.85.65L18.5 9l-.65-1.85L16 6.5l1.85-.65Z"/><path d="M3 16q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg> Environment</button>
+        <button id="wildlifeTab" type="button" aria-controls="environmentTopics" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><ellipse cx="11" cy="12" rx="5.5" ry="4.4"/><circle cx="19" cy="12" r="1.5"/><path d="m7 9-3-2m3 8-3 2m10-8 1-2m-1 8 1 2M5 12H2"/></svg> Wildlife</button>
+        <button id="environmentTab" type="button" aria-controls="environmentTopics" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a5.5 5.5 0 1 0 3.7 8.7A5.6 5.6 0 0 1 10 2Z"/><path fill="currentColor" d="m18.5 4 .65 1.85L21 6.5l-1.85.65L18.5 9l-.65-1.85L16 6.5l1.85-.65Z"/><path d="M3 16q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg> Environment</button>
         <button id="aboutTab" type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
       </nav>
-      <nav id="environmentTopics" aria-label="Environment topics">
+      <nav id="environmentTopics" aria-label="Wildlife topics">
         <button type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true">Hatchling routes</button>
         <button type="button" data-panel="wildlife" aria-controls="panel-wildlife" aria-pressed="false">Wildlife</button>
-        <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button>
-        <button type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Night sky</button>
+        <button type="button" hidden data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button>
+        <button type="button" hidden data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Night sky</button>
       </nav>
       <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
       <section class="control-panel" id="panel-lighting" aria-label="Lighting">
@@ -449,17 +450,24 @@
   }
   showInspector(!matchMedia('(max-width:600px)').matches);
   inspectorToggle.onclick=()=>showInspector(inspector.hidden);
-  let environmentTopic='lighting';
+  let wildlifeTopic='lighting',environmentTopic='ocean';
+  const topicNav=document.getElementById('environmentTopics');
+  const isEnvironmentTopic=topic=>topic==='ocean'||topic==='sky';
   inspector.addEventListener('click',event=>{
-    const button=event.target.closest('button[data-panel], #environmentTab');
+    const button=event.target.closest('button[data-panel], #wildlifeTab, #environmentTab');
     if(!button)return;
-    activeActivity=button.id==='environmentTab'?environmentTopic:button.dataset.panel;
-    const environment=activeActivity!=='research';
+    activeActivity=button.dataset.panel||(button.id==='environmentTab'?environmentTopic:wildlifeTopic);
+    const about=activeActivity==='research';
+    const environment=isEnvironmentTopic(activeActivity);
     if(environment)environmentTopic=activeActivity;
-    document.getElementById('environmentTopics').hidden=!environment;
-    document.getElementById('environmentTab').setAttribute('aria-pressed',String(environment));
+    else if(!about)wildlifeTopic=activeActivity;
+    topicNav.hidden=about;
+    topicNav.setAttribute('aria-label',environment?'Environment topics':'Wildlife topics');
+    document.getElementById('environmentTab').setAttribute('aria-pressed',String(!about&&environment));
+    document.getElementById('wildlifeTab').setAttribute('aria-pressed',String(!about&&!environment));
     for(const item of inspector.querySelectorAll('button[data-panel]')){
       const selected=item.dataset.panel===activeActivity;
+      if(topicNav.contains(item))item.hidden=isEnvironmentTopic(item.dataset.panel)!==environment;
       item.setAttribute('aria-pressed',String(selected));
       document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
     }
