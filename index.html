@@ -269,6 +269,18 @@
       <label>Direction<select id="direction"><option value="down">Downward</option><option value="all">All directions</option><option value="up">Upward</option></select></label>
       <label>Building windows<select id="buildingLights"><option value="all">All sides lit</option><option value="inland">Beach-facing windows dark</option><option value="off">All windows dark</option></select></label>
       <label>Beach 97th Street storefront<select id="storefrontLights"><option value="district">Follow building settings</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
+      <details class="activity-options">
+        <summary>Boardwalk challenge</summary>
+        <p>At 10 p.m., keep two counters open, retain 75% of the original path light, and reduce the modeled nest cue by 25%.</p>
+        <button type="button" id="startMission">Run original lighting</button>
+        <div id="missionPlan" hidden>
+          <p>Set closing times and edit the fixtures above, then replay the same scene.</p>
+          <div id="vendorSchedules"></div>
+          <button type="button" id="compareMission">Replay and compare</button>
+        </div>
+        <p id="missionStatus" role="status"></p>
+        <ul id="missionResults" hidden></ul>
+      </details>
       <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
@@ -906,7 +918,8 @@
   let mountedNight=0;
   function mountedFixtureLux(x,z,receiver,baseline){
     let lux=0;
-    for(const {prefix,light,intensity,axis} of mountedLights){
+    for(const {prefix,light,intensity,axis,vendor} of mountedLights){
+      if(vendor!==undefined&&!vendorOpen(vendor,baseline))continue;
       if(prefix.startsWith('Concession')&&!storefrontOn(baseline))continue;
       const {x:emitX,y:emitY,z:emitZ}=light.position;
       const dx=x-emitX,dy=receiver-emitY,dz=z-emitZ;
@@ -1186,6 +1199,95 @@
     ctx.fillStyle='#c7d8cf';ctx.font='12px system-ui';ctx.fillText('Beach entrance',...project(-24,5));
   }
 
+  const vendors=[['Pizza',32],['Seafood',27],['Drinks',21]];
+  const closingHours=vendors.map(()=>23);
+  let missionStarted=false;
+  const localHour=()=>Number(sceneClock.value.slice(11,13));
+  const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
+  let missionBaseline;
+  let missionRun=0;
+  function missionSnapshot(fixtures,baseline){
+    return {
+      path:illumination(meter.x,meter.y,fixtures,baseline),
+      cue:lightingAtNest(fixtures).exposure,
+      moth:mothAttractor(fixtures)?.name,
+      open:vendors.filter((_,i)=>vendorOpen(i,baseline,22)).length,
+      profit:vendors.reduce((sum,[,margin],i)=>sum+margin*((baseline?23:closingHours[i])-19),0),
+    };
+  }
+  function reportMission(edited){
+    const result=missionSnapshot(edited?lights:original,!edited);
+    if(!edited)missionBaseline=result;
+    const reference=missionBaseline;
+    const heldPath=result.path>=reference.path*.75;
+    const reducedCue=result.cue<=reference.cue*.75;
+    const passed=result.open>=2&&heldPath&&reducedCue;
+    $('missionStatus').textContent=edited
+      ? passed?'Challenge complete. Your plan met all three goals.':'Adjust your plan and compare again.'
+      :'Original lighting recorded. Try shielding a lamp or changing its brightness.';
+    const cueChange=reference.cue>0?Math.round(100*(result.cue/reference.cue-1)):null;
+    const items=[
+      result.open+' of 3 counters open at 10 p.m.',
+      formatLux(result.path)+' lx at the path marker · original '+formatLux(reference.path)+' lx',
+      cueChange===null?'Hatchlings · original nest cue was zero':'Hatchlings · modeled nest cue '+(cueChange>0?'+':'')+cueChange+'% vs. original',
+      result.moth?'Moth · banks near '+result.moth:'Moth · follows the dune-edge route',
+      'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
+    ];
+    $('missionResults').hidden=false;
+    $('missionResults').replaceChildren(...items.map(text=>{
+      const item=document.createElement('li');
+      item.textContent=text;
+      return item;
+    }));
+  }
+  vendors.forEach(([name],index)=>{
+    const label=document.createElement('label');
+    label.textContent=name+' closing time';
+    const select=document.createElement('select');
+    for(const hour of [21,22,23])select.add(new Option((hour-12)+' p.m.',hour));
+    select.value=closingHours[index];
+    select.onchange=()=>{
+      missionRun++;
+      closingHours[index]=Number(select.value);
+      before=false;
+      $('missionStatus').textContent='Plan changed. Replay and compare to score it.';
+      $('missionResults').hidden=true;
+      update();
+    };
+    label.append(select);
+    $('vendorSchedules').append(label);
+  });
+  async function runMission(edited){
+    const run=++missionRun;
+    $('missionStatus').textContent='Running the 10 p.m. comparison…';
+    $('missionResults').hidden=true;
+    const time=parseRockawayTime(sceneClock.value.slice(0,10)+'T22:00');
+    before=!edited;
+    if(Number.isFinite(time)&&time!==sceneTime())setSceneTime(time);
+    update();
+    $('replayComparison').click();
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    if(run!==missionRun)return;
+    reportMission(edited);
+    $('missionPlan').hidden=false;
+  }
+  $('startMission').onclick=()=>{
+    missionStarted=true;
+    void runMission(false);
+  };
+  $('compareMission').onclick=()=>void runMission(Boolean(missionBaseline));
+
+  function resetMission(){
+    missionRun++;
+    missionStarted=false;
+    missionBaseline=undefined;
+    closingHours.fill(23);
+    for(const select of $('vendorSchedules').querySelectorAll('select'))select.value=23;
+    $('missionPlan').hidden=true;
+    $('missionResults').hidden=true;
+    $('missionStatus').textContent='';
+  }
+
   let lightingRevision=0;
   function update() {
     lightingRevision++;
@@ -1231,7 +1333,7 @@
   $('buildingLights').onchange=e=>{windowMode=e.target.value;before=false;update();};
   $('storefrontLights').onchange=e=>{storefrontMode=e.target.value;before=false;update();};
   $('before').onclick=()=>{before=!before;placingPole=false;updateObserverControls();update();};
-  $('reset').onclick=()=>{lights=structuredClone(original);selected=1;windowMode='all';storefrontMode='district';before=false;placingPole=false;renderFixtureChoices();updateObserverControls();update();};
+  $('reset').onclick=()=>{lights=structuredClone(original);selected=1;windowMode='all';storefrontMode='district';before=false;placingPole=false;resetMission();renderFixtureChoices();updateObserverControls();update();};
   $('orbit').onclick=()=>{if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
   function updateObserverControls() {
     $('placementRotation').hidden=!placingPole;
@@ -2071,7 +2173,6 @@
     const concessionBounce=[10,20,28].map(x=>{
       const fill=new T.PointLight('#f5cda6',0,5,2);
       fill.position.set(x,deckHeight+.48,-14.3);
-      fill.visible=false;
       scene.add(fill);
       return fill;
     });
@@ -2493,22 +2594,24 @@
       update();
     }
     const concessionBaySurfaces=[];
+    const concessionBayShutters=[];
     function mountConcessionBayLights(model){
-      for(const id of ['01','02','03']){
+      for(const [vendor,id] of ['01','02','03'].entries()){
         const prefix='B97_Bay'+id+'_';
+        const shutter=model.getObjectByName(prefix+'Shutter');
+        concessionBayShutters.push({shutter,openY:shutter.position.y,vendor});
         for(const [suffix,level] of [['SignFace',.85],['WindowGlow',.44],['CanopyLens',1.7]]){
           const surface=model.getObjectByName(prefix+suffix);
           surface.material.emissive.setRGB(1,1,1);
           surface.material.emissiveIntensity=0;
-          concessionBaySurfaces.push({surface,level});
+          concessionBaySurfaces.push({surface,level,vendor});
         }
         const light=new T.SpotLight('#ffe1bd',0,5.5,.91,.94,2);
         model.getObjectByName(prefix+'EmitterOrigin').getWorldPosition(light.position);
         model.getObjectByName(prefix+'EmitterAimTarget').getWorldPosition(light.target.position);
-        light.visible=false;
         scene.add(light,light.target);
         const axis=light.target.position.clone().sub(light.position).normalize();
-        mountedLights.push({prefix:'ConcessionBay',light,intensity:38,axis});
+        mountedLights.push({prefix:'ConcessionBay',light,intensity:38,axis,vendor});
       }
     }
     async function loadRockawayCityscape(){
@@ -3614,9 +3717,9 @@
       followingWildlife=null;naturalCrawl=false;fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
       $('lightingReadings').hidden=$('visibleStars').hidden=fieldTrial;
       $('trialLightingNote').hidden=$('trialSkyNote').hidden=!fieldTrial;
-      if(skyChanged)rebuildSky();
-      syncFixtures();
-      showView('model');hatchlingTime=0;resetTracks();
+      if(skyChanged){rebuildSky();syncFixtures();}
+      if(activeView!=='model')showView('model');
+      hatchlingTime=0;resetTracks();
       if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
       else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
     }
@@ -4262,24 +4365,26 @@
         mountedNight=fixtureNight;
         update();
       }
-      for(const {prefix,lens,light,intensity} of mountedLights){
-        const on=!fieldTrial&&(!prefix.startsWith('Concession')||concessionLit);
+      const hour=localHour();
+      for(const {prefix,lens,light,intensity,vendor} of mountedLights){
+        const on=!fieldTrial&&(!prefix.startsWith('Concession')||concessionLit)&&(vendor===undefined||vendorOpen(vendor,before,hour));
         const power=on?1-daylightWindowMix:0;
         light.intensity=intensity*power;
-        light.visible=power>0;
         if(lens)lens.material.emissiveIntensity=1.2*power;
       }
-      for(const {surface,level} of concessionBaySurfaces){
-        surface.material.emissiveIntensity=concessionLit?level*fixtureNight:0;
+      for(const {surface,level,vendor} of concessionBaySurfaces){
+        const open=vendorOpen(vendor,before,hour);
+        surface.material.emissiveIntensity=concessionLit&&open?level*fixtureNight:0;
+      }
+      for(const {shutter,openY,vendor} of concessionBayShutters){
+        shutter.position.y=openY+(vendorOpen(vendor,before,hour)?0:-1.42);
       }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
         spill.intensity=concessionLit?storefrontBeam.candela*(1-daylightWindowMix):0;
-        spill.visible=spill.intensity>0;
       }
       for(const fill of concessionBounce){
         fill.intensity=concessionLit?3.2*(1-daylightWindowMix):0;
-        fill.visible=fill.intensity>0;
       }
       glassTarget.copy(windowsOn(activeWindowMode,true)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       windowMaterial.color.lerp(glassTarget,smoothing);

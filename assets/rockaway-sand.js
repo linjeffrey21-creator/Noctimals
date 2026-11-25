@@ -147,6 +147,7 @@
     }
 
     function reset(){
+      if(!patches.size)return;
       for(const {mesh} of patches.values()){group.remove(mesh);mesh.geometry.dispose();}
       patches.clear();dirty.clear();
       baseGeometry.index.array.set(originalIndices);baseGeometry.index.needsUpdate=true;
