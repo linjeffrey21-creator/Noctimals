@@ -504,8 +504,8 @@
     panel.textContent=`Panel faces ${solarPanelBearing(yaw)}° true · ${name} average · about ${Math.round(wattHours)} Wh available · ${hours===null?coverage:`${hours.toFixed(1)} h runtime / ${nightHours.toFixed(1)} h night · ${coverage}`}`;
   }
   const beamAngle=light=>light.shield==='full'?.64:1.04;
-  const cobraBeamAngle=shield=>shield==='full'?1.02:1.46;
-  const fixturePenumbra=.78;
+  const cobraBeamAngle=shield=>shield==='full'?1.19:1.46;
+  const fixturePenumbra=.88;
   const spotRange=28,globeRange=16;
   function rangeAttenuation(distance,range){
     return Math.max(0,1-(distance/range)**4)**2;
@@ -868,10 +868,21 @@
     const b=intensity[j]+fv*(intensity[j+1]-intensity[j]);
     return a+fh*(b-a);
   }
+  function beamFade(start,end,value){
+    const t=Math.max(0,Math.min(1,(value-start)/(end-start)));
+    return t*t*(3-2*t);
+  }
   function modeledCobraCandela(offAxis,azimuth,shield){
-    const angle=cobraBeamAngle(shield);
-    const fade=Math.max(0,Math.min(1,(angle-offAxis)/(shield==='full'?.28:.075)));
-    return cobraCandela(offAxis*180/Math.PI,azimuth*180/Math.PI)*fade*fade*(3-2*fade);
+    const shielded=shield==='full';
+    const reach=Math.tan(offAxis);
+    const across=reach*Math.cos(azimuth)/1.42;
+    const along=reach*Math.sin(azimuth)/2.49;
+    const cutoff=Math.hypot(across,along);
+    const fade=shielded
+      ? 1-beamFade(.48,1,cutoff)
+      : 1-beamFade(1.25,cobraBeamAngle(shield),offAxis);
+    const sample=shielded?Math.atan(Math.hypot(across*.90,along*1.68)):offAxis;
+    return cobraCandela(sample*180/Math.PI,azimuth*180/Math.PI)*fade*(shielded?.72:1);
   }
   // The Type C zero plane points forward along the fixture arm.
   const cobraAzimuth=(forward,side)=>Math.abs(Math.atan2(side,forward));
@@ -908,7 +919,7 @@
     }
     return lux*mountedNight;
   }
-  const storefrontBeam={candela:25,range:7.5,angle:.94,penumbra:.8};
+  const storefrontBeam={candela:13,range:7.5,angle:1.04,penumbra:.94};
   function storefrontLux(x,y,receiver){
     const {candela,range,angle,penumbra}=storefrontBeam;
     const outer=Math.cos(angle),inner=Math.cos(angle*(1-penumbra));
@@ -2055,6 +2066,14 @@
       emissive:'#dca973',emissiveMap:interiorLight,emissiveIntensity:.35,
     });
     const concessionSpill=[];
+    // A small local approximation of light reflected from the pale deck.
+    const concessionBounce=[10,20,28].map(x=>{
+      const fill=new T.PointLight('#f5cda6',0,5,2);
+      fill.position.set(x,deckHeight+.48,-14.3);
+      fill.visible=false;
+      scene.add(fill);
+      return fill;
+    });
     const windowTransforms=[],inlandWindowTransforms=[],frameTransforms=[],sillTransforms=[],doorTransforms=[],parapetTransforms=[],roofEquipment=[],balconyRails=[],gableTransforms=[];
     const panelTransform=new T.Object3D();
     let birdWindow,storefrontBounds;
@@ -2084,11 +2103,11 @@
         part(.044,height,.028,x,sill+height/2,wallZ+.17,trim);
         part(3.68,.08,.24,x,sill-.04,wallZ+.115,awning);
       }
-      for(const x of [6.8,15.8,24.8]){
+      for(const x of [4.55,9.05,13.55,18.05,22.55,27.05]){
         const {range,angle,penumbra}=storefrontBeam;
         const spill=new T.SpotLight('#ffce9d',0,range,angle,penumbra,2);
         spill.position.set(x,sill+height*.58,wallZ+.28);
-        spill.target.position.set(x,deckHeight-.08,wallZ+5);
+        spill.target.position.set(x,deckHeight-.08,wallZ+3.55);
         facade.add(spill,spill.target);
         concessionSpill.push(spill);
         const axis=spill.target.position.clone().sub(spill.position).normalize();
@@ -3038,6 +3057,16 @@
         cobraProjection[shield]=texture;
       }
     }
+    const lensGlowCanvas=document.createElement('canvas');
+    lensGlowCanvas.width=lensGlowCanvas.height=32;
+    const lensGlowContext=lensGlowCanvas.getContext('2d');
+    const lensGlowGradient=lensGlowContext.createRadialGradient(16,16,0,16,16,16);
+    lensGlowGradient.addColorStop(0,'rgba(255,255,255,.90)');
+    lensGlowGradient.addColorStop(.23,'rgba(255,255,255,.24)');
+    lensGlowGradient.addColorStop(1,'rgba(255,255,255,0)');
+    lensGlowContext.fillStyle=lensGlowGradient;
+    lensGlowContext.fillRect(0,0,32,32);
+    const lensGlowMap=new T.CanvasTexture(lensGlowCanvas);
     const fixtureHeads=[];
     const fixtures=[];
     const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
@@ -3143,10 +3172,16 @@
       lamp.shadow.normalBias=.035;
       lamp.shadow.autoUpdate=false;
       const spill=new T.PointLight('#ffc078',0,globeRange,2);spill.position.copy(bulb.position);group.add(spill);
-      const beam=new T.Mesh(new T.ConeGeometry(1,height,36,1,true),new T.MeshBasicMaterial({color:'#ffd08f',transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
-      beam.position.set(extension,height/2,0);group.add(beam);
+      const lensGlow=new T.Sprite(new T.SpriteMaterial({
+        map:lensGlowMap,transparent:true,opacity:0,depthWrite:false,
+        blending:T.AdditiveBlending,toneMapped:false,
+      }));
+      lensGlow.position.copy(bulb.position);
+      lensGlow.position.y-=planarOptic?.045:.025;
+      lensGlow.visible=false;
+      group.add(lensGlow);
       return {
-        group,bulb,cap,shieldHood,lamp,spill,beam,height,
+        group,bulb,cap,shieldHood,lamp,spill,lensGlow,height,
         power:fixture.on?fixture.power/100:0,
         openness:upwardFraction(fixture),
         shadowSettings:'',
@@ -3167,7 +3202,7 @@
       while(fixtures.length>lights.length){
         const fixture=fixtures.pop();fixtureHeads.pop();scene.remove(fixture.group);
         fixture.lamp.shadow.dispose();
-        fixture.group.traverse(object=>{object.geometry?.dispose();if(object.material&&![steel,poleHardware,solarCells].includes(object.material))object.material.dispose();});
+        fixture.group.traverse(object=>{if(object.isMesh)object.geometry?.dispose();if(object.material&&![steel,poleHardware,solarCells].includes(object.material))object.material.dispose();});
       }
       for(let i=fixtures.length;i<lights.length;i++)fixtures.push(createFixture(lights[i],i));
       fixtures.forEach((fixture,i)=>{
@@ -4218,6 +4253,10 @@
         spill.intensity=concessionLit?storefrontBeam.candela*(1-daylightWindowMix):0;
         spill.visible=spill.intensity>0;
       }
+      for(const fill of concessionBounce){
+        fill.intensity=concessionLit?3.2*(1-daylightWindowMix):0;
+        fill.visible=fill.intensity>0;
+      }
       glassTarget.copy(windowsOn(activeWindowMode,true)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       windowMaterial.color.lerp(glassTarget,smoothing);
       glassTarget.copy(windowsOn(activeWindowMode,false)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
@@ -4259,20 +4298,20 @@
             fixture.lamp.shadow.mapPass=null;
           }
         }
-        fixture.lamp.color.set(spectrum.color);fixture.spill.color.set(spectrum.color);fixture.beam.material.color.set(spectrum.color);
+        fixture.lamp.color.set(spectrum.color);fixture.spill.color.set(spectrum.color);
         fixture.spill.intensity=direction==='all'?fixture.power*poleProfile(light).lumens/(4*Math.PI):0;
         fixture.lamp.visible=renderLight&&fixture.lamp.intensity>0;
         fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
-        fixture.beam.material.opacity=fixture.power*(.026+.03*fixture.openness);
-        fixture.beam.position.y=direction==='up'?height*1.5:height*.5;
-        fixture.beam.rotation.z=direction==='up'?Math.PI:0;
-        fixture.beam.visible=!projection&&direction!=='all'&&fixture.power>.001;
-        const footprintRadius=height*Math.tan(fixture.lamp.angle);
-        fixture.beam.scale.set(footprintRadius,1,footprintRadius);
         fixture.cap.visible=light.shield==='full'||light.kind!=='globe';
         if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
         fixture.bulb.material.emissive.copy(fixture.lamp.color);
-        fixture.bulb.material.emissiveIntensity=.82*Math.sqrt(fixture.power);
+        const lensPower=Math.sqrt(fixture.power);
+        fixture.bulb.material.emissiveIntensity=lensPower*(1.1+2.6*fixtureNight);
+        const glowSize=T.MathUtils.clamp(camera.position.distanceTo(fixture.group.position)*.012,.34,.76);
+        fixture.lensGlow.scale.set(glowSize,glowSize,1);
+        fixture.lensGlow.material.color.copy(fixture.lamp.color);
+        fixture.lensGlow.material.opacity=.28*lensPower*fixtureNight;
+        fixture.lensGlow.visible=fixture.lensGlow.material.opacity>.01;
         const distance=Math.hypot(camera.position.x-light.x,camera.position.z-light.y);
         if(!fieldTrial)glow+=fixtureSkyGlow(light,fixture.power,fixture.openness,distance);
       });
