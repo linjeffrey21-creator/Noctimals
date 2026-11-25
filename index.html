@@ -280,7 +280,6 @@
       <ul id="missionResults" hidden></ul>
     </section>
     <section class="comparison" id="routeComparison" aria-label="Hatchling route comparison" hidden>
-      <div class="wildlife-heading"><h2>Hatchling routes</h2><details class="wildlife-info"><summary aria-label="About hatchling route results">i</summary><div class="wildlife-info-content"><p>Blue paths lead toward the ocean. Amber paths lead toward a lamp.</p><p>Artificial light can draw hatchlings inland. <a href="https://www.fws.gov/project/kauai-island-utility-cooperative-habitat-conservation-plan" target="_blank" rel="noopener">U.S. Fish &amp; Wildlife Service</a></p></div></details></div>
       <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
       <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
       <button type="button" id="replayComparison">Replay hatchlings</button>
@@ -322,6 +321,8 @@
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
       <details class="activity-options"><summary>Hatchling options</summary>
         <label><input id="showHatchlingPaths" type="checkbox"> Show crawl paths</label>
+        <button id="replayRouteOverview" type="button" disabled>Replay all routes</button>
+        <p class="footer">Blue paths go toward the ocean. Amber paths go toward a lamp.</p>
         <button id="replayFieldTrial" type="button" disabled>Replay amber LED field trial</button>
       </details>
       </section>
@@ -1318,7 +1319,7 @@
     before=!edited;
     if(Number.isFinite(time)&&time!==sceneTime())setSceneTime(time);
     update();
-    $('replayComparison').click();
+    window.nightShift3D?.replayHatchlingOverview();
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     if(run!==missionRun)return;
     reportMission(edited);
@@ -3821,10 +3822,19 @@
       if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
       else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
     }
-    $('replayComparison').onclick=()=>{
+    function replayHatchlingOverview(){
       showHatchlingPaths.checked=true;
       replay(false);
-    };
+      updateObserverControls();
+    }
+    function replayHatchlingCloseup(useFieldTrial){
+      replay(useFieldTrial);
+      naturalCrawl=true;
+      watch(hatchlings[0].turtle,.092,.105,-.17,.008,true);
+    }
+    $('replayComparison').onclick=()=>replayHatchlingCloseup(false);
+    $('replayRouteOverview').onclick=replayHatchlingOverview;
+    $('replayRouteOverview').disabled=false;
     trialButton.onclick=()=>replay(true);
     $('exitFieldTrial').onclick=()=>replay(false);
     function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks){
@@ -3842,11 +3852,7 @@
       if(followAnimalHeading)trackViewOffset.applyAxisAngle(trackViewUp,animal.rotation.y);
       camera.position.copy(animal.position).add(trackViewOffset);
     }
-    $('watchHatchling').onclick=()=>{
-      replay(fieldTrial);
-      naturalCrawl=true;
-      watch(hatchlings[0].turtle,.092,.105,-.17,.008,true);
-    };
+    $('watchHatchling').onclick=()=>replayHatchlingCloseup(fieldTrial);
     $('watchPlover').onclick=()=>watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);
     $('watchMoth').onclick=()=>watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);
     $('watchBat').onclick=()=>watch(coastalWildlife.bat?.root,.28,.39,.46,.012,false,true);
@@ -3961,7 +3967,7 @@
       }
     };
     const sound=window.createNoctimalsSound($('soundToggle'));
-    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity};
+    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
