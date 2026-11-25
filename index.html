@@ -207,7 +207,7 @@
     .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"controls" "scene" "results"}
     .layout:has(#inspector[hidden]){grid-template-rows:minmax(0,1fr) auto}
     #inspector{max-height:33dvh;border:0;border-bottom:1px solid var(--edge)}
-    .panel-nav{padding:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
+    .panel-nav{padding:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
     .panel-nav button.activity{grid-column:auto;justify-content:center;gap:4px;font-size:11px;padding:2px}
     .activity-icon{width:15px;height:15px}
     .comparison{gap:6px;padding:4px}
@@ -291,8 +291,7 @@
     <aside id="inspector" aria-label="Simulation controls">
       <nav class="panel-nav" aria-label="Activities and controls">
         <button class="activity" type="button" data-panel="lighting" aria-controls="panel-lighting" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="11" cy="13" rx="6" ry="4.5" transform="rotate(-25 11 13)"/><ellipse cx="18.7" cy="8.8" rx="2.6" ry="1.7" transform="rotate(-25 18.7 8.8)"/><path d="M7 9C6 5 9 5 11 8M14 16c2 4 4 2 3-2M6 14c-4-1-4 2 0 3M9 17c-1 4-4 4-4 2l2-2"/></svg> Hatchling routes</button>
-        <button class="activity" type="button" data-panel="wildlife" aria-controls="panel-wildlife" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 18l6-5c2-4 5-4 7-5 1-4 4-5 6-2l2 1-3 1c0 3-1 7-6 8l-1 4h2v1h-4l1-5-4 2z"/></svg> Birds &amp; wildlife</button>
-        <button class="activity" type="button" data-panel="sky" aria-controls="panel-sky" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15 2c0 5 2 7 7 7-5 0-7 2-7 7 0-5-2-7-7-7 5 0 7-2 7-7M7 11c0 4 2 6 6 6-4 0-6 2-6 6 0-4-2-6-6-6 4 0 6-2 6-6"/></svg> Night sky</button>
+        <button class="activity" type="button" data-panel="night" aria-controls="panel-night" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.8 2.3a8.1 8.1 0 1 0 7.9 12 7.6 7.6 0 0 1-7.9-12Z"/><path d="M9.2 19.1c2.6-3.9 5.2-4.2 8.1-2.6 1.6-2.4 3.8-3.1 5.7-2.8-1.8 1.1-3 2.6-3.7 4.9l1.4 1.3-2 .2-1.7-.8c-2.5-1.6-5-1.4-7.8-.2ZM19 3l.6 1.8 1.9.7-1.9.6L19 8l-.6-1.9-1.9-.6 1.9-.7L19 3Z"/></svg> Night life</button>
         <button type="button" data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button><button type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
       </nav>
       <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
@@ -314,7 +313,17 @@
         <button id="replayFieldTrial" type="button" disabled>Replay amber LED field trial</button>
       </details>
       </section>
-      <section class="control-panel" id="panel-sky" aria-label="Sky" hidden>      <details class="footer" open><summary>Rockaway sky</summary>
+      <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
+        <button id="loadTide" hidden>Load NOAA predictions</button>
+        <button id="tidePlay" type="button" disabled>Play tide</button>
+        <button id="tideLow" disabled>Low tide</button> <button id="tideHigh" disabled>High tide</button> <button id="shoreView" disabled>View shoreline</button>
+        <label>Offshore wave sample<select id="waveSample"><option value="calm">Calmer · 0.43 m</option><option value="rough">Rougher · 1.78 m</option></select></label>
+        <p id="waveReading"></p>
+        <p id="tideStatus" role="status">Water is at the illustrative starting level.</p>
+      </details>
+      </section>
+      <section class="control-panel" id="panel-night" aria-label="Night life" hidden>
+      <details class="activity-options"><summary>Rockaway sky</summary>
         <label><input id="skyFigures" type="checkbox"> Show constellation outlines</label>
         <p id="skyStatus" role="status">Loading the sky…</p>
         <p id="moonStatus"></p>
@@ -325,17 +334,6 @@
         <p id="trialSkyNote" hidden>The field-trial replay uses a fixed nighttime sky. Rockaway sky settings and star comparisons resume afterward.</p>
         <p id="atlasStatus" role="status">Loading the 2025 regional sky brightness estimate…</p>
       </details>
-      </section>
-      <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
-        <button id="loadTide" hidden>Load NOAA predictions</button>
-        <button id="tidePlay" type="button" disabled>Play tide</button>
-        <button id="tideLow" disabled>Low tide</button> <button id="tideHigh" disabled>High tide</button> <button id="shoreView" disabled>View shoreline</button>
-        <label>Offshore wave sample<select id="waveSample"><option value="calm">Calmer · 0.43 m</option><option value="rough">Rougher · 1.78 m</option></select></label>
-        <p id="waveReading"></p>
-        <p id="tideStatus" role="status">Water is at the illustrative starting level.</p>
-      </details>
-      </section>
-      <section class="control-panel" id="panel-wildlife" aria-label="Wildlife" hidden>
         <section class="wildlife-section">
           <div class="wildlife-heading">
             <h2>Wildlife close-ups</h2>
@@ -3779,7 +3777,7 @@
     }
     function changeActivity(activity){
       if(activity!=='lighting'&&fieldTrial)replay(false);
-      if(activity!=='wildlife'){
+      if(activity!=='night'){
         const leavingCloseup=Boolean(followingWildlife)||Boolean(birdDemo);
         clearBirdDemo();
         if(leavingCloseup)overview();
@@ -4087,7 +4085,7 @@
       const dt=Math.min(.06,clock.getDelta());
       const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
-      const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
+      const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='night'||Boolean(followingWildlife);
       if(birdComparison.hidden!==hideBird)birdComparison.hidden=hideBird;
       const hideTrial=missionOpen||!fieldTrial||activeView!=='model';
       if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
@@ -4523,7 +4521,7 @@
       starMaterial.uniforms.threshold.value=cutoff;
       skyStars.visible=twilight<1;
       if(elapsed>=nextVisibilityReadout&&!inspector.hidden){
-        if(!fieldTrial&&!$('panel-sky').hidden){
+        if(!fieldTrial&&!$('panel-night').hidden){
           const brightness=starGeometry.getAttribute('brightness')?.array;
           if(skyStars.visible&&brightness){
             const originalGlow=original.reduce((sum,light)=>{
@@ -4535,7 +4533,7 @@
             $('visibleStars').textContent=`${count} stars meet the visibility threshold above the modeled skyline · ${originalCount} with original lighting · zenith limit ${limitingMagnitude.toFixed(1)} mag`;
           }else $('visibleStars').textContent='Stars hidden by daylight';
         }
-        if(!$('panel-wildlife').hidden){
+        if(!$('panel-night').hidden){
           const birds=coastalWildlife.plovers;
           if(fieldTrial)$('ploverExposure').value='Rockaway habitat readings resume after the field-trial replay.';
           else if(birds.length)$('ploverExposure').value=ploverLightComparison(birds,active,before);
