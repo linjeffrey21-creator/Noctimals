@@ -332,6 +332,7 @@
         <p>The facade styles reflect the Rockaway peninsula’s mix of low-rise houses and taller apartment buildings. <a href="https://www.nyc.gov/assets/sirr/downloads/pdf/Ch16_SouthQueens_FINAL_singles.pdf">NYC’s South Queens neighborhood profile</a>.</p>
         <p>The <a href="https://www.rockaway-bazaar.com/">Beach 97th Street concession</a> has a modeled boardwalk-facing storefront. Its glazing and illustrative spill onto the deck can be switched independently of the surrounding buildings.</p>
         <p>Boardwalk visitor model and animations by <a href="https://kenney.nl/assets/mini-characters">Kenney (CC0)</a>.</p>
+        <p>Default pole placement follows the landward-side orientation described in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction plan</a>. Positions, output, and shielding are illustrative.</p>
         <p>The boardwalk surface depicts textured concrete based on the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">NYC Parks reconstruction description</a>. The joint spacing and wear pattern are illustrative.</p>
         <p>The deck uses the typical 40-foot width documented in the <a href="https://www.nycgovparks.org/pagefiles/68/2_RockawayBoardwalkEA_1_Project_Description.pdf">Rockaway Boardwalk Reconstruction assessment</a>. Its supports and ramp are simplified.</p>
         <p>The inland edge of the deck follows the building footprints it meets. The adjacent ground has been raised to meet the boardwalk in the model.</p>
@@ -427,12 +428,11 @@
   const canvas = $('scene');
   const ctx = canvas.getContext('2d');
   const original = [
-    {name:'Boardwalk west', x:-24, y:-9, yaw:Math.PI/2, power:72, on:true, shield:'open'},
-    {name:'Beach entrance', x:-5, y:-9, yaw:Math.PI/2, power:68, on:true, shield:'open'},
-    {name:'Boardwalk east', x:21, y:-9, yaw:Math.PI/2, power:65, on:true, shield:'full'},
-    {name:'West approach', x:-43, y:-9, yaw:Math.PI/2, power:64, on:true, shield:'full'},
-    {name:'Concession walk', x:8, y:-9, yaw:Math.PI/2, power:57, on:true, shield:'full'},
-    {name:'East approach', x:40, y:-9, yaw:Math.PI/2, power:64, on:true, shield:'full'},
+    {name:'Boardwalk west', x:-27, y:-19.55, yaw:-Math.PI/2, power:67, on:true, shield:'full'},
+    {name:'Beach entrance', x:-5, y:-18.6, yaw:-Math.PI/2, power:62, on:true, shield:'open'},
+    {name:'Boardwalk east', x:42, y:-19.55, yaw:-Math.PI/2, power:65, on:true, shield:'full'},
+    {name:'West approach', x:-63, y:-19.55, yaw:-Math.PI/2, power:67, on:true, shield:'full'},
+    {name:'East approach', x:78, y:-19.55, yaw:-Math.PI/2, power:67, on:true, shield:'full'},
   ];
   const meter = {x:4,y:-14};
   let placingPole=false, ground=false, lookUp=.38, windowMode='all';
@@ -908,7 +908,7 @@
     }
     return lux*mountedNight;
   }
-  const storefrontBeam={candela:35,range:10,angle:1.07,penumbra:.78};
+  const storefrontBeam={candela:25,range:7.5,angle:.94,penumbra:.8};
   function storefrontLux(x,y,receiver){
     const {candela,range,angle,penumbra}=storefrontBeam;
     const outer=Math.cos(angle),inner=Math.cos(angle*(1-penumbra));
@@ -923,7 +923,7 @@
       const cutoff=rangeAttenuation(distance,range);
       lux+=candela*fade*fade*(3-2*fade)*cutoff*rise/distance**3;
     }
-    return lux;
+    return lux*mountedNight;
   }
   function illumination(x,y,fixtures,baseline=before,receiver=walkingElevation(y,x)) {
     return fixtures.reduce((sum,light) => {
@@ -2436,10 +2436,12 @@
     async function loadRockawayLighting(){
       const loader=new GLTFLoader();
       const placements=[
-        ['b97_concession_sign','ConcessionSign','Face',[5.2,5.02,-15.8125],.002525,18,5,.9],
+        ['b97_concession_sign','ConcessionSign','Face',[5.2,5.02,-15.8125],.002525,5,3,.8],
         ['parking_floodlight','Floodlight','Lens',[-24.5,sandElevation(-36,-24.5),-36],-2.792527,340,20,.48],
         ['shielded_path_bollard','Bollard','Lens',[-15.5,deckHeight,Math.max(-19.55,deckRearEdge(-15.5)+.45)],0,13,4,.55],
         ['shielded_path_bollard','Bollard','Lens',[-22,deckHeight,Math.max(-19.55,deckRearEdge(-22)+.45)],0,13,4,.55],
+        ['shielded_path_bollard','Bollard','Lens',[-2.7,deckHeight,-9.25],Math.PI/2,9,3,.52],
+        ['shielded_path_bollard','Bollard','Lens',[4.7,deckHeight,-9.25],-Math.PI/2,9,3,.52],
         ['recessed_step_light','StepLight','Lens',[-15.9415,1.172,-80.1352],.083716,4,2,.52],
         ['interior_roller_shade','RollerShade',null,[-14.0807,3.414,-81.0941],.083716],
       ];
@@ -4213,8 +4215,8 @@
       }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
-        spill.visible=concessionLit;
-        spill.intensity=concessionLit?storefrontBeam.candela:0;
+        spill.intensity=concessionLit?storefrontBeam.candela*(1-daylightWindowMix):0;
+        spill.visible=spill.intensity>0;
       }
       glassTarget.copy(windowsOn(activeWindowMode,true)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       windowMaterial.color.lerp(glassTarget,smoothing);
