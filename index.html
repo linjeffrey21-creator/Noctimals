@@ -887,6 +887,24 @@
     return spill+(1-spill)*beam;
   }
   const storefrontSources=[];
+  const mountedLights=[];
+  let mountedNight=0;
+  function mountedFixtureLux(x,z,receiver,baseline){
+    let lux=0;
+    for(const {prefix,light,intensity,axis} of mountedLights){
+      if(prefix==='ConcessionSign'&&!storefrontOn(baseline))continue;
+      const {x:emitX,y:emitY,z:emitZ}=light.position;
+      const dx=x-emitX,dy=receiver-emitY,dz=z-emitZ;
+      const distance=Math.hypot(dx,dy,dz);
+      if(dy>=0||distance>=light.distance)continue;
+      const cosine=(dx*axis.x+dy*axis.y+dz*axis.z)/distance;
+      const outer=Math.cos(light.angle),inner=Math.cos(light.angle*(1-light.penumbra));
+      if(cosine<=outer||buildingBlocksLight(emitX,emitY,emitZ,x,receiver+.025,z))continue;
+      const fade=Math.min(1,(cosine-outer)/(inner-outer));
+      lux+=intensity*fade*fade*(3-2*fade)*rangeAttenuation(distance,light.distance)*(-dy)/distance**3;
+    }
+    return lux*mountedNight;
+  }
   const storefrontBeam={candela:35,range:10,angle:1.07,penumbra:.78};
   function storefrontLux(x,y,receiver){
     const {candela,range,angle,penumbra}=storefrontBeam;
@@ -930,7 +948,7 @@
       }
       if(!intensity||buildingBlocksLight(emitX,emitY,emitZ,x,receiver+.025,y))return sum;
       return sum+intensity*cosine/distance**2;
-    },storefrontOn(baseline)?storefrontLux(x,y,receiver):0);
+    },mountedFixtureLux(x,y,receiver,baseline)+(storefrontOn(baseline)?storefrontLux(x,y,receiver):0));
   }
   function uplight(fixtures) {
     return fixtures.reduce((sum,light) => sum+flux(light)*upwardFraction(light),0);
@@ -2412,14 +2430,13 @@
     function syncBirdWindows(){
       birdWindowsButton.textContent=storefrontOn()?'Turn storefront lights off':'Turn storefront lights on';
     }
-    const mountedLights=[];
     async function loadRockawayLighting(){
       const loader=new GLTFLoader();
       const placements=[
         ['b97_concession_sign','ConcessionSign','Face',[5.2,5.02,-15.8125],.002525,18,5,.9],
         ['parking_floodlight','Floodlight','Lens',[-24.5,sandElevation(-36,-24.5),-36],-2.792527,340,20,.48],
-        ['shielded_path_bollard','Bollard','Lens',[-15.5,deckHeight,-19.55],0,13,4,.55],
-        ['shielded_path_bollard','Bollard','Lens',[-22,deckHeight,-19.55],0,13,4,.55],
+        ['shielded_path_bollard','Bollard','Lens',[-15.5,deckHeight,Math.max(-19.55,deckRearEdge(-15.5)+.45)],0,13,4,.55],
+        ['shielded_path_bollard','Bollard','Lens',[-22,deckHeight,Math.max(-19.55,deckRearEdge(-22)+.45)],0,13,4,.55],
         ['recessed_step_light','StepLight','Lens',[-15.9415,1.172,-80.1352],.083716,4,2,.52],
         ['interior_roller_shade','RollerShade',null,[-14.0807,3.414,-81.0941],.083716],
       ];
@@ -2442,11 +2459,13 @@
           origin.getWorldPosition(light.position);
           aim.getWorldPosition(light.target.position);
           scene.add(light,light.target);
-          mountedLights.push({prefix,lens,light,intensity});
+          const axis=light.target.position.clone().sub(light.position).normalize();
+          mountedLights.push({prefix,lens,light,intensity,axis});
         }
         scene.add(fixture);
       }));
       for(const result of results)if(result.status==='rejected')console.warn('Rockaway lighting asset could not load',result.reason);
+      update();
     }
     async function loadRockawayCityscape(){
       if(location.protocol==='file:')return;
@@ -4176,6 +4195,11 @@
         cityscapeGlass.storefront.emissiveIntensity=concessionLit?1.6*night:0;
         cityscapeGlass.beachFacing.emissiveIntensity=windowsOn(activeWindowMode,true)?1.25*night:0;
         cityscapeGlass.inland.emissiveIntensity=windowsOn(activeWindowMode,false) ? .85*night : 0;
+      }
+      const fixtureNight=fieldTrial?0:1-daylightWindowMix;
+      if(mountedNight!==fixtureNight){
+        mountedNight=fixtureNight;
+        update();
       }
       for(const {prefix,lens,light,intensity} of mountedLights){
         const on=!fieldTrial&&(prefix!=='ConcessionSign'||concessionLit);
