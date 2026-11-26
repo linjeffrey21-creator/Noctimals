@@ -1392,7 +1392,12 @@
   }
 
   let lightingRevision=0;
+  let pendingLightingUpdate=null;
   function update() {
+    if(pendingLightingUpdate!==null){
+      cancelAnimationFrame(pendingLightingUpdate);
+      pendingLightingUpdate=null;
+    }
     lightingRevision++;
     if(missionOpen){
       $('missionBrightness').value=lights[1].power;
@@ -1422,7 +1427,14 @@
     light[field]=value;
     if(field==='shield'&&value==='full')light.direction='down';
     if(field==='direction'&&value!=='down')light.shield='open';
-    before=false;update();
+    before=false;
+    if(field!=='power'){update();return;}
+    if(pendingLightingUpdate===null){
+      pendingLightingUpdate=requestAnimationFrame(()=>{
+        pendingLightingUpdate=null;
+        update();
+      });
+    }
   }
   function renderFixtureChoices(){
     $('choices').replaceChildren();
