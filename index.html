@@ -4267,9 +4267,11 @@
       starMaterial.uniforms.pixelRatio.value=next;
     }
     let renderedFirstFrame=false;
+    let openingShaderState=renderer.getContext().getExtension('KHR_parallel_shader_compile')?'pending':'ready';
     let nextWaterFrame=0;
     renderer.setAnimationLoop(()=>{
       const frameSeconds=clock.getDelta();
+      if(openingShaderState==='compiling')return;
       const dt=Math.min(.06,frameSeconds);
       const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
@@ -4762,6 +4764,13 @@
       waterZenithColor.value.copy(skyDomeMaterial.uniforms.zenith.value);
       scene.fog.color.copy(skyDomeMaterial.uniforms.seaHorizon.value);
       updateBoardwalkVisitors(dt);
+      if(openingShaderState==='pending'){
+        openingShaderState='compiling';
+        renderer.compileAsync(scene,camera).catch(error=>{
+          console.warn('Opening shader preparation failed',error);
+        }).finally(()=>{openingShaderState='ready';});
+        return;
+      }
       renderer.render(scene,camera);
       if(sound.active){
         const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
