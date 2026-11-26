@@ -269,7 +269,7 @@
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Pole to place<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option></select></label>
       <button id="placePole" aria-pressed="false" disabled>Place pole</button>
       <button id="movePole" aria-pressed="false" disabled>Move selected pole</button>
-<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit" aria-label="Reset viewpoint">↻ View</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
+<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit">↻ Overview</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
@@ -3979,7 +3979,9 @@
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
       focusMinDistance=focusOffset.length()*.55;
       focusOrbit.setFromVector3(focusOffset);
-      $('viewHint').textContent='Drag to orbit · Scroll to zoom · Q to release';
+      $('viewHint').textContent=matchMedia('(pointer:coarse)').matches
+        ?'Drag to orbit · Use + or − to zoom · Overview to leave close-up'
+        :'Drag to orbit · Scroll to zoom · Q or Overview to leave close-up';
       renderer.domElement.focus({preventScroll:true});
       previousFocusPosition.copy(animal.position);
       followingTracks=showTracks;followAnimalHeading=followHeading;
