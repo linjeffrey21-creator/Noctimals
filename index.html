@@ -1530,10 +1530,6 @@
   showView('model');
 </script>
 <script src="assets/three-browser.js"></script>
-<script src="assets/loggerhead-browser.js"></script>
-<script src="assets/coastal-wildlife-browser.js"></script>
-<script src="assets/piping-plover-browser.js"></script>
-<script src="assets/bat-browser.js"></script>
 <script src="assets/rockaway-sky.js"></script>
 <script src="assets/rockaway-skyglow.js"></script>
 <script src="assets/rockaway-atlas-sample.js"></script>
@@ -3132,11 +3128,21 @@
       firefly.root.rotation.y=Math.atan2(.75*Math.sin(phase),-.49*Math.cos(phase));
     }
     const trialButton=$('replayFieldTrial');
-    Promise.resolve().then(()=>{
+    function wildlifeScript(name){
+      return new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='assets/'+name+'-browser.js';
+        script.onload=resolve;
+        script.onerror=()=>reject(new Error('Could not fetch '+name));
+        document.head.append(script);
+      });
+    }
+    function loadWildlife(){
       const loader=new GLTFLoader();
       const unavailable=[];
-      async function loadAnimal(name,encoded,install){
+      async function loadAnimal(name,model,install){
         try{
+          const encoded=await model;
           if(!encoded)throw new Error('Missing model data');
           const buffer=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
           const gltf=await new Promise((resolve,reject)=>loader.parse(buffer.buffer,'',resolve,reject));
@@ -3151,7 +3157,7 @@
           return false;
         }
       }
-      loadAnimal('loggerhead hatchling',window.nightShiftLoggerhead,gltf=>{
+      loadAnimal('loggerhead hatchling',wildlifeScript('loggerhead').then(()=>window.nightShiftLoggerhead),gltf=>{
           for(const hatchling of hatchlings) {
             const model=gltf.scene.clone(true);
             hatchling.turtle.clear();hatchling.turtle.add(model);
@@ -3165,7 +3171,6 @@
           }
           $('watchHatchling').disabled=false;
       });
-      const wildlife=window.nightShiftCoastalWildlife;
       function spawnAnimals(gltf,count){
         return Array.from({length:count},(_,i)=>{
           const root=new T.Group();
@@ -3189,11 +3194,11 @@
           return {root,mixer,actions};
         });
       }
-      loadAnimal('commuting bat',window.nightShiftBat,gltf=>{
+      loadAnimal('commuting bat',wildlifeScript('bat').then(()=>window.nightShiftBat),gltf=>{
         [coastalWildlife.bat]=spawnAnimals(gltf,1);
         $('watchBat').disabled=false;
       });
-      loadAnimal('piping plover',window.nightShiftPlover,gltf=>{
+      loadAnimal('piping plover',wildlifeScript('piping-plover').then(()=>window.nightShiftPlover),gltf=>{
         const walk=gltf.animations[0];
         const firstFrame=Math.min(...walk.tracks.map(track=>track.times[0]));
         for(const track of walk.tracks)track.times=track.times.map(time=>time-firstFrame);
@@ -3201,7 +3206,7 @@
         coastalWildlife.plovers=spawnAnimals(gltf,3);
         $('watchPlover').disabled=false;
       });
-      loadAnimal('sphinx moth',wildlife?.moth,gltf=>{
+      loadAnimal('sphinx moth',wildlifeScript('coastal-wildlife').then(()=>window.nightShiftCoastalWildlife?.moth),gltf=>{
         coastalWildlife.moths=spawnAnimals(gltf,4);$('watchMoth').disabled=false;
       });
       function bindWildlifeCloseup(id,name,kind,offset,height){
@@ -3295,7 +3300,7 @@
       }
       bindWildlifeCloseup('watchCrab','Atlantic horseshoe crab','crab',[.42,.28,-.4],.035);
       bindWildlifeCloseup('watchFirefly','eastern firefly','firefly',[.041,.028,-.036],.004);
-    }).catch(error=>{$('mothStatus').textContent='Wildlife models could not load.';console.error(error);});
+    }
     const marker=new T.Mesh(new T.RingGeometry(.29,.38,30),new T.MeshBasicMaterial({color:'#9df4df',side:T.DoubleSide}));
     marker.rotation.x=-Math.PI/2;scene.add(marker);
     const steelCanvas=document.createElement('canvas');
@@ -4726,6 +4731,7 @@
       if(!renderedFirstFrame){
         renderedFirstFrame=true;
         finishIntro();
+        setTimeout(loadWildlife,0);
         void loadRockawayCityscape().finally(()=>{
           if(window.requestIdleCallback)window.requestIdleCallback(loadBoardwalkVisitors,{timeout:1200});
           else setTimeout(loadBoardwalkVisitors,0);
