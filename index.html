@@ -199,6 +199,10 @@
   .comparison-result{flex:1;min-width:0;border-left:1px solid var(--edge);padding-left:12px}
   .comparison-result strong,.comparison-result output{display:block}
   .comparison-result output{font-size:12px}
+  .hatchling-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .hatchling-controls .comparison-result{margin:0;padding:0;font-size:12px;border:0}
+  .hatchling-actions{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap}
+  .hatchling-actions button{font-size:12px}
   .comparison-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
   #birdResult,#wildlifeResult{flex:1;font-size:12px}
   .scene-time{flex:none;margin:7px 10px;padding-bottom:7px;border-bottom:1px solid var(--edge)}
@@ -281,11 +285,6 @@
       <p id="missionStatus" role="status"></p>
       <ul id="missionResults" hidden></ul>
     </section>
-    <section class="comparison" id="routeComparison" aria-label="Hatchling route comparison" hidden>
-      <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
-      <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
-      <button type="button" id="replayComparison">Replay hatchlings</button>
-    </section>
     <section class="comparison" id="birdComparison" aria-label="Bird window demo" hidden>
       <div class="wildlife-heading"><h2>Window strikes</h2><details class="wildlife-info"><summary aria-label="About the bird collision demo">i</summary><div class="wildlife-info-content"><p>This replay illustrates a possible window strike. Glass, weather, and migration activity also affect risk. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Collision study</a></p></div></details></div>
       <p id="birdResult" role="status">Watch a simulated migrant approach the storefront.</p>
@@ -308,8 +307,14 @@
         <button type="button" hidden data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Night sky</button>
       </nav>
       <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
-      <section class="control-panel" id="panel-lighting" aria-label="Lighting">
-      <h2>Edit a fixture</h2><div class="choices" id="choices"></div>
+      <section class="control-panel" id="panel-lighting" aria-label="Hatchling routes">
+    <section class="hatchling-controls" id="routeComparison" aria-label="Hatchling route comparison" hidden>
+      <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
+      <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
+      <div class="hatchling-actions"><button type="button" id="replayComparison">Replay hatchlings</button><button id="replayRouteOverview" type="button" disabled>Replay all routes</button></div>
+    </section>
+      <details class="activity-options"><summary>Change the lighting</summary>
+      <div class="choices" id="choices" aria-label="Select a fixture"></div>
       <p id="solarEstimate" hidden></p>
       <label><input id="enabled" type="checkbox"> Light on</label>
       <label>Brightness <output id="percent"></output><input id="brightness" type="range" min="0" max="100"></label>
@@ -320,10 +325,10 @@
       <label>Beach 97th Street storefront<select id="storefrontLights"><option value="district">Follow building settings</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
       <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
+      </details>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
       <details class="activity-options"><summary>Hatchling options</summary>
         <label><input id="showHatchlingPaths" type="checkbox"> Show crawl paths</label>
-        <button id="replayRouteOverview" type="button" disabled>Replay all routes</button>
         <p class="footer">Blue paths go toward the ocean. Amber paths go toward a lamp.</p>
         <button id="replayFieldTrial" type="button" disabled>Replay amber LED field trial</button>
       </details>
