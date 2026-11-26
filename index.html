@@ -4225,11 +4225,12 @@
     const maxScenePixelRatio=renderer.getPixelRatio();
     const minScenePixelRatio=Math.min(.75,maxScenePixelRatio);
     function adaptSceneResolution(seconds){
-      if(seconds<=0||seconds>.25){
+      if(seconds<=0){
         frameSampleSeconds=frameSampleCount=fastWindows=0;
         return;
       }
-      frameSampleSeconds+=seconds;
+      // Count sustained stalls without letting one frame dominate the sample.
+      frameSampleSeconds+=Math.min(seconds,.25);
       frameSampleCount++;
       if(frameSampleSeconds<1.5)return;
       const average=frameSampleSeconds/frameSampleCount;
