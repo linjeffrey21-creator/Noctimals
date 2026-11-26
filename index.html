@@ -3404,7 +3404,7 @@
     const fixtureHeads=[];
     const fixtures=[];
     const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
-    let renderedPoles=new Set(),poleBudgetRevision=-1,nextPoleBudget=0;
+    let renderedPoles=new Set(),shadowPole,poleBudgetRevision=-1,nextPoleBudget=0;
     function rankRenderedPoles(active,cameraX,cameraZ,previous){
       return new Set(active
         .map((light,index)=>({index,score:(light.x-cameraX)**2+(light.y-cameraZ)**2,lit:light.on&&light.power>0}))
@@ -4649,6 +4649,8 @@
       let glow=windowSkyGlow(activeWindowMode,litGlass.r,daylightWindowMix);
       if(poleBudgetRevision!==lightingRevision||elapsed>=nextPoleBudget){
         renderedPoles=rankRenderedPoles(active,camera.position.x,camera.position.z,renderedPoles);
+        // Reuse a single pole shadow shader across the boardwalk.
+        shadowPole=[...renderedPoles].find(index=>beamDirection(active[index])==='down');
         poleBudgetRevision=lightingRevision;
         nextPoleBudget=elapsed+.18;
       }
@@ -4683,7 +4685,7 @@
         fixture.lamp.intensity=fixture.power*fixture.directIntensity;
         fixture.spill.intensity=fixture.power*fixture.diffuseIntensity;
         const renderLight=renderedPoles.has(i);
-        const castsShadow=renderLight&&fixture.targetPower>0&&fixture.pointsDown;
+        const castsShadow=i===shadowPole&&fixture.targetPower>0&&fixture.pointsDown;
         const shadowSettings=castsShadow?light.shield:'off';
         if(fixture.shadowSettings!==shadowSettings){
           fixture.shadowSettings=shadowSettings;
