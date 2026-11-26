@@ -265,10 +265,10 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><a href="https://www.google.com/maps/search/?api=1&query=40.582806%2C-73.817611" target="_blank" rel="noopener">Open real location ↗</a><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
-      <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Google Maps</button></nav>
+      <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Pole to place<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option></select></label>
@@ -283,22 +283,22 @@
         <div><h2 id="missionTitle" tabindex="-1">One Night at Beach 97th</h2><p id="missionStep">1 of 3 · Observe</p></div>
         <button id="closeMission" type="button">Back to sandbox</button>
       </div>
+      <ul class="mission-goals">
+        <li>Keep at least two storefront counters open.</li>
+        <li>Keep at least 75% of the original light at the path marker.</li>
+        <li>Reduce the modeled light cue at the nest by at least 25%.</li>
+      </ul>
       <div id="missionObserve" class="mission-row">
         <div>
           <p>Make a lighting plan for 10 p.m. that protects hatchlings and keeps the boardwalk open.</p>
-          <ul class="mission-goals">
-            <li>Keep at least two storefront counters open.</li>
-            <li>Keep at least 75% of the original light at the path marker.</li>
-            <li>Reduce the modeled light cue at the nest by at least 25%.</li>
-          </ul>
         </div>
         <button type="button" id="startMission">Run with original lighting</button>
         <button type="button" id="editMission" hidden>Make a plan</button>
       </div>
       <div id="missionPlan" hidden>
         <div class="mission-tools">
-          <div><strong>Keep two counters open at 10 p.m.</strong><div id="vendorSchedules"></div></div>
-          <div><strong>Keep 75% of the path light. Cut the nest cue by 25%.</strong>
+          <div><div id="vendorSchedules"></div></div>
+          <div>
             <label for="missionBrightness">Beach entrance light <output id="missionPower"></output></label>
             <input type="range" id="missionBrightness" min="0" max="100">
             <label for="missionSpectrum">Lamp color</label>
@@ -346,7 +346,7 @@
     <section class="hatchling-controls" id="routeComparison" aria-label="Hatchling route comparison" hidden>
       <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
       <p class="comparison-result"><strong>Your lighting</strong><output id="editedOceanCount"></output></p>
-      <div class="hatchling-actions"><button type="button" id="replayComparison">Replay hatchlings</button><button id="replayRouteOverview" type="button" disabled>Replay all routes</button></div>
+      <div class="hatchling-actions"><button type="button" id="replayComparison" disabled>Follow a hatchling</button><button id="replayRouteOverview" type="button" disabled>Replay from above</button></div>
     </section>
       <p id="trialLightingNote" class="footer" hidden>Rockaway lighting readings resume after the field-trial replay.</p>
       <details class="activity-options"><summary>Hatchling options</summary>
@@ -407,7 +407,6 @@
             </details>
           </div>
           <ul class="wildlife-list">
-            <li><button id="watchHatchling" disabled>Follow hatchling</button></li>
             <li><button id="watchPlover" disabled>Watch piping plover</button><p><output id="ploverExposure">Loading habitat light estimate…</output></p></li>
             <li><button id="watchMoth" disabled>Watch sphinx moth</button><p id="mothStatus" role="status">Loading moth…</p></li>
             <li><button id="watchBat" disabled>Watch commuting bat</button><p id="batStatus">Loading bat…</p></li>
@@ -3295,7 +3294,6 @@
             hatchling.mixer=new T.AnimationMixer(model);
             hatchling.actions=gltf.animations.map(clip=>hatchling.mixer.clipAction(clip).play());
           }
-          $('watchHatchling').disabled=false;
       });
       function spawnAnimals(gltf,count){
         return Array.from({length:count},(_,i)=>{
@@ -3993,6 +3991,7 @@
       if(poleGhost&&!placingPole)poleGhost.visible=false;
     }
     trialButton.disabled=false;
+    $('replayComparison').disabled=false;
     function replayBird(){
       if(fieldTrial)replay(false);
       followingWildlife=null;ground=false;placingPole=false;
@@ -4076,7 +4075,6 @@
       if(followAnimalHeading)trackViewOffset.applyAxisAngle(trackViewUp,animal.rotation.y);
       camera.position.copy(animal.position).add(trackViewOffset);
     }
-    $('watchHatchling').onclick=()=>replayHatchlingCloseup(fieldTrial);
     $('watchPlover').onclick=()=>watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);
     $('watchMoth').onclick=()=>watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);
     $('watchBat').onclick=()=>watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);
