@@ -4171,17 +4171,41 @@
     const routeComparison=$('routeComparison');
     const birdComparison=$('birdComparison'),trialComparison=$('trialComparison');
     $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
+    let frameSampleSeconds=0,frameSampleCount=0,fastWindows=0;
+    const maxScenePixelRatio=renderer.getPixelRatio();
+    const minScenePixelRatio=Math.min(.75,maxScenePixelRatio);
+    function adaptSceneResolution(seconds){
+      if(seconds<=0||seconds>.25){
+        frameSampleSeconds=frameSampleCount=fastWindows=0;
+        return;
+      }
+      frameSampleSeconds+=seconds;
+      frameSampleCount++;
+      if(frameSampleSeconds<1.5)return;
+      const average=frameSampleSeconds/frameSampleCount;
+      frameSampleSeconds=frameSampleCount=0;
+      fastWindows=average<.018?fastWindows+1:0;
+      const current=renderer.getPixelRatio();
+      const next=average>.024?Math.max(minScenePixelRatio,current-.25)
+        :fastWindows>=4?Math.min(maxScenePixelRatio,current+.125):current;
+      if(next===current)return;
+      fastWindows=0;
+      renderer.setPixelRatio(next);
+      starMaterial.uniforms.pixelRatio.value=next;
+    }
     let renderedFirstFrame=false;
     let nextWaterFrame=0;
     renderer.setAnimationLoop(()=>{
-      const dt=Math.min(.06,clock.getDelta());
+      const frameSeconds=clock.getDelta();
+      const dt=Math.min(.06,frameSeconds);
       const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
       if(routeComparison.hidden!==hideComparison)routeComparison.hidden=hideComparison;
       const hideBird=missionOpen||!birdWindow||fieldTrial||activeView!=='model'||activeActivity!=='wildlife'||Boolean(followingWildlife);
       if(birdComparison.hidden!==hideBird)birdComparison.hidden=hideBird;
       const hideTrial=missionOpen||!fieldTrial||activeView!=='model';
       if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
-      if(activeView!=='model')return;
+      if(activeView!=='model'||document.hidden){adaptSceneResolution(0);return;}
+      if(renderedFirstFrame)adaptSceneResolution(frameSeconds);
       if(previewPointer){
         if(placingPole&&!drag)showPolePreview(pickSurface(...previewPointer)?.point);
         previewPointer=null;
