@@ -306,7 +306,7 @@
         <button type="button" hidden data-panel="ocean" aria-controls="panel-ocean" aria-pressed="false">Ocean</button>
         <button type="button" hidden data-panel="sky" aria-controls="panel-sky" aria-pressed="false">Night sky</button>
       </nav>
-      <label class="scene-time">Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
+      <label class="scene-time" id="sceneTimeControl" hidden>Scene time (New York)<input id="skyDateTime" type="datetime-local"></label>
       <section class="control-panel" id="panel-lighting" aria-label="Hatchling routes">
     <section class="hatchling-controls" id="routeComparison" aria-label="Hatchling route comparison" hidden>
       <p class="comparison-result"><strong>Original lighting</strong><output id="originalOceanCount"></output></p>
@@ -470,6 +470,7 @@
     if(environment)environmentTopic=activeActivity;
     else if(!about)wildlifeTopic=activeActivity;
     topicNav.hidden=about;
+    document.getElementById('sceneTimeControl').hidden=!environment;
     topicNav.setAttribute('aria-label',environment?'Environment topics':'Wildlife topics');
     document.getElementById('environmentTab').setAttribute('aria-pressed',String(!about&&environment));
     document.getElementById('wildlifeTab').setAttribute('aria-pressed',String(!about&&!environment));
@@ -4159,6 +4160,7 @@
     const birdComparison=$('birdComparison'),trialComparison=$('trialComparison');
     $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
     let renderedFirstFrame=false;
+    let nextWaterFrame=0;
     renderer.setAnimationLoop(()=>{
       const dt=Math.min(.06,clock.getDelta());
       const hideComparison=missionOpen||fieldTrial||activeView!=='model'||activeActivity!=='lighting';
@@ -4205,7 +4207,8 @@
       waveTime=elapsed;
       sandWavePhase.value.set(waveState.x*waveState.waveNumber,waveState.z*waveState.waveNumber,swellPhase(0,0,elapsed));
       sandRunup.value=.035+.055*waveState.height;
-      if(previousWashLevel!==level){
+      const waterLevelChanged=previousWashLevel!==level;
+      if(waterLevelChanged){
         for(let i=0;i<sandShoreline.length;i++)sandShoreline[i]=shorelineAt(level,-230+2*i,sandShoreProfiles[i]);
         sandShoreTexture.needsUpdate=true;
         for(let i=0;i<washShore.length;i++)washShore[i]=shorelineAt(level,washVertices.getX(i),washProfiles[i]);
@@ -4218,36 +4221,40 @@
         }
         previousWashLevel=level;
       }
-      for(let i=0;i<washShore.length;i++){
-        const x=washVertices.getX(i);
-        const pulse=.5+.5*Math.sin(swellPhase(x,washShore[i],elapsed));
-        const runup=.36+waveState.height*.30;
-        const near=washShore[i]+.10+(1-pulse)*runup;
-        const far=near+.2+pulse*runup;
-        washVertices.setZ(i,near);
-        washVertices.setY(i,level+swellAt(x,near,elapsed,washShore[i])+.019);
-        washVertices.setZ(i+washShore.length,far);
-        washVertices.setY(i+washShore.length,level+swellAt(x,far,elapsed,washShore[i])+.019);
-      }
-      washVertices.needsUpdate=true;
-      if(waterWaveState!==waveState)updateWaterWavePhases();
       const timePhase=waveState.frequency*elapsed+waveState.phaseOffset;
-      const sinPrimary=Math.sin(timePhase),cosPrimary=Math.cos(timePhase);
-      const sinCrossing=Math.sin(1.7*timePhase),cosCrossing=Math.cos(1.7*timePhase);
-      const sinChop=Math.sin(2.8*timePhase),cosChop=Math.cos(2.8*timePhase);
-      const phase=waterWavePhases;
-      const waveHeight=waveState.height;
-      for(let i=0;i<waterPositions.count;i++){
-        const offset=i*6;
-        const swell=waveHeight*waterSwellFactors[i]*(
-          phase[offset]*cosPrimary+phase[offset+1]*sinPrimary+
-          phase[offset+2]*cosCrossing+phase[offset+3]*sinCrossing+
-          phase[offset+4]*cosChop+phase[offset+5]*sinChop
-        );
-        waterHeights[i]=swell;
+      if(elapsed>=nextWaterFrame||waterWaveState!==waveState||waterLevelChanged){
+        // The ocean mesh and its normals can update independently of camera rendering.
+        nextWaterFrame=elapsed+1/30-.002;
+        for(let i=0;i<washShore.length;i++){
+          const x=washVertices.getX(i);
+          const pulse=.5+.5*Math.sin(swellPhase(x,washShore[i],elapsed));
+          const runup=.36+waveState.height*.30;
+          const near=washShore[i]+.10+(1-pulse)*runup;
+          const far=near+.2+pulse*runup;
+          washVertices.setZ(i,near);
+          washVertices.setY(i,level+swellAt(x,near,elapsed,washShore[i])+.019);
+          washVertices.setZ(i+washShore.length,far);
+          washVertices.setY(i+washShore.length,level+swellAt(x,far,elapsed,washShore[i])+.019);
+        }
+        washVertices.needsUpdate=true;
+        if(waterWaveState!==waveState)updateWaterWavePhases();
+        const sinPrimary=Math.sin(timePhase),cosPrimary=Math.cos(timePhase);
+        const sinCrossing=Math.sin(1.7*timePhase),cosCrossing=Math.cos(1.7*timePhase);
+        const sinChop=Math.sin(2.8*timePhase),cosChop=Math.cos(2.8*timePhase);
+        const phase=waterWavePhases;
+        const waveHeight=waveState.height;
+        for(let i=0;i<waterPositions.count;i++){
+          const offset=i*6;
+          const swell=waveHeight*waterSwellFactors[i]*(
+            phase[offset]*cosPrimary+phase[offset+1]*sinPrimary+
+            phase[offset+2]*cosCrossing+phase[offset+3]*sinCrossing+
+            phase[offset+4]*cosChop+phase[offset+5]*sinChop
+          );
+          waterHeights[i]=swell;
+        }
+        waterDisplacement.needsUpdate=true;
+        updateWaterNormals();
       }
-      waterDisplacement.needsUpdate=true;
-      updateWaterNormals();
       ploverTime+=dt;
       coastalWildlife.plovers.forEach((bird,i)=>{
         const {root,mixer}=bird;
