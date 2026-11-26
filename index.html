@@ -3007,7 +3007,7 @@
     }
     scene.add(nest);
     const wildlifeFill=new T.PointLight('#dce9ff',1.2,3,2);
-    wildlifeFill.visible=false;scene.add(wildlifeFill);
+    wildlifeFill.intensity=0;scene.add(wildlifeFill);
     const shellMaterial=new T.MeshStandardMaterial({color:'#657657',roughness:.7});
     const flipperMaterial=new T.MeshStandardMaterial({color:'#a69969',roughness:.7});
     const turtleGeometry=new T.SphereGeometry(1,10,7);
@@ -4574,7 +4574,7 @@
       movingSand.flush();
       nest.visible=!followingWildlife&&!fieldTrial;
       trialArena.visible=fieldTrial;
-      wildlifeFill.visible=Boolean(followingWildlife);
+      wildlifeFill.intensity=followingWildlife?1.2:0;
       if(followingWildlife){
         focusMotion.subVectors(followingWildlife.position,previousFocusPosition);
         camera.position.add(focusMotion);
