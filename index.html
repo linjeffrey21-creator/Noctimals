@@ -239,6 +239,7 @@
     #vendorSchedules label{min-width:0}
     #vendorSchedules select{width:100%}
   }
+  .mission-goals{margin:6px 0 0;padding-inline-start:20px}
   .panel-nav{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:2px;padding:6px 4px}
   #environmentTab,#wildlifeTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:11px;padding:5px}
   .panel-nav .activity-icon{width:15px;height:15px}
@@ -274,8 +275,15 @@
         <button id="closeMission" type="button">Back to sandbox</button>
       </div>
       <div id="missionObserve" class="mission-row">
-        <p>You're in charge of the boardwalk tonight. Watch what the original lights do before making your plan.</p>
-        <button type="button" id="startMission">Watch the original scene</button>
+        <div>
+          <p>Make a lighting plan for 10 p.m. that protects hatchlings and keeps the boardwalk open.</p>
+          <ul class="mission-goals">
+            <li>Keep at least two storefront counters open.</li>
+            <li>Keep at least 75% of the original light at the path marker.</li>
+            <li>Reduce the modeled light cue at the nest by at least 25%.</li>
+          </ul>
+        </div>
+        <button type="button" id="startMission">Run with original lighting</button>
         <button type="button" id="editMission" hidden>Make a plan</button>
       </div>
       <div id="missionPlan" hidden>
