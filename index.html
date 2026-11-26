@@ -292,6 +292,8 @@
           <div><strong>Keep 75% of the path light. Cut the nest cue by 25%.</strong>
             <label for="missionBrightness">Beach entrance light <output id="missionPower"></output></label>
             <input type="range" id="missionBrightness" min="0" max="100">
+            <label for="missionSpectrum">Lamp color</label>
+            <select id="missionSpectrum"><option value="warm">Warm white LED</option><option value="cool">Cool white LED</option><option value="amber">Amber LED</option></select>
           </div>
         </div>
         <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
@@ -1376,13 +1378,16 @@
     $('openMission').focus();
     update();
   };
-  $('missionBrightness').oninput=event=>{
+  function editMissionEntrance(field,value){
+    missionRun++;
     selected=1;
-    edit('power',Number(event.target.value));
+    edit(field,value);
     $('missionStep').textContent='2 of 3 · Plan';
     $('missionResults').hidden=true;
     $('missionStatus').textContent='';
-  };
+  }
+  $('missionBrightness').oninput=event=>editMissionEntrance('power',Number(event.target.value));
+  $('missionSpectrum').onchange=event=>editMissionEntrance('spectrum',event.target.value);
   $('startMission').onclick=()=>{
     missionStarted=true;
     void runMission(false);
@@ -1437,6 +1442,7 @@
     lightingRevision++;
     if(missionOpen){
       $('missionBrightness').value=lights[1].power;
+      $('missionSpectrum').value=lights[1].spectrum||'warm';
       $('missionPower').value=lights[1].power+'%';
     }
     const active=before?original:lights;
