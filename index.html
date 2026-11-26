@@ -1407,6 +1407,19 @@
   }
 
   let lightingRevision=0;
+  let originalMeterReading;
+  function originalLuxAtMeter(){
+    const {x,y}=meter;
+    const hour=localHour();
+    const fixtureCount=mountedLights.length;
+    const sourceCount=storefrontSources.length;
+    const cached=originalMeterReading;
+    if(cached&&cached.x===x&&cached.y===y&&cached.hour===hour&&cached.night===mountedNight&&
+      cached.fixtureCount===fixtureCount&&cached.sourceCount===sourceCount)return cached.lux;
+    const lux=illumination(x,y,original,true);
+    originalMeterReading={x,y,hour,night:mountedNight,fixtureCount,sourceCount,lux};
+    return lux;
+  }
   let pendingLightingUpdate=null;
   function update() {
     if(pendingLightingUpdate!==null){
@@ -1431,8 +1444,9 @@
       button.hidden=i>=active.length;
       button.setAttribute('aria-pressed',i===displaySelection);
     });
-    const lux=illumination(meter.x,meter.y,active), spill=100*uplight(active)/referenceSpill;
-    const referenceLux=illumination(meter.x,meter.y,original,true);
+    const referenceLux=originalLuxAtMeter();
+    const lux=before?referenceLux:illumination(meter.x,meter.y,active);
+    const spill=before?100:100*uplight(active)/referenceSpill;
     $('pathValue').textContent=`${formatLux(lux)} lx`;$('pathChange').textContent=`${formatLux(lux-referenceLux)} lx vs. original`;
     $('spillValue').textContent=`${Math.round(spill)}%`;$('spillChange').textContent='of original';
     draw();
