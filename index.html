@@ -232,7 +232,13 @@
   #missionBrightness{width:100%;max-width:230px}
   #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
   #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
-  @media(max-width:760px){.mission-panel{padding:7px 10px}.mission-tools{grid-template-columns:1fr}}
+  @media(max-width:760px){
+    .mission-panel{padding:7px 10px}
+    .mission-tools{grid-template-columns:1fr;gap:8px}
+    #vendorSchedules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    #vendorSchedules label{min-width:0}
+    #vendorSchedules select{width:100%}
+  }
   .panel-nav{grid-template-columns:auto auto 1fr;align-items:stretch;gap:2px;padding:6px 4px}
   #environmentTab,#wildlifeTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:11px;padding:5px}
   .panel-nav .activity-icon{width:15px;height:15px}
@@ -1261,6 +1267,7 @@
   const closingHours=vendors.map(()=>23);
   let missionStarted=false;
   let missionOpen=false;
+  let inspectorWasOpen=false;
   const localHour=()=>Number(sceneClock.value.slice(11,13));
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
   let missionBaseline;
@@ -1338,6 +1345,8 @@
   $('openMission').onclick=()=>{
     if(missionOpen){$('closeMission').click();return;}
     missionOpen=true;
+    inspectorWasOpen=!inspector.hidden;
+    if(matchMedia('(max-width:760px)').matches)showInspector(false);
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
@@ -1348,6 +1357,7 @@
     missionOpen=false;
     before=false;
     resetMission();
+    showInspector(inspectorWasOpen);
     $('missionPanel').hidden=true;
     $('openMission').setAttribute('aria-expanded','false');
     $('openMission').focus();
