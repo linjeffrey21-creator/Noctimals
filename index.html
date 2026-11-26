@@ -247,7 +247,11 @@
   #environmentTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px 10px;border-bottom:1px solid var(--edge)}
   #environmentTopics button{padding:5px 2px;font-size:12px;border-color:transparent;background:transparent}
   #environmentTopics button[aria-pressed=true]{color:var(--collar-dark);border-bottom:2px solid var(--collar-dark);font-weight:700}
-  @media(max-width:760px){#environmentTopics{padding:2px 4px}#environmentTopics button{font-size:11px}}
+  @media(max-width:760px){
+    .panel-nav button,.panel-nav button[aria-pressed=true],#environmentTopics button{min-height:36px}
+    #environmentTopics{padding:2px 4px}
+    #environmentTopics button{font-size:11px}
+  }
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -475,7 +479,7 @@
     inspector.hidden=!open;
     inspectorToggle.setAttribute('aria-expanded',String(open));
   }
-  showInspector(!matchMedia('(max-width:600px)').matches);
+  showInspector(!matchMedia('(max-width:760px)').matches);
   inspectorToggle.onclick=()=>showInspector(inspector.hidden);
   let wildlifeTopic='lighting',environmentTopic='ocean';
   const topicNav=document.getElementById('environmentTopics');
@@ -4212,7 +4216,15 @@
     };
     view.onkeyup=event=>keys.delete(event.key.toLowerCase());
     view.onblur=()=>keys.clear();
-    function resize(){const {width,height:screenHeight}=view.getBoundingClientRect();if(!width||!screenHeight)return;renderer.setSize(width,screenHeight,false);camera.aspect=width/screenHeight;camera.updateProjectionMatrix();}
+    let viewWidth=0,viewHeight=0;
+    function resize(){
+      const {width,height}=view.getBoundingClientRect();
+      if(!width||!height||(width===viewWidth&&height===viewHeight))return;
+      viewWidth=width;viewHeight=height;
+      renderer.setSize(width,height,false);
+      camera.aspect=width/height;
+      camera.updateProjectionMatrix();
+    }
     canvas.replaceWith(view);
     new ResizeObserver(resize).observe(view);resize();
 
