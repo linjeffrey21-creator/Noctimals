@@ -1498,7 +1498,7 @@
   try {
     const {THREE:T,GLTFLoader}=window.nightShiftThree;
     const renderer=new T.WebGLRenderer({antialias:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
     renderer.toneMapping=T.NeutralToneMapping;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -2770,49 +2770,88 @@
         console.warn('Detailed cityscape could not load',error);
       }
     }
-    let boardwalkVisitor;
-    let visitorTime=0;
-    async function loadBoardwalkVisitor(){
-      try{
-        const {scene:model,animations}=await new GLTFLoader().loadAsync('assets/boardwalk-visitor.glb?v=3');
-        const actor=new T.Group();
-        model.scale.setScalar(2.08);
-        actor.add(model);
-        actor.position.set(-24,deckHeight,-12.3);
+    const boardwalkVisitors=[];
+    let visitorDistance=0;
+    const visitorStart=-53,visitorEnd=57,visitorLane=-12.3,turnRadius=.95;
+    const straightLength=visitorEnd-visitorStart;
+    const turnLength=Math.PI*turnRadius;
+    const loopLength=2*(straightLength+turnLength);
+    function cloneVisitor(model){
+      const copy=model.clone();
+      const originals=[],clones=[];
+      model.traverse(node=>originals.push(node));
+      copy.traverse(node=>clones.push(node));
+      const counterparts=new Map(originals.map((node,i)=>[node,clones[i]]));
+      originals.forEach((node,i)=>{
+        if(!node.isSkinnedMesh)return;
+        const skeleton=node.skeleton.clone();
+        skeleton.bones=node.skeleton.bones.map(bone=>counterparts.get(bone));
+        clones[i].bind(skeleton,node.bindMatrix);
+      });
+      return copy;
+    }
+    async function loadBoardwalkVisitors(){
+      const files=['boardwalk-visitor.glb?v=3',...['male-a','male-b','male-c','male-d','female-f'].map(id=>'boardwalk-'+id+'.glb')];
+      const loader=new GLTFLoader();
+      const results=await Promise.allSettled(files.map(file=>loader.loadAsync('assets/'+file)));
+      results.forEach((result,i)=>{
+        if(result.status==='rejected'){
+          console.warn('Boardwalk visitor could not load',result.reason);
+          return;
+        }
+        const {scene:model,animations}=result.value;
+        const clip=animations.find(animation=>animation.name==='walk');
+        if(!clip)return;
+        for(const slot of i===0?[0]:[i,i+5]){
+          const pedestrian=slot===i?model:cloneVisitor(model);
+          pedestrian.scale.setScalar([2.08,2.16,2.01,2.12,2.20,1.98][i]);
+          const actor=new T.Group();
+          actor.add(pedestrian);
+          const mixer=new T.AnimationMixer(pedestrian);
+          const walk=mixer.clipAction(clip).play();
+          walk.time=(slot*.31)%clip.duration;
+          boardwalkVisitors.push({actor,mixer,slot,animationDelta:0});
+          actor.visible=false;
+          scene.add(actor);
+        }
+      });
+    }
+    function updateBoardwalkVisitors(dt){
+      if(!boardwalkVisitors.length)return;
+      if(!fieldTrial)visitorDistance=(visitorDistance+dt*1.02)%loopLength;
+      for(const visitor of boardwalkVisitors){
+        const {actor,mixer,slot}=visitor;
         actor.visible=!fieldTrial;
-        const mixer=new T.AnimationMixer(model);
-        const walk=mixer.clipAction(animations.find(clip=>clip.name==='walk'));
-        const idle=mixer.clipAction(animations.find(clip=>clip.name==='idle'));
-        walk.play();
-        scene.add(actor);
-        boardwalkVisitor={actor,mixer,walk,idle,moving:true};
-      }catch(error){
-        console.warn('Boardwalk visitor could not load',error);
+        if(fieldTrial)continue;
+        const distance=(visitorDistance+slot*loopLength/11)%loopLength;
+        let x,z,yaw;
+        if(distance<straightLength){
+          x=visitorStart+distance;z=visitorLane;yaw=Math.PI/2;
+        }else if(distance<straightLength+turnLength){
+          const angle=(distance-straightLength)/turnRadius;
+          x=visitorEnd+turnRadius*Math.sin(angle);
+          z=visitorLane+turnRadius*(1-Math.cos(angle));
+          yaw=Math.PI/2-angle;
+        }else if(distance<2*straightLength+turnLength){
+          x=visitorEnd-(distance-straightLength-turnLength);z=visitorLane+2*turnRadius;yaw=-Math.PI/2;
+        }else{
+          const angle=(distance-2*straightLength-turnLength)/turnRadius;
+          x=visitorStart-turnRadius*Math.sin(angle);
+          z=visitorLane+turnRadius*(1+Math.cos(angle));
+          yaw=-Math.PI/2-angle;
+        }
+        actor.position.set(x,deckHeight,z);
+        actor.rotation.y=yaw;
+        const cameraDistance=actor.position.distanceToSquared(camera.position);
+        actor.visible=cameraDistance<120**2;
+        if(!actor.visible)continue;
+        visitor.animationDelta+=dt;
+        if(cameraDistance<25**2||visitor.animationDelta>=1/12){
+          mixer.update(visitor.animationDelta);
+          visitor.animationDelta=0;
+        }
       }
     }
-    function updateBoardwalkVisitor(dt){
-      if(!boardwalkVisitor)return;
-      const {actor,mixer,walk,idle}=boardwalkVisitor;
-      actor.visible=!fieldTrial;
-      if(fieldTrial)return;
-      const walkTime=16;
-      const pauseTime=1.1;
-      const legTime=walkTime+pauseTime;
-      visitorTime=(visitorTime+dt)%(2*legTime);
-      const returning=visitorTime>=legTime;
-      const timeOnLeg=visitorTime%legTime;
-      const progress=Math.min(1,timeOnLeg/walkTime);
-      actor.position.x=-24+(returning?1-progress:progress)*16;
-      actor.rotation.y=(returning?-1:1)*Math.PI/2;
-      const moving=timeOnLeg<walkTime;
-      if(moving!==boardwalkVisitor.moving){
-        (moving?idle:walk).fadeOut(.18);
-        (moving?walk:idle).reset().fadeIn(.18).play();
-        boardwalkVisitor.moving=moving;
-      }
-      mixer.update(dt);
-    }
-    loadBoardwalkVisitor();
 
     function createBirdDemo(){
       const group=new T.Group();
@@ -4589,7 +4628,7 @@
       waterHorizonColor.value.copy(skyDomeMaterial.uniforms.seaHorizon.value);
       waterZenithColor.value.copy(skyDomeMaterial.uniforms.zenith.value);
       scene.fog.color.copy(skyDomeMaterial.uniforms.seaHorizon.value);
-      updateBoardwalkVisitor(dt);
+      updateBoardwalkVisitors(dt);
       renderer.render(scene,camera);
       if(sound.active){
         const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
@@ -4598,7 +4637,10 @@
       if(!renderedFirstFrame){
         renderedFirstFrame=true;
         finishIntro();
-        void loadRockawayCityscape();
+        void loadRockawayCityscape().finally(()=>{
+          if(window.requestIdleCallback)window.requestIdleCallback(loadBoardwalkVisitors,{timeout:1200});
+          else setTimeout(loadBoardwalkVisitors,0);
+        });
       }
     });
   } catch(error) {
