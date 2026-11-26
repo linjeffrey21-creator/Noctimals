@@ -4305,6 +4305,19 @@
         }
         waterDisplacement.needsUpdate=true;
         updateWaterNormals();
+        waves.forEach(({wave,positions,rest,shore},i)=>{
+          const coastZ=shore[Math.floor(shore.length/2)];
+          const phase=T.MathUtils.euclideanModulo(swellPhase(wave.position.x,coastZ,elapsed)/(2*Math.PI)+i*.618,1);
+          const offshoreDistance=.75+(1-phase)*(4+i%4*2);
+          for(let j=0;j<positions.count;j++){
+            const x=rest[j*3],localShore=shore[j%shore.length];
+            const z=localShore+offshoreDistance+rest[j*3+2]+.18*Math.sin(x*.28+i);
+            positions.setZ(j,z);
+            positions.setY(j,level+.035+swellAt(x+wave.position.x,z,elapsed,localShore));
+          }
+          positions.needsUpdate=true;
+          wave.material.opacity=.45*Math.sin(Math.PI*phase)**2;
+        });
       }
       ploverTime+=dt;
       coastalWildlife.plovers.forEach((bird,i)=>{
@@ -4425,19 +4438,6 @@
         wildlifeMode=mode;hatchlingTime=0;resetTracks();
       }
       hatchlingTime+=dt;
-      waves.forEach(({wave,positions,rest,shore},i)=>{
-        const coastZ=shore[Math.floor(shore.length/2)];
-        const phase=T.MathUtils.euclideanModulo(swellPhase(wave.position.x,coastZ,elapsed)/(2*Math.PI)+i*.618,1);
-        const offshoreDistance=.75+(1-phase)*(4+i%4*2);
-        for(let j=0;j<positions.count;j++){
-          const x=rest[j*3],localShore=shore[j%shore.length];
-          const z=localShore+offshoreDistance+rest[j*3+2]+.18*Math.sin(x*.28+i);
-          positions.setZ(j,z);
-          positions.setY(j,level+.035+swellAt(x+wave.position.x,z,elapsed,localShore));
-        }
-        positions.needsUpdate=true;
-        wave.material.opacity=.45*Math.sin(Math.PI*phase)**2;
-      });
       hatchlings.forEach((hatchling,i)=>{
         const {turtle,flippers,offset,mixer,actions}=hatchling;
         const attracted=routes[i];
