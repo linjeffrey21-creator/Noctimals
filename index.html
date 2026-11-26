@@ -2716,8 +2716,9 @@
     function syncBirdWindows(){
       birdWindowsButton.textContent=storefrontOn()?'Turn storefront lights off':'Turn storefront lights on';
     }
-    async function loadRockawayLighting(){
-      const loader=new GLTFLoader();
+    async function loadRockawayLighting(loader){
+      const group=new T.Group();
+      const lights=[];
       const placements=[
         ['b97_concession_sign','ConcessionSign','Face',[5.2,5.02,-15.8125],.002525,5,3,.8],
         ['parking_floodlight','Floodlight','Lens',[-24.5,sandElevation(-36,-24.5),-36],-2.792527,340,20,.48],
@@ -2746,14 +2747,14 @@
           const light=new T.SpotLight('#ffe2bb',0,range,angle,.6,2);
           origin.getWorldPosition(light.position);
           aim.getWorldPosition(light.target.position);
-          scene.add(light,light.target);
+          group.add(light,light.target);
           const axis=light.target.position.clone().sub(light.position).normalize();
-          mountedLights.push({prefix,lens,light,intensity,axis});
+          lights.push({prefix,lens,light,intensity,axis});
         }
-        scene.add(fixture);
+        group.add(fixture);
       }));
       for(const result of results)if(result.status==='rejected')console.warn('Rockaway lighting asset could not load',result.reason);
-      update();
+      return {group,lights};
     }
     const concessionBaySurfaces=[];
     const concessionBayShutters=[];
@@ -2779,7 +2780,10 @@
     async function loadRockawayCityscape(){
       if(location.protocol==='file:')return;
       try{
-        const {scene:model}=await new GLTFLoader().loadAsync('assets/rockaway-cityscape.glb?v=4');
+        const loader=new GLTFLoader();
+        const [{scene:model},lighting]=await Promise.all([
+          loader.loadAsync('assets/rockaway-cityscape.glb?v=4'),loadRockawayLighting(loader),
+        ]);
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
         const inland=model.getObjectByName('WindowGlass_Inland');
@@ -2815,11 +2819,12 @@
         }
         // Preserve the existing photometric storefront lights when replacing its mesh.
         for(const spill of concessionSpill){scene.attach(spill.target);scene.attach(spill);}
-        scene.add(model);
+        scene.add(model,lighting.group);
+        mountedLights.push(...lighting.lights);
         mountConcessionBayLights(model);
         district.visible=false;
-        void loadRockawayLighting();
         cityscapeGlass={storefront:storefront.material,beachFacing:beachFacing.material,inland:inland.material};
+        update();
         $('geographyStatus').textContent=`Beach 97th Street · Detailed cityscape on ${buildings.length} NYC footprints`;
         if(sunlight.castShadow)sunlight.shadow.needsUpdate=true;
         for(const {lamp} of fixtures)if(lamp.castShadow)lamp.shadow.needsUpdate=true;
