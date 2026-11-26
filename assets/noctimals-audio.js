@@ -181,7 +181,7 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
         }else level(channel.gain.gain,0);
       }
       // Audible stand-in for a bat detector during a close pass.
-      const bat=nearest(camera,[animals.bat],5.5);
+      const bat=nearest(camera,animals.bats,5.5);
       if(bat.source&&time>=nextBatCall){
         const {x,z}=bat.source.root.position;
         animalCall(panTo(camera,x,z),.015*(1-bat.distance/5.5)**2+.001,'bat');

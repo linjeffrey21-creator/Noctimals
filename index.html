@@ -1146,9 +1146,9 @@
     const sideways=Math.min(1,forward)*offset*.55;
     return [startX+(dx*forward+dz*sideways)/distance,startZ+(dz*forward-dx*sideways)/distance];
   }
-  function mothAttractor(fixtures){
+  function mothAttractor(fixtures,x=7,z=-4){
     const threshold=.075;
-    const x=7,z=-4,y=sandElevation(z,x)+.69;
+    const y=sandElevation(z,x)+.69;
     let lamp=null,best=threshold;
     for(const fixture of fixtures){
       const output=flux(fixture);
@@ -3180,8 +3180,8 @@
     let naturalCrawl=false;
     let wildlifeMode='';
     let fieldTrial=false;
-    const coastalWildlife={plovers:[],moths:[],bat:null,crab:null,firefly:null};
-    let batDetour=0;
+    const coastalWildlife={plovers:[],moths:[],bats:[],crab:null,firefly:null};
+    const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7]];
     function chooseBatDetour(x,z,phase,active){
       const hop=.22*Math.cos(phase*3);
       const exposure=offset=>illumination(x,z+offset,active,before,sandElevation(z+offset,x)+2.7+hop);
@@ -3300,7 +3300,7 @@
         });
       }
       loadAnimal('commuting bat',wildlifeScript('bat').then(()=>window.nightShiftBat),gltf=>{
-        [coastalWildlife.bat]=spawnAnimals(gltf,1);
+        coastalWildlife.bats=spawnAnimals(gltf,3);
         $('watchBat').disabled=false;
       });
       loadAnimal('piping plover',wildlifeScript('piping-plover').then(()=>window.nightShiftPlover),gltf=>{
@@ -3312,7 +3312,8 @@
         $('watchPlover').disabled=false;
       });
       loadAnimal('sphinx moth',wildlifeScript('coastal-wildlife').then(()=>window.nightShiftCoastalWildlife?.moth),gltf=>{
-        coastalWildlife.moths=spawnAnimals(gltf,4);$('watchMoth').disabled=false;
+        coastalWildlife.moths=spawnAnimals(gltf,mothRoutes.length);
+        wildlifeLightingRevision=-1;$('watchMoth').disabled=false;
       });
       function bindWildlifeCloseup(id,name,kind,offset,height){
         const button=$(id),label=button.textContent;
@@ -4057,7 +4058,7 @@
     $('watchHatchling').onclick=()=>replayHatchlingCloseup(fieldTrial);
     $('watchPlover').onclick=()=>watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);
     $('watchMoth').onclick=()=>watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);
-    $('watchBat').onclick=()=>watch(coastalWildlife.bat?.root,.28,.39,.46,.012,false,true);
+    $('watchBat').onclick=()=>watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);
     beachSurface.computeBoundingBox();
     const terrainBounds=beachSurface.boundingBox;
     const terrainEntry=new T.Vector3(),terrainExit=new T.Vector3(),surfacePoint=new T.Vector3();
@@ -4318,7 +4319,7 @@
     new ResizeObserver(resize).observe(view);resize();
 
     let wildlifeLightingRevision=-1;
-    let nestLighting,mothLamp;
+    let nestLighting;
     const routeComparison=$('routeComparison');
     const birdComparison=$('birdComparison'),trialComparison=$('trialComparison');
     $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
@@ -4380,7 +4381,10 @@
       if(wildlifeLightingRevision!==lightingRevision){
         wildlifeLightingRevision=lightingRevision;
         nestLighting=lightingAtNest(active);
-        mothLamp=mothAttractor(active);
+        coastalWildlife.moths.forEach((moth,index)=>{
+          const [x,z]=mothRoutes[index];
+          moth.lamp=index<6?mothAttractor(active,x,z):null;
+        });
         const editedExposure=before?lightingAtNest(lights).exposure:nestLighting.exposure;
         const oceanCount=sensitivities.filter(sensitivity=>editedExposure<=sensitivity).length;
         $('editedOceanCount').value=`${oceanCount} of ${sensitivities.length} toward ocean`;
@@ -4475,23 +4479,24 @@
         // The authored gait advances 11 cm every 20 frames at 24 fps.
         mixer.update(distance/(.11*24/20));
       });
-      const mothBanks=Boolean(mothLamp);
-      mothPhase+=dt*(mothBanks?2.1:1.3);
-      const mothProfile=mothLamp&&poleProfile(mothLamp);
-      if(mothLamp){
-        const [x,z]=opticPosition(mothLamp);
-        mothSource.set(x,walkingElevation(mothLamp.y,mothLamp.x)+mothProfile.height,z);
-      }
+      mothPhase+=dt*1.6;
+      const bankingMoths=coastalWildlife.moths.filter(moth=>moth.lamp&&mountedNight>0&&!fieldTrial).length;
       if(coastalWildlife.moths.length){
-        const text=mothBanks?`Moth flight · Banking near ${mothLamp.name}.`:'Moth flight · Moving through the dune edge.';
+        const text=`${bankingMoths} near lamps · ${coastalWildlife.moths.length-bankingMoths} following open routes`;
         if($('mothStatus').textContent!==text)$('mothStatus').textContent=text;
       }
       coastalWildlife.moths.forEach((moth,i)=>{
-        const {root,mixer}=moth;
+        const {root,mixer,lamp}=moth;
+        const mothBanks=Boolean(lamp&&mountedNight>0&&!fieldTrial);
+        const [homeX,homeZ]=mothRoutes[i];
+        if(mothBanks){
+          const [x,z]=opticPosition(lamp);
+          mothSource.set(x,walkingElevation(lamp.y,lamp.x)+poleProfile(lamp).height,z);
+        }
         const phase=mothPhase+i*1.7;
-        const radius=mothBanks?1.05+i*.25:1.9+i*.34;
-        const z=(mothBanks?mothSource.z:-4)+Math.sin(phase)*radius;
-        const x=(mothBanks?mothSource.x:7)+Math.cos(phase)*radius;
+        const radius=mothBanks?1.05+(i%3)*.25:2.4+(i%3)*.45;
+        const z=(mothBanks?mothSource.z:homeZ)+Math.sin(phase)*radius;
+        const x=(mothBanks?mothSource.x:homeX)+Math.cos(phase)*radius;
         const y=(mothBanks?mothSource.y-.2:sandElevation(z,x)+.69)+Math.sin(phase*1.6+i)*.23;
         desiredPosition.set(x,y,z);
         if(!moth.flightStarted){
@@ -4522,22 +4527,23 @@
         root.quaternion.slerp(mothOrientation,1-Math.exp(-dt*9));
         mixer.update(dt*2.65);
       });
-      if(coastalWildlife.bat){
-        const {root,mixer}=coastalWildlife.bat;
-        const phase=elapsed*.19;
-        const x=1+14*Math.sin(phase);
-        const corridorZ=-19;
-        const lookAheadX=1+14*Math.sin(phase+.16);
+      coastalWildlife.bats.forEach((bat,i)=>{
+        const {root,mixer}=bat;
+        const phase=elapsed*.19+i*2.1;
+        const centerX=[1,-34,34][i];
+        const x=centerX+14*Math.sin(phase);
+        const corridorZ=-19-i*3;
+        const lookAheadX=centerX+14*Math.sin(phase+.16);
         const desiredDetour=chooseBatDetour(lookAheadX,corridorZ,phase+.16,active);
-        const previousDetour=batDetour;
-        batDetour=T.MathUtils.lerp(batDetour,desiredDetour,1-Math.exp(-dt*2.2));
+        const previousDetour=bat.detour||0;
+        const batDetour=bat.detour=T.MathUtils.lerp(previousDetour,desiredDetour,1-Math.exp(-dt*2.2));
         const crossTrack=.95*Math.cos(phase);
         const flightZ=corridorZ+crossTrack+batDetour;
         const flightY=Math.max(sandElevation(flightZ,x)+2.7+.22*Math.cos(phase*3),flightRoof(x,flightZ,.26),flightRoof(lookAheadX,flightZ,.26));
-        const approachY=coastalWildlife.bat.positioned?root.position.y+T.MathUtils.clamp(flightY-root.position.y,-4*dt,6*dt):flightY;
+        const approachY=bat.positioned?root.position.y+T.MathUtils.clamp(flightY-root.position.y,-4*dt,6*dt):flightY;
         animalTarget.set(x,approachY,flightZ);
-        if(coastalWildlife.bat.positioned)moveWildlife(root,animalTarget,.26);
-        else{root.position.copy(animalTarget);coastalWildlife.bat.positioned=true;}
+        if(bat.positioned)moveWildlife(root,animalTarget,.26);
+        else{root.position.copy(animalTarget);bat.positioned=true;}
         const lateralSpeed=-.95*.19*Math.sin(phase)+(batDetour-previousDetour)/Math.max(dt,.001);
         const heading=Math.atan2(14*.19*Math.cos(phase),lateralSpeed);
         const deltaHeading=Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y));
@@ -4545,8 +4551,8 @@
         root.rotation.z=.32*Math.tanh(deltaHeading);
         mixer.update(dt);
         const message=Math.abs(batDetour)>1?'Bat flight · Detouring from the lit corridor.':'Bat flight · Following its usual corridor.';
-        if($('batStatus').textContent!==message)$('batStatus').textContent=message;
-      }
+        if(i===0&&$('batStatus').textContent!==message)$('batStatus').textContent=message;
+      });
       const {crab,firefly}=coastalWildlife;
       const near=(firefly&&followingWildlife===firefly.root) ? 0.003 : 0.08;
       if(camera.near!==near){
