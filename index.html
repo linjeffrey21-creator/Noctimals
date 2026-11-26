@@ -2758,7 +2758,7 @@
     }
     const concessionBaySurfaces=[];
     const concessionBayShutters=[];
-    function mountConcessionBayLights(model){
+    function mountConcessionBayLights(model,lighting){
       for(const [vendor,id] of ['01','02','03'].entries()){
         const prefix='B97_Bay'+id+'_';
         const shutter=model.getObjectByName(prefix+'Shutter');
@@ -2772,9 +2772,9 @@
         const light=new T.SpotLight('#ffe1bd',0,5.5,.91,.94,2);
         model.getObjectByName(prefix+'EmitterOrigin').getWorldPosition(light.position);
         model.getObjectByName(prefix+'EmitterAimTarget').getWorldPosition(light.target.position);
-        scene.add(light,light.target);
+        lighting.group.add(light,light.target);
         const axis=light.target.position.clone().sub(light.position).normalize();
-        mountedLights.push({prefix:'ConcessionBay',light,intensity:38,axis,vendor});
+        lighting.lights.push({prefix:'ConcessionBay',light,intensity:38,axis,vendor});
       }
     }
     async function loadRockawayCityscape(){
@@ -2817,11 +2817,16 @@
           if(pane&&pane.distance<4)birdWindow.copy(pane.point);
           else if(Number.isFinite(closest))birdWindow.copy(nearestPane);
         }
+        mountConcessionBayLights(model,lighting);
+        const city=new T.Group();
+        city.add(model,lighting.group);
+        if(renderer.getContext().getExtension('KHR_parallel_shader_compile')){
+          await renderer.compileAsync(city,camera,scene);
+        }
         // Preserve the existing photometric storefront lights when replacing its mesh.
         for(const spill of concessionSpill){scene.attach(spill.target);scene.attach(spill);}
-        scene.add(model,lighting.group);
+        scene.add(city);
         mountedLights.push(...lighting.lights);
-        mountConcessionBayLights(model);
         district.visible=false;
         cityscapeGlass={storefront:storefront.material,beachFacing:beachFacing.material,inland:inland.material};
         update();
