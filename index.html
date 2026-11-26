@@ -303,7 +303,14 @@
         <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
       </div>
       <p id="missionStatus" role="status"></p>
-      <ul id="missionResults" hidden></ul>
+      <div id="missionReview" hidden>
+        <ul id="missionResults"></ul>
+        <div class="comparison-actions" id="missionReplays" hidden>
+          <button type="button" id="replayMissionOriginal" aria-pressed="false">Replay original</button>
+          <button type="button" id="replayMissionPlan" aria-pressed="true">Replay your plan</button>
+          <p id="missionReplayLabel" role="status"></p>
+        </div>
+      </div>
     </section>
     <section class="comparison" id="birdComparison" aria-label="Bird window demo" hidden>
       <div class="wildlife-heading"><h2>Window strikes</h2><details class="wildlife-info"><summary aria-label="About the bird collision demo">i</summary><div class="wildlife-info-content"><p>This replay illustrates a possible window strike. Glass, weather, and migration activity also affect risk. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Collision study</a></p></div></details></div>
@@ -530,6 +537,10 @@
     {name:'West promenade', x:-45, y:-19.55, yaw:-Math.PI/2, power:52, on:true, shield:'full'},
     {name:'East approach', x:64, y:-19.55, yaw:-Math.PI/2, power:62, on:true, shield:'full'},
   ];
+  // Approximate curbside positions along the mapped Shore Front Parkway.
+  for(const [i,[x,y]] of [[-95,-60.2],[-58,-60.1],[-22,-59.8],[19,-59.3],[57,-59.3],[96,-59.2],[135,-58.8]].entries()){
+    original.push({name:'Shore Front Parkway '+(i+1),x,y,yaw:Math.PI/2,power:72,on:true,shield:'full'});
+  }
   const meter = {x:4,y:-14};
   let placingPole=false, ground=false, lookUp=.38, windowMode='all';
   let storefrontMode='district';
@@ -1291,6 +1302,7 @@
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
   let missionBaseline;
   let missionRun=0;
+  const sensitivities=[.22,.42,.30,.71,.55,.34,.80,.64];
   function missionSnapshot(fixtures,baseline){
     return {
       path:illumination(meter.x,meter.y,fixtures,baseline),
@@ -1319,8 +1331,17 @@
       result.moth?'Moth · banks near '+result.moth:'Moth · follows the dune-edge route',
       'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
     ];
-    $('missionResults').hidden=false;
-    if(edited)$('missionStep').textContent='3 of 3 · Review';
+    $('missionReview').hidden=false;
+    $('missionReplays').hidden=!edited||!window.nightShift3D;
+    if(edited){
+      $('missionStep').textContent='3 of 3 · Review';
+      labelMissionReplay(false);
+      const originalCount=sensitivities.filter(threshold=>reference.cue<=threshold).length;
+      const planCount=sensitivities.filter(threshold=>result.cue<=threshold).length;
+      items.splice(3,0,originalCount===planCount
+        ? `Same route count in both runs. ${planCount} of ${sensitivities.length} reach the ocean.`
+        : `Toward the ocean · Original ${originalCount} of ${sensitivities.length} · Your plan ${planCount} of ${sensitivities.length}`);
+    }
     $('missionResults').replaceChildren(...items.map(text=>{
       const item=document.createElement('li');
       item.textContent=text;
@@ -1338,7 +1359,7 @@
       closingHours[index]=Number(select.value);
       before=false;
       $('missionStatus').textContent='Plan changed. Replay and compare to score it.';
-      $('missionResults').hidden=true;
+      $('missionReview').hidden=true;
       update();
     };
     label.append(select);
@@ -1348,7 +1369,7 @@
     const run=++missionRun;
     $('missionStatus').textContent='Running the 10 p.m. comparison…';
     $('editMission').hidden=true;
-    $('missionResults').hidden=true;
+    $('missionReview').hidden=true;
     const time=parseRockawayTime(sceneClock.value.slice(0,10)+'T22:00');
     before=!edited;
     if(Number.isFinite(time)&&time!==sceneTime())setSceneTime(time);
@@ -1387,7 +1408,7 @@
     selected=1;
     edit(field,value);
     $('missionStep').textContent='2 of 3 · Plan';
-    $('missionResults').hidden=true;
+    $('missionReview').hidden=true;
     $('missionStatus').textContent='';
   }
   $('missionBrightness').oninput=event=>editMissionEntrance('power',Number(event.target.value));
@@ -1401,13 +1422,26 @@
     $('editMission').hidden=true;
     $('missionPlan').hidden=false;
     $('missionObserve').hidden=true;
-    $('missionResults').hidden=true;
+    $('missionReview').hidden=true;
     $('missionStatus').textContent='';
     $('missionStep').textContent='2 of 3 · Plan';
     update();
     $('missionBrightness').focus();
   };
   $('compareMission').onclick=()=>void runMission(true);
+  function labelMissionReplay(originalLighting){
+    $('replayMissionOriginal').setAttribute('aria-pressed',String(originalLighting));
+    $('replayMissionPlan').setAttribute('aria-pressed',String(!originalLighting));
+    $('missionReplayLabel').textContent=originalLighting?'Showing original lighting':'Showing your plan';
+  }
+  function replayMissionLighting(originalLighting){
+    before=originalLighting;
+    update();
+    window.nightShift3D?.replayHatchlingOverview();
+    labelMissionReplay(originalLighting);
+  }
+  $('replayMissionOriginal').onclick=()=>replayMissionLighting(true);
+  $('replayMissionPlan').onclick=()=>replayMissionLighting(false);
 
   function resetMission(){
     missionRun++;
@@ -1417,7 +1451,7 @@
     for(const select of $('vendorSchedules').querySelectorAll('select'))select.value=23;
     $('editMission').hidden=true;
     $('missionPlan').hidden=true;
-    $('missionResults').hidden=true;
+    $('missionReview').hidden=true;
     $('missionStatus').textContent='';
     $('missionObserve').hidden=false;
     $('missionStep').textContent='1 of 3 · Observe';
@@ -3011,7 +3045,6 @@
     const shellMaterial=new T.MeshStandardMaterial({color:'#657657',roughness:.7});
     const flipperMaterial=new T.MeshStandardMaterial({color:'#a69969',roughness:.7});
     const turtleGeometry=new T.SphereGeometry(1,10,7);
-    const sensitivities=[.22,.42,.30,.71,.55,.34,.80,.64];
     const originalExposure=lightingAtNest(original).exposure;
     const originalInland=sensitivities.filter(sensitivity=>originalExposure>sensitivity).length;
     const hatchlingScale=.107;
@@ -3799,11 +3832,11 @@
       setMoon(time);
       sunlight.position.copy(sunDirection).multiplyScalar(256);
       sunlight.color.setRGB(1,1-.29*solarWarmth,1-.53*solarWarmth);
-      sunlight.intensity=2.85*T.MathUtils.smoothstep(sun,0,12);
+      sunlight.intensity=3.5*T.MathUtils.smoothstep(sun,0,12);
       sunlight.visible=sunlight.intensity>0;
       sunlight.castShadow=sunlight.intensity>0;
       sunlight.shadow.needsUpdate=sunlight.castShadow;
-      ambientSky.intensity=.45+.52*twilight;
+      ambientSky.intensity=.45+1.10*twilight;
       const projectToHorizon=starProjection(time,meadow.lat,meadow.lng);
       const projectStar=([,ra,dec])=>{
         const [east,up,south]=projectToHorizon(ra,dec);
@@ -4708,10 +4741,11 @@
         fixture.power=T.MathUtils.lerp(fixture.power,fixture.targetPower,smoothing);
         if(Math.abs(fixture.power-fixture.targetPower)<.00001)fixture.power=fixture.targetPower;
         fixture.openness=T.MathUtils.lerp(fixture.openness,fixture.targetOpenness,smoothing);
-        fixture.lamp.intensity=fixture.power*fixture.directIntensity;
-        fixture.spill.intensity=fixture.power*fixture.diffuseIntensity;
+        const lampPower=fixture.power*(1-daylightWindowMix);
+        fixture.lamp.intensity=lampPower*fixture.directIntensity;
+        fixture.spill.intensity=lampPower*fixture.diffuseIntensity;
         const renderLight=renderedPoles.has(i);
-        const castsShadow=i===shadowPole&&fixture.targetPower>0&&fixture.pointsDown;
+        const castsShadow=i===shadowPole&&lampPower>0&&fixture.targetPower>0&&fixture.pointsDown;
         const shadowSettings=castsShadow?light.shield:'off';
         if(fixture.shadowSettings!==shadowSettings){
           fixture.shadowSettings=shadowSettings;
@@ -4728,7 +4762,7 @@
         fixture.cap.visible=light.shield==='full'||light.kind!=='globe';
         if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
         fixture.bulb.material.emissive.copy(fixture.lamp.color);
-        const lensPower=Math.sqrt(fixture.power);
+        const lensPower=Math.sqrt(lampPower);
         fixture.bulb.material.emissiveIntensity=lensPower*(1.1+2.6*fixtureNight);
         const glowSize=T.MathUtils.clamp(camera.position.distanceTo(fixture.group.position)*.012,.34,.76);
         fixture.lensGlow.scale.set(glowSize,glowSize,1);
@@ -4736,7 +4770,7 @@
         fixture.lensGlow.material.opacity=.28*lensPower*fixtureNight;
         fixture.lensGlow.visible=fixture.lensGlow.material.opacity>.01;
         const distance=Math.hypot(camera.position.x-light.x,camera.position.z-light.y);
-        if(!fieldTrial)glow+=fixtureSkyGlow(light,fixture.power,fixture.openness,distance);
+        if(!fieldTrial)glow+=fixtureSkyGlow(light,lampPower,fixture.openness,distance);
       });
       const regional=regionalGlow(atlasSkyglow);
       const {limit:limitingMagnitude,cutoff}=starThreshold(glow);
