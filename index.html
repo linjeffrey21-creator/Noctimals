@@ -230,6 +230,11 @@
   #vendorSchedules{display:flex;gap:8px;flex-wrap:wrap}
   .mission-panel label{font-size:12px}
   #missionBrightness{width:100%;max-width:230px}
+  .mission-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:5px;margin:8px 0}
+  .mission-metric{border:1px solid var(--edge);padding:6px 8px}
+  .mission-metric dt{font-size:11px;font-weight:700}
+  .mission-metric dd{margin:0;font-size:12px}
+  .mission-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}
   #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
   #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
   @media(max-width:760px){
@@ -304,6 +309,8 @@
       </div>
       <p id="missionStatus" role="status"></p>
       <div id="missionReview" hidden>
+        <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
+        <p id="missionStarNote">Stars counted above the modeled skyline at the replay viewpoint.</p>
         <ul id="missionResults"></ul>
         <div class="comparison-actions" id="missionReplays" hidden>
           <button type="button" id="replayMissionOriginal" aria-pressed="false">Replay original</button>
@@ -1332,6 +1339,7 @@
   let inspectorWasOpen=false;
   const localHour=()=>Number(sceneClock.value.slice(11,13));
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
+  const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7]];
   let missionBaseline;
   let missionRun=0;
   const sensitivities=[.22,.42,.30,.71,.55,.34,.80,.64];
@@ -1339,7 +1347,8 @@
     return {
       path:illumination(meter.x,meter.y,fixtures,baseline),
       cue:lightingAtNest(fixtures).exposure,
-      moth:mothAttractor(fixtures)?.name,
+      stars:window.nightShift3D?.challengeStarCount(fixtures,baseline),
+      moths:mothRoutes.slice(0,6).filter(([x,z])=>mothAttractor(fixtures,x,z)).length,
       open:vendors.filter((_,i)=>vendorOpen(i,baseline,22)).length,
       profit:vendors.reduce((sum,[,margin],i)=>sum+margin*((baseline?23:closingHours[i])-19),0),
     };
@@ -1355,25 +1364,38 @@
       ? passed?'Challenge complete. Your plan met all three goals.':'Adjust your plan and compare again.'
       :'Original lighting recorded. Open the lighting plan to try a change.';
     const cueChange=reference.cue>0?100*(result.cue/reference.cue-1):null;
-    const goal=(met)=>edited?(met?' · goal met':' · below goal'):'';
+    const oceanCount=cue=>sensitivities.filter(threshold=>cue<=threshold).length;
+    const stars=value=>value==null?'Unavailable':String(value);
+    const cards=[
+      ['Stars above skyline',stars(result.stars),stars(reference.stars)],
+      ['Hatchlings toward ocean',oceanCount(result.cue)+' / '+sensitivities.length,oceanCount(reference.cue)+' / '+sensitivities.length],
+      ['Moths near lamps',result.moths+' / '+mothRoutes.length,reference.moths+' / '+mothRoutes.length],
+      ['Path lighting',formatLux(result.path)+' lx',formatLux(reference.path)+' lx'],
+      ['Counters open',result.open+' / '+vendors.length,reference.open+' / '+vendors.length],
+    ];
+    $('missionMetrics').replaceChildren(...cards.map(([name,value,originalValue])=>{
+      const card=document.createElement('div');
+      card.className='mission-metric';
+      const title=document.createElement('dt');
+      title.textContent=name;
+      const reading=document.createElement('dd');
+      const number=document.createElement('strong');
+      number.textContent=value;
+      reading.append(number,edited?'Original '+originalValue:'Original lighting');
+      card.append(title,reading);
+      return card;
+    }));
     const items=[
-      result.open+' of 3 counters open at 10 p.m.'+goal(result.open>=2),
-      formatLux(result.path)+' lx at the path marker · original '+formatLux(reference.path)+' lx'+goal(heldPath),
-      cueChange===null?'Hatchlings · original nest cue was zero':'Hatchlings · modeled nest cue '+(cueChange>0?'+':'')+cueChange.toFixed(1)+'% vs. original'+goal(reducedCue),
-      result.moth?'Moth · banks near '+result.moth:'Moth · follows the dune-edge route',
+      cueChange===null?'Original nest light cue was zero.':'Modeled nest light cue '+(cueChange>0?'+':'')+cueChange.toFixed(1)+'% vs. original',
       'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
     ];
-    $('missionReview').hidden=false;
-    $('missionReplays').hidden=!edited||!window.nightShift3D;
     if(edited){
       $('missionStep').textContent='3 of 3 · Review';
       labelMissionReplay(false);
-      const originalCount=sensitivities.filter(threshold=>reference.cue<=threshold).length;
-      const planCount=sensitivities.filter(threshold=>result.cue<=threshold).length;
-      items.splice(3,0,originalCount===planCount
-        ? `Same route count in both runs. ${planCount} of ${sensitivities.length} reach the ocean.`
-        : `Toward the ocean · Original ${originalCount} of ${sensitivities.length} · Your plan ${planCount} of ${sensitivities.length}`);
+      if(oceanCount(result.cue)===oceanCount(reference.cue))items.push('Same hatchling route count in both runs.');
     }
+    $('missionReview').hidden=false;
+    $('missionReplays').hidden=!edited||!window.nightShift3D;
     $('missionResults').replaceChildren(...items.map(text=>{
       const item=document.createElement('li');
       item.textContent=text;
@@ -3181,7 +3203,6 @@
     let wildlifeMode='';
     let fieldTrial=false;
     const coastalWildlife={plovers:[],moths:[],bats:[],crab:null,firefly:null};
-    const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7]];
     function chooseBatDetour(x,z,phase,active){
       const hop=.22*Math.cos(phase*3);
       const exposure=offset=>illumination(x,z+offset,active,before,sandElevation(z+offset,x)+2.7+hop);
@@ -4170,7 +4191,22 @@
       }
     };
     const sound=window.createNoctimalsSound($('soundToggle'));
-    window.nightShift3D={overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview};
+    function challengeStarCount(fixtures,baseline){
+      const brightness=starGeometry.getAttribute('brightness')?.array;
+      if(!brightness||fieldTrial)return null;
+      if(twilight>=1)return 0;
+      // Both scores use the same replay camera and steady lamp output.
+      const viewpoint=new T.Vector3(11,27,29);
+      const daylight=T.MathUtils.smoothstep(twilight,.45,.96);
+      const glow=fixtures.reduce((sum,light)=>{
+        const distance=Math.hypot(viewpoint.x-light.x,viewpoint.z-light.y);
+        const power=light.on?light.power/100*(1-daylight):0;
+        return sum+fixtureSkyGlow(light,power,upwardFraction(light),distance);
+      },windowSkyGlow(baseline?'all':windowMode,litGlass.r,daylight));
+      const {cutoff}=starThreshold(glow);
+      return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
+    }
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
