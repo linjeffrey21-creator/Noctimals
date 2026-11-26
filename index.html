@@ -4568,23 +4568,35 @@
       fixtures.forEach((fixture,i)=>{
         const light=active[i];
         if(!light)return;
-        const direction=beamDirection(light);
-        const spectrum=spectra[light.spectrum||'warm'];
-        fixture.power=T.MathUtils.lerp(fixture.power,light.on?light.power/100:0,smoothing);
-        if((!light.on||light.power===0)&&fixture.power<.00001)fixture.power=0;
-        fixture.openness=T.MathUtils.lerp(fixture.openness,upwardFraction(light),smoothing);
-        const {height}=fixture;
-        const projection=direction==='down'&&(light.kind||'cobra')==='cobra'&&cobraProjection[light.shield];
-        fixture.lamp.map=projection||null;
-        fixture.lamp.angle=projection?cobraBeamAngle(light.shield):beamAngle(light);
-        fixture.lamp.distance=projection?0:spotRange;
-        fixture.lamp.penumbra=projection?0:fixturePenumbra;
-        fixture.lamp.intensity=direction==='all'?0:projection
-          ?fixture.power*poleProfile(light).lumens*cobraPeak/cobraPhotometry.lumens
-          :fixture.power*poleProfile(light).lumens*(direction==='up'?1:1-upwardFraction(light))/coneSolidAngle(fixture.lamp.angle);
-        fixture.lamp.target.position.y=direction==='up'?2*height:0;
+        if(fieldTrial)return;
+        if(fixture.settingsRevision!==lightingRevision){
+          fixture.settingsRevision=lightingRevision;
+          const direction=beamDirection(light);
+          const spectrum=spectra[light.spectrum||'warm'];
+          const projection=direction==='down'&&(light.kind||'cobra')==='cobra'&&cobraProjection[light.shield];
+          const lumens=poleProfile(light).lumens;
+          fixture.targetPower=light.on?light.power/100:0;
+          fixture.targetOpenness=upwardFraction(light);
+          fixture.lamp.map=projection||null;
+          fixture.lamp.angle=projection?cobraBeamAngle(light.shield):beamAngle(light);
+          fixture.lamp.distance=projection?0:spotRange;
+          fixture.lamp.penumbra=projection?0:fixturePenumbra;
+          fixture.directIntensity=direction==='all'?0:projection
+            ?lumens*cobraPeak/cobraPhotometry.lumens
+            :lumens*(direction==='up'?1:1-fixture.targetOpenness)/coneSolidAngle(fixture.lamp.angle);
+          fixture.diffuseIntensity=direction==='all'?lumens/(4*Math.PI):0;
+          fixture.pointsDown=direction==='down';
+          fixture.lamp.target.position.y=direction==='up'?2*fixture.height:0;
+          fixture.lamp.color.set(spectrum.color);
+          fixture.spill.color.copy(fixture.lamp.color);
+                }
+        fixture.power=T.MathUtils.lerp(fixture.power,fixture.targetPower,smoothing);
+        if(Math.abs(fixture.power-fixture.targetPower)<.00001)fixture.power=fixture.targetPower;
+        fixture.openness=T.MathUtils.lerp(fixture.openness,fixture.targetOpenness,smoothing);
+        fixture.lamp.intensity=fixture.power*fixture.directIntensity;
+        fixture.spill.intensity=fixture.power*fixture.diffuseIntensity;
         const renderLight=renderedPoles.has(i);
-        const castsShadow=renderLight&&light.on&&light.power>0&&direction==='down';
+        const castsShadow=renderLight&&fixture.targetPower>0&&fixture.pointsDown;
         const shadowSettings=castsShadow?light.shield:'off';
         if(fixture.shadowSettings!==shadowSettings){
           fixture.shadowSettings=shadowSettings;
@@ -4596,8 +4608,6 @@
             fixture.lamp.shadow.mapPass=null;
           }
         }
-        fixture.lamp.color.set(spectrum.color);fixture.spill.color.set(spectrum.color);
-        fixture.spill.intensity=direction==='all'?fixture.power*poleProfile(light).lumens/(4*Math.PI):0;
         fixture.lamp.visible=renderLight&&fixture.lamp.intensity>0;
         fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
         fixture.cap.visible=light.shield==='full'||light.kind!=='globe';
