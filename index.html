@@ -2821,7 +2821,19 @@
         const city=new T.Group();
         city.add(model,lighting.group);
         if(renderer.getContext().getExtension('KHR_parallel_shader_compile')){
-          await renderer.compileAsync(city,camera,scene);
+          // Existing meshes need new shader variants when the city lights join the scene.
+          const existingMeshes=new T.Group();
+          scene.traverseVisible(object=>{
+            if(object.isMesh)existingMeshes.add(object.clone(false));
+          });
+          city.add(existingMeshes);
+          try{
+            await renderer.compileAsync(city,camera,scene);
+          }catch(error){
+            console.warn('City shader preparation failed',error);
+          }finally{
+            city.remove(existingMeshes);
+          }
         }
         // Preserve the existing photometric storefront lights when replacing its mesh.
         for(const spill of concessionSpill){scene.attach(spill.target);scene.attach(spill);}
