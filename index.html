@@ -3511,6 +3511,20 @@
     lensGlowContext.fillStyle=lensGlowGradient;
     lensGlowContext.fillRect(0,0,32,32);
     const lensGlowMap=new T.CanvasTexture(lensGlowCanvas);
+    function updateDistantPool(fixture){
+      const {group,pool}=fixture;
+      const positions=pool.geometry.attributes.position;
+      const yaw=group.rotation.y,cos=Math.cos(yaw),sin=Math.sin(yaw);
+      const origin=group.position;
+      for(let i=0;i<positions.count;i++){
+        const x=positions.getX(i),z=positions.getZ(i);
+        const worldX=origin.x+x*cos+z*sin,worldZ=origin.z-x*sin+z*cos;
+        const roadLift=worldZ<-48?.11:0;
+        positions.setY(i,walkingElevation(worldZ,worldX)-origin.y+roadLift+.045);
+      }
+      positions.needsUpdate=true;
+      pool.geometry.computeBoundingSphere();
+    }
     const fixtureHeads=[];
     const fixtures=[];
     const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
@@ -3624,8 +3638,19 @@
       lensGlow.position.y-=planarOptic?.045:.025;
       lensGlow.visible=false;
       group.add(lensGlow);
+      const poolGeometry=new T.PlaneGeometry(18,25,8,10);
+      poolGeometry.rotateX(-Math.PI/2);
+      poolGeometry.translate(extension+1.8,0,0);
+      const pool=new T.Mesh(poolGeometry,new T.MeshBasicMaterial({
+        map:lensGlowMap,transparent:true,opacity:0,depthWrite:false,
+        blending:T.AdditiveBlending,toneMapped:false,polygonOffset:true,
+        polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+      }));
+      pool.visible=false;
+      group.add(pool);
+      updateDistantPool({group,pool});
       return {
-        group,bulb,cap,shieldHood,lamp,spill,lensGlow,height,
+        group,bulb,cap,shieldHood,lamp,spill,lensGlow,pool,height,
         power:fixture.on?fixture.power/100:0,
         openness:upwardFraction(fixture),
         shadowSettings:'',
@@ -3661,6 +3686,7 @@
           fixture.group.position.set(light.x,y,light.y);
           fixture.group.rotation.y=yaw;
           fixture.shadowSettings='';
+          updateDistantPool(fixture);
           moved=true;
         }
         fixture.lamp.shadow.camera.up.set(-Math.sin(yaw),0,-Math.cos(yaw));
@@ -4837,6 +4863,12 @@
         }
         fixture.lamp.visible=renderLight&&fixture.lamp.intensity>0;
         fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
+        // Distant pools approximate the ground contribution without adding WebGL lights.
+        fixture.pool.visible=!renderLight&&lampPower>0&&beamDirection(light)!=='up';
+        if(fixture.pool.visible){
+          fixture.pool.material.color.copy(fixture.lamp.color);
+          fixture.pool.material.opacity=.23*lampPower;
+        }
         fixture.cap.visible=light.shield==='full'||light.kind!=='globe';
         if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
         fixture.bulb.material.emissive.copy(fixture.lamp.color);
