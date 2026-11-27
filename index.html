@@ -1359,9 +1359,14 @@
     const heldPath=result.path>=reference.path*.75;
     const reducedCue=result.cue<=reference.cue*.75;
     const passed=result.open>=2&&heldPath&&reducedCue;
-    $('missionStatus').textContent=edited
-      ? passed?'Challenge complete. Your plan met all three goals.':'Adjust your plan and compare again.'
-      :'Original lighting recorded. Open the lighting plan to try a change.';
+    let nextMove='Original lighting recorded. Make a plan to try a change.';
+    if(edited){
+      if(passed)nextMove='Challenge complete. Replay both lighting setups to see what changed.';
+      else if(result.open<2)nextMove='Keep at least two counters open past 10 p.m. and test again.';
+      else if(!heldPath)nextMove='The path is too dark. Raise the entrance lamp brightness, then test again.';
+      else nextMove='The nest cue is still too strong. Try amber light at the same brightness.';
+    }
+    $('missionStatus').textContent=nextMove;
     const cueChange=reference.cue>0?100*(result.cue/reference.cue-1):null;
     const oceanCount=cue=>sensitivities.filter(threshold=>cue<=threshold).length;
     const stars=value=>value==null?'Unavailable':String(value);
@@ -1476,7 +1481,7 @@
     $('missionPlan').hidden=false;
     $('missionObserve').hidden=true;
     $('missionReview').hidden=true;
-    $('missionStatus').textContent='';
+    $('missionStatus').textContent='Try changing one setting at a time so you can see its effect.';
     $('missionStep').textContent='2 of 3 · Plan';
     update();
     $('missionBrightness').focus();
@@ -2871,7 +2876,7 @@
       try{
         const loader=new GLTFLoader();
         const [{scene:model},lighting]=await Promise.all([
-          loader.loadAsync('assets/rockaway-cityscape.glb?v=4'),loadRockawayLighting(loader),
+          loader.loadAsync('assets/rockaway-cityscape.glb?v=5'),loadRockawayLighting(loader),
         ]);
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
