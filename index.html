@@ -528,7 +528,7 @@
   });
 </script>
 <script src="assets/rockaway-geography.js"></script>
-<script src="assets/rockaway-buildings.js"></script>
+<script src="assets/rockaway-buildings.js?v=2"></script>
 <script src="assets/rockaway-stars.js"></script>
 <script src="assets/astronomy-engine.js"></script>
 <script src="assets/rockaway-constellations.js"></script>
@@ -2908,7 +2908,7 @@
       try{
         const loader=new GLTFLoader();
         const [{scene:model},lighting]=await Promise.all([
-          loader.loadAsync('assets/rockaway-cityscape.glb?v=5'),loadRockawayLighting(loader),
+          loader.loadAsync('assets/rockaway-cityscape.glb?v=6'),loadRockawayLighting(loader),
         ]);
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
