@@ -308,6 +308,7 @@
             <select id="missionSpectrum"><option value="warm">Warm white LED</option><option value="cool">Cool white LED</option><option value="amber">Amber LED</option></select>
           </div>
         </div>
+        <p id="missionCounterPreview"></p>
         <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
       </div>
       <p id="missionStatus" role="status"></p>
@@ -1425,6 +1426,7 @@
       if(oceanCount(result.cue)===oceanCount(reference.cue))items.push('Same hatchling route count in both runs.');
     }
     $('missionReview').hidden=false;
+    $('missionCounterPreview').hidden=true;
     $('missionReplays').hidden=!edited||!window.nightShift3D;
     $('missionResults').replaceChildren(...items.map(text=>{
       const item=document.createElement('li');
@@ -1492,10 +1494,10 @@
   function editMissionEntrance(field,value){
     missionRun++;
     selected=1;
-    edit(field,value);
     $('missionStep').textContent='2 of 3 · Plan';
     showMissionGoalResults();
     $('missionReview').hidden=true;
+    edit(field,value);
     $('missionStatus').textContent='';
   }
   $('missionBrightness').oninput=event=>editMissionEntrance('power',Number(event.target.value));
@@ -1511,7 +1513,7 @@
     $('missionObserve').hidden=true;
     showMissionGoalResults();
     $('missionReview').hidden=true;
-    $('missionStatus').textContent='Try changing one setting at a time so you can see its effect.';
+    $('missionStatus').textContent='Pick a lamp color and closing times, then test your plan.';
     $('missionStep').textContent='2 of 3 · Plan';
     update();
     $('missionBrightness').focus();
@@ -1572,6 +1574,11 @@
       $('missionBrightness').value=lights[1].power;
       $('missionSpectrum').value=lights[1].spectrum||'warm';
       $('missionPower').value=lights[1].power+'%';
+      const openCounters=vendors.filter((_,index)=>vendorOpen(index,false,22)).length;
+      const preview=openCounters+' of '+vendors.length+' counters open at 10 p.m.';
+      const counterPreview=$('missionCounterPreview');
+      if(counterPreview.textContent!==preview)counterPreview.textContent=preview;
+      counterPreview.hidden=!$('missionReview').hidden;
     }
     const active=before?original:lights;
     const displaySelection=selected<active.length?selected:1;
