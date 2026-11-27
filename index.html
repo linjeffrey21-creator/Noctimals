@@ -3223,6 +3223,7 @@
     const mothForward=new T.Vector3(),mothUp=new T.Vector3(),mothSource=new T.Vector3();
     const mothBasis=new T.Matrix4(),mothOrientation=new T.Quaternion(),zeroVector=new T.Vector3();
     let followingWildlife=null;
+    const wildlifeLightingView=new T.Vector3();
     const focusOffset=new T.Vector3();
     const focusOrbit=new T.Spherical();
     let focusMinDistance=.06;
@@ -4064,6 +4065,7 @@
       clearBirdDemo();
       if(activeView!=='model')showView('model');
       ground=false;placingPole=false;updateObserverControls();
+      if(!followingWildlife)wildlifeLightingView.copy(camera.position);
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
       focusMinDistance=focusOffset.length()*.55;
       focusOrbit.setFromVector3(focusOffset);
@@ -4781,7 +4783,9 @@
       inlandWindowMaterial.color.lerp(glassTarget,smoothing);
       let glow=windowSkyGlow(activeWindowMode,litGlass.r,daylightWindowMix);
       if(poleBudgetRevision!==lightingRevision||elapsed>=nextPoleBudget){
-        renderedPoles=rankRenderedPoles(active,camera.position.x,camera.position.z,renderedPoles);
+        // Following a small animal should not reshuffle the active lights every time it moves.
+        const lightingView=followingWildlife?wildlifeLightingView:camera.position;
+        renderedPoles=rankRenderedPoles(active,lightingView.x,lightingView.z,renderedPoles);
         // Reuse a single pole shadow shader across the boardwalk.
         shadowPole=[...renderedPoles].find(index=>beamDirection(active[index])==='down');
         poleBudgetRevision=lightingRevision;
