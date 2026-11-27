@@ -315,7 +315,6 @@
       <div id="missionReview" hidden>
         <div class="comparison-actions" id="missionReplays" hidden>
           <button type="button" id="replayMissionOriginal" aria-pressed="false">Replay original</button>
-          <button type="button" id="replayMissionPlan" aria-pressed="true">Replay your plan</button>
           <p id="missionReplayLabel" role="status"></p>
         </div>
         <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
@@ -1379,7 +1378,7 @@
     showMissionGoalResults(edited?goals:[]);
     let nextMove='Original lighting recorded. Make a plan to try a change.';
     if(edited){
-      if(passed)nextMove='Challenge complete. Replay both lighting setups to see what changed.';
+      if(passed)nextMove='Challenge complete. Use Replay original to compare with your plan.';
       else if(result.open<2)nextMove='Keep at least two counters open past 10 p.m. and test again.';
       else if(!heldPath)nextMove='The path is too dark. Raise the entrance lamp brightness, then test again.';
       else nextMove='The nest cue is still too strong. Try amber light at the same brightness.';
@@ -1444,7 +1443,7 @@
       missionRun++;
       closingHours[index]=Number(select.value);
       before=false;
-      $('missionStatus').textContent='Plan changed. Replay and compare to score it.';
+      $('missionStatus').textContent='Plan changed. Test it again to update your score.';
       showMissionGoalResults();
       $('missionReview').hidden=true;
       update();
@@ -1521,7 +1520,6 @@
   $('compareMission').onclick=()=>void runMission(true);
   function labelMissionReplay(originalLighting){
     $('replayMissionOriginal').setAttribute('aria-pressed',String(originalLighting));
-    $('replayMissionPlan').setAttribute('aria-pressed',String(!originalLighting));
     $('missionReplayLabel').textContent=originalLighting?'Showing original lighting':'Showing your plan';
   }
   function replayMissionLighting(originalLighting){
@@ -1531,7 +1529,6 @@
     labelMissionReplay(originalLighting);
   }
   $('replayMissionOriginal').onclick=()=>replayMissionLighting(true);
-  $('replayMissionPlan').onclick=()=>replayMissionLighting(false);
 
   function resetMission(){
     missionRun++;
