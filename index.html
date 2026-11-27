@@ -2312,12 +2312,18 @@
       const seam=new T.Mesh(new T.BoxGeometry(.018,.006,deckEdge-rear),planking);
       seam.position.set(x,deckHeight+.002,(rear+deckEdge)/2);scene.add(seam);
     }
-    for(let x=-46;x<=46;x+=2.4) {
-      if(Math.abs(x-1)<3)continue;
-      const post=new T.Mesh(new T.BoxGeometry(.1,1.03,.10),fence);
-      post.position.set(x,deckHeight+.51,deckEdge-.16);scene.add(post);
-      const rail=new T.Mesh(new T.BoxGeometry(2.4,.08,.10),fence);
-      rail.position.set(x+1.2,deckHeight+.81,deckEdge-.16);scene.add(rail);
+    const railClearance=rampWidth/2+.18;
+    for(const [start,end] of [[-46,rampX-railClearance],[rampX+railClearance,46]]){
+      const segments=Math.ceil((end-start)/2.4);
+      const span=(end-start)/segments;
+      for(let i=0;i<=segments;i++){
+        const x=start+i*span;
+        const post=new T.Mesh(new T.BoxGeometry(.1,1.03,.10),fence);
+        post.position.set(x,deckHeight+.51,deckEdge-.16);scene.add(post);
+        if(i===segments)break;
+        const rail=new T.Mesh(new T.BoxGeometry(span,.08,.10),fence);
+        rail.position.set(x+span/2,deckHeight+.81,deckEdge-.16);scene.add(rail);
+      }
     }
     const buildingMaterial=new T.MeshStandardMaterial({color:'#3e4851'});
     const windowMaterial=new T.MeshBasicMaterial({color:'#957957',side:T.DoubleSide});
