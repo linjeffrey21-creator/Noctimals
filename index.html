@@ -244,6 +244,9 @@
     #vendorSchedules label{min-width:0}
     #vendorSchedules select{width:100%}
   }
+  .mission-goal-result{margin-inline-start:8px;font-size:11px}
+  .mission-goal-result[data-met="true"]{color:#235939}
+  .mission-goal-result[data-met="false"]{color:var(--collar-dark)}
   .mission-goals{margin:6px 0 0;padding-inline-start:20px}
   .panel-nav{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:2px;padding:6px 4px}
   #environmentTab,#wildlifeTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:11px;padding:5px}
@@ -284,9 +287,9 @@
         <button id="closeMission" type="button">Back to sandbox</button>
       </div>
       <ul class="mission-goals">
-        <li>Keep at least two storefront counters open.</li>
-        <li>Keep at least 75% of the original light at the path marker.</li>
-        <li>Reduce the modeled light cue at the nest by at least 25%.</li>
+        <li>Keep at least two storefront counters open.<strong class="mission-goal-result" hidden></strong></li>
+        <li>Keep at least 75% of the original light at the path marker.<strong class="mission-goal-result" hidden></strong></li>
+        <li>Reduce the modeled light cue at the nest by at least 25%.<strong class="mission-goal-result" hidden></strong></li>
       </ul>
       <div id="missionObserve" class="mission-row">
         <div>
@@ -309,14 +312,15 @@
       </div>
       <p id="missionStatus" role="status"></p>
       <div id="missionReview" hidden>
-        <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
-        <p id="missionStarNote">Stars counted above the modeled skyline at the replay viewpoint.</p>
-        <ul id="missionResults"></ul>
         <div class="comparison-actions" id="missionReplays" hidden>
           <button type="button" id="replayMissionOriginal" aria-pressed="false">Replay original</button>
           <button type="button" id="replayMissionPlan" aria-pressed="true">Replay your plan</button>
           <p id="missionReplayLabel" role="status"></p>
         </div>
+        <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
+        <p id="missionStarNote">Stars counted above the modeled skyline at the replay viewpoint.</p>
+        <ul id="missionResults"></ul>
+
       </div>
     </section>
     <section class="comparison" id="birdComparison" aria-label="Bird window demo" hidden>
@@ -1352,13 +1356,24 @@
       profit:vendors.reduce((sum,[,margin],i)=>sum+margin*((baseline?23:closingHours[i])-19),0),
     };
   }
+  function showMissionGoalResults(results=[]){
+    document.querySelectorAll('.mission-goal-result').forEach((label,index)=>{
+      const met=results[index];
+      label.hidden=met===undefined;
+      if(met===undefined)return;
+      label.dataset.met=String(met);
+      label.textContent=met?'Met':'Needs work';
+    });
+  }
   function reportMission(edited){
     const result=missionSnapshot(edited?lights:original,!edited);
     if(!edited)missionBaseline=result;
     const reference=missionBaseline;
     const heldPath=result.path>=reference.path*.75;
     const reducedCue=result.cue<=reference.cue*.75;
-    const passed=result.open>=2&&heldPath&&reducedCue;
+    const goals=[result.open>=2,heldPath,reducedCue];
+    const passed=goals.every(Boolean);
+    showMissionGoalResults(edited?goals:[]);
     let nextMove='Original lighting recorded. Make a plan to try a change.';
     if(edited){
       if(passed)nextMove='Challenge complete. Replay both lighting setups to see what changed.';
@@ -1417,6 +1432,7 @@
       closingHours[index]=Number(select.value);
       before=false;
       $('missionStatus').textContent='Plan changed. Replay and compare to score it.';
+      showMissionGoalResults();
       $('missionReview').hidden=true;
       update();
     };
@@ -1427,6 +1443,7 @@
     const run=++missionRun;
     $('missionStatus').textContent='Running the 10 p.m. comparison…';
     $('editMission').hidden=true;
+    showMissionGoalResults();
     $('missionReview').hidden=true;
     const time=parseRockawayTime(sceneClock.value.slice(0,10)+'T22:00');
     before=!edited;
@@ -1466,6 +1483,7 @@
     selected=1;
     edit(field,value);
     $('missionStep').textContent='2 of 3 · Plan';
+    showMissionGoalResults();
     $('missionReview').hidden=true;
     $('missionStatus').textContent='';
   }
@@ -1480,6 +1498,7 @@
     $('editMission').hidden=true;
     $('missionPlan').hidden=false;
     $('missionObserve').hidden=true;
+    showMissionGoalResults();
     $('missionReview').hidden=true;
     $('missionStatus').textContent='Try changing one setting at a time so you can see its effect.';
     $('missionStep').textContent='2 of 3 · Plan';
@@ -1509,6 +1528,7 @@
     for(const select of $('vendorSchedules').querySelectorAll('select'))select.value=23;
     $('editMission').hidden=true;
     $('missionPlan').hidden=true;
+    showMissionGoalResults();
     $('missionReview').hidden=true;
     $('missionStatus').textContent='';
     $('missionObserve').hidden=false;
