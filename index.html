@@ -1472,7 +1472,7 @@
     if(missionOpen){$('closeMission').click();return;}
     missionOpen=true;
     inspectorWasOpen=!inspector.hidden;
-    if(matchMedia('(max-width:760px)').matches)showInspector(false);
+    showInspector(false);
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
