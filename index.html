@@ -319,6 +319,7 @@
         </div>
         <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
         <p id="missionStarNote">Stars counted above the modeled skyline at the replay viewpoint.</p>
+        <p id="missionStarBest" hidden></p>
         <ul id="missionResults"></ul>
 
       </div>
@@ -1344,6 +1345,7 @@
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
   const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7]];
   let missionBaseline;
+  let missionStarBest;
   let missionRun=0;
   const sensitivities=[.22,.42,.30,.71,.55,.34,.80,.64];
   function missionSnapshot(fixtures,baseline){
@@ -1380,6 +1382,15 @@
       else if(result.open<2)nextMove='Keep at least two counters open past 10 p.m. and test again.';
       else if(!heldPath)nextMove='The path is too dark. Raise the entrance lamp brightness, then test again.';
       else nextMove='The nest cue is still too strong. Try amber light at the same brightness.';
+    }
+    const canCompareStars=edited&&passed&&Number.isFinite(result.stars);
+    const newBest=canCompareStars&&(missionStarBest===undefined||result.stars>missionStarBest);
+    if(newBest)missionStarBest=result.stars;
+    const bestReadout=$('missionStarBest');
+    bestReadout.hidden=missionStarBest===undefined;
+    if(!bestReadout.hidden){
+      bestReadout.textContent=(newBest?'New best: ':'Best passing plan: ')+missionStarBest+
+        ' stars. Can you reveal more while meeting all three goals?';
     }
     $('missionStatus').textContent=nextMove;
     const cueChange=reference.cue>0?100*(result.cue/reference.cue-1):null;
@@ -1524,6 +1535,7 @@
     missionRun++;
     missionStarted=false;
     missionBaseline=undefined;
+    missionStarBest=undefined;
     closingHours.fill(23);
     for(const select of $('vendorSchedules').querySelectorAll('select'))select.value=23;
     $('editMission').hidden=true;
