@@ -12,7 +12,7 @@ let revision = 0;
 async function request(payload) {
   const response = await fetch('/api/night-light', {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
-    signal:AbortSignal.timeout(20000),
+    signal:AbortSignal.timeout(28000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed');
@@ -71,7 +71,8 @@ async function showReport(place) {
       try {
         const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
         if (revision === current) {
-          cachedAnswer = answer ? answer + (model ? '\n\nExplained with '+model.replace('gemini-','Gemini ').replace('-flash',' Flash')+'.' : '') : '';
+          const modelLabel = model ? model.replace(/^gemini-/, 'Gemini ').replace(/-flash-lite$/, ' Flash-Lite').replace(/-flash$/, ' Flash') : '';
+          cachedAnswer = answer ? answer + (modelLabel ? '\n\nExplained with ' + modelLabel + '.' : '') : '';
           explanation.textContent = cachedAnswer || 'AI explanation unavailable. Your readings are ready above.';
         }
       } catch (error) {

@@ -1,10 +1,11 @@
 const satellite = 'https://di-lawimagery1.img.arcgis.com/arcgis/rest/services/NighttimeLightsMDNB/ImageServer/identify';
 const period = '1764547200000,1767225599999';
 
-async function json(endpoint, params = {}, init = {}) {
+async function json(endpoint, params = {}, init = {}, timeoutMs) {
   const url = new URL(endpoint);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(init.method === 'POST' ? 15000 : 9000) });
+  const limit = timeoutMs ?? (init.method === 'POST' ? 12000 : 9000);
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(limit) });
   if (!response.ok) {
     const failure = new Error('Data provider unavailable');
     failure.providerStatus = response.status;
@@ -64,26 +65,74 @@ async function explain(input) {
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
   const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
-  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
-  const options = {
-    method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'MINIMAL'}}}),
+  const routes = {
+    dev: 'https://generativelanguage.googleapis.com/v1beta/models/',
+    express: 'https://aiplatform.googleapis.com/v1/publishers/google/models/',
   };
-  let data;
-  let model='gemini-3.6-flash';
-  try { data = await json(endpoint, {}, options); }
-  catch (error) {
-    if ([503,404].includes(error.providerStatus)) {
-      model='gemini-3.8-flash';
-      const fallbackOptions={...options,body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'LOW'}}})};
-      data = await json(endpoint.replace('gemini-3.6-flash',model), {}, fallbackOptions);
-    } else if (key.startsWith('AQ.') && [401,403].includes(error.providerStatus)) {
-      data = await json('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.6-flash:generateContent', {}, options);
-    } else throw error;
+  const candidates = [
+    { model: 'gemini-3.6-flash', thinkingLevel: 'MINIMAL', capMs: 10000 },
+    { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', capMs: 9000 },
+    { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', capMs: 8000 },
+  ];
+  const deadline = Date.now() + 24000;
+  const attempts = [];
+  let route = 'dev';
+  let lastError;
+  const invoke = async (activeRoute, model, body, timeoutMs) => {
+    const started = Date.now();
+    try {
+      return await json(
+        routes[activeRoute] + model + ':generateContent',
+        {},
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body },
+        timeoutMs
+      );
+    } catch (error) {
+      attempts.push({ route: activeRoute, model, status: error.providerStatus || error.name, ms: Date.now() - started });
+      throw error;
+    }
+  };
+  for (const { model, thinkingLevel, capMs } of candidates) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) break;
+    const body = JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel } },
+    });
+    let data;
+    try {
+      data = await invoke(route, model, body, Math.min(capMs, remaining));
+    } catch (error) {
+      if (key.startsWith('AQ.') && route === 'dev' && [401, 403].includes(error.providerStatus)) {
+        route = 'express';
+        const expressRemaining = deadline - Date.now();
+        if (expressRemaining >= 1500) {
+          try {
+            data = await invoke(route, model, body, Math.min(capMs, expressRemaining));
+          } catch (expressError) {
+            lastError = expressError;
+            if (expressError.name === 'TimeoutError' || [404, 500, 502, 503, 504].includes(expressError.providerStatus)) continue;
+            expressError.attempts = attempts;
+            throw expressError;
+          }
+        } else {
+          lastError = error;
+          break;
+        }
+      } else {
+        lastError = error;
+        if (error.name === 'TimeoutError' || [404, 500, 502, 503, 504].includes(error.providerStatus)) continue;
+        error.attempts = attempts;
+        throw error;
+      }
+    }
+    const explanation = data?.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || '').join('').trim();
+    if (explanation) return { explanation, model };
+    lastError = new Error('No explanation returned');
   }
-  const explanation=data.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text || '').join('').trim();
-  if (!explanation) throw new Error('No explanation returned');
-  return {explanation,model};
+  const failure = lastError || new Error('Gemini unavailable');
+  failure.attempts = attempts;
+  throw failure;
 }
 
 module.exports = async function handler(req,res) {
@@ -120,7 +169,8 @@ module.exports = async function handler(req,res) {
                 : status === 404
                   ? 'The Gemini model is unavailable for this Google project.'
                   : 'Gemini is temporarily unavailable. Your area readings are still available; try again.');
-        return res.status(status === 429 ? 429 : 502).json({error:message,providerStatus:status,providerReason:error.providerReason});
+        console.error('night-light explain failed', JSON.stringify(error.attempts || []));
+        return res.status(status === 429 ? 429 : 502).json({error:message,providerStatus:status,providerReason:error.providerReason,attempts:error.attempts});
       }
     }
     const {lat,lon} = input;
