@@ -274,9 +274,9 @@
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Pole to place<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option></select></label>
-      <button id="placePole" aria-pressed="false" disabled>Place pole</button>
-      <button id="movePole" aria-pressed="false" disabled>Move selected pole</button>
+        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
+      <button id="placePole" aria-pressed="false" disabled>Place light</button>
+      <button id="movePole" aria-pressed="false" disabled>Move selected light</button>
 <div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit">↻ Overview</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
@@ -416,6 +416,7 @@
             <li><button id="watchMoth" disabled>Watch sphinx moth</button><p id="mothStatus" role="status">Loading moth…</p></li>
             <li><button id="watchBat" disabled>Watch commuting bat</button><p id="batStatus">Loading bat…</p></li>
             <li><button id="watchCrab" disabled>Watch horseshoe crab</button></li>
+            <li><label><input type="checkbox" id="showFlightPaths"> Show animal trails</label></li>
             <li><button id="watchFirefly" disabled>Watch eastern firefly</button></li>
           </ul>
           <p id="wildlifeAssetStatus" role="status" hidden></p>
@@ -594,7 +595,7 @@
   function storefrontOn(baseline=before){
     return baseline||storefrontMode==='on'||storefrontMode==='district'&&windowsOn(windowMode,true);
   }
-  const poles={cobra:{height:5.4864,reach:1.2192,lumens:4000},globe:{height:3.5,reach:0,lumens:2400},solar:{height:4.5,reach:0,lumens:3000}};
+  const poles={cobra:{height:5.4864,reach:1.2192,lumens:4000},globe:{height:3.5,reach:0,lumens:2400},solar:{height:4.5,reach:0,lumens:3000},flood:{height:1.6,reach:0,lumens:6000}};
   const poleProfile=light=>poles[light.kind||'cobra'];
   const poleYaw=light=>light.yaw||0;
   function opticPosition(light){
@@ -653,7 +654,7 @@
     const coverage=hours===null?'lamp off':shortfall>=.05?`about ${shortfall.toFixed(1)} h short of all-night coverage`:'enough for the modeled night';
     panel.textContent=`Panel faces ${solarPanelBearing(yaw)}° true · ${name} average · about ${Math.round(wattHours)} Wh available · ${hours===null?coverage:`${hours.toFixed(1)} h runtime / ${nightHours.toFixed(1)} h night · ${coverage}`}`;
   }
-  const beamAngle=light=>light.shield==='full'?.64:1.04;
+  const beamAngle=light=>light.kind==='flood'?.82:light.shield==='full'?.64:1.04;
   const cobraBeamAngle=shield=>shield==='full'?1.29:1.46;
   const fixturePenumbra=.88;
   const spotRange=28,globeRange=16;
@@ -682,7 +683,7 @@
     const escaped=upward+.07*(1-upward);
     return 3.7*relativeOutput*nominalOutput*spectrum.skyglow*escaped*Math.exp(-distance/42);
   }
-  const poleNames={cobra:'Cobrahead',globe:'Globe pole',solar:'Solar pole'};
+  const poleNames={cobra:'Cobrahead',globe:'Globe pole',solar:'Solar pole',flood:'Floodlight'};
   const beamDirection=light=>light.direction||'down';
   const coast={breakZ:12,grade:.09,crestMLLW:1.9};
   const elevationProfile=window.rockawayElevation;
@@ -3653,6 +3654,13 @@
           end.position.x=x;shieldHood.add(end);
         }
       }
+      if(style==='flood'){
+        const housing=new T.Mesh(new T.BoxGeometry(.56,.22,.37),finish);
+        housing.position.set(0,height+.055,0);
+        group.add(housing);
+        cap.visible=false;
+        bulb.scale.set(1.35,.24,.87);
+      }
       if(style==='solar'){
         const collar=new T.Mesh(new T.CylinderGeometry(.088,.072,.27,12),hardware);
         collar.position.y=height+.02;group.add(collar);
@@ -4460,6 +4468,7 @@
     let renderedFirstFrame=false;
     let openingShaderState=renderer.getContext().getExtension('KHR_parallel_shader_compile')?'pending':'ready';
     let nextWaterFrame=0;
+    let nextAnimalTrailSample=0;
     renderer.setAnimationLoop(()=>{
       const frameSeconds=clock.getDelta();
       if(openingShaderState==='compiling')return;
@@ -4755,6 +4764,38 @@
           hatchling.lastTrack=step;disturbSand(turtle,contactSide);
         }
       });
+      if(elapsed>=nextAnimalTrailSample){
+        nextAnimalTrailSample=elapsed+.12;
+        const showTrails=$('showFlightPaths').checked&&!fieldTrial&&activeActivity==='wildlife';
+        for(const animal of [...coastalWildlife.moths,...coastalWildlife.bats,...coastalWildlife.plovers,coastalWildlife.firefly,coastalWildlife.crab]){
+          if(!animal)continue;
+          if(!showTrails){
+            if(animal.trail){
+              animal.trail.visible=false;
+              animal.trail.geometry.setDrawRange(0,0);
+            }
+            continue;
+          }
+          if(!animal.trail){
+            const geometry=new T.BufferGeometry();
+            geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(90),3).setUsage(T.DynamicDrawUsage));
+            geometry.setDrawRange(0,0);
+            const color=coastalWildlife.bats.includes(animal)?'#bd9eff':coastalWildlife.moths.includes(animal)?'#ffd477':'#92e3d2';
+            animal.trail=new T.Line(geometry,new T.LineBasicMaterial({color,transparent:true,opacity:.75}));
+            animal.trail.frustumCulled=false;
+            scene.add(animal.trail);
+          }
+          const {geometry}=animal.trail;
+          const positions=geometry.attributes.position;
+          let count=geometry.drawRange.count;
+          if(count===positions.count){positions.array.copyWithin(0,3);count--;}
+          const {x,y,z}=animal.root.position;
+          positions.setXYZ(count,x,y+.04,z);
+          positions.needsUpdate=true;
+          geometry.setDrawRange(0,count+1);
+          animal.trail.visible=count>0;
+        }
+      }
       movingSand.flush();
       nest.visible=!followingWildlife&&!fieldTrial;
       trialArena.visible=fieldTrial;
@@ -4916,7 +4957,7 @@
           fixture.pool.material.color.copy(fixture.lamp.color);
           fixture.pool.material.opacity=.23*lampPower;
         }
-        fixture.cap.visible=light.shield==='full'||light.kind!=='globe';
+        fixture.cap.visible=light.kind!=='flood'&&(light.shield==='full'||light.kind!=='globe');
         if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
         fixture.bulb.material.emissive.copy(fixture.lamp.color);
         const lensPower=Math.sqrt(lampPower);
