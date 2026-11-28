@@ -64,14 +64,14 @@ async function explain(input) {
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
-  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
+  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or darkening beach-facing windows). Evidence: ' + JSON.stringify(evidence);
   const routes = {
     dev: 'https://generativelanguage.googleapis.com/v1beta/models/',
     express: 'https://aiplatform.googleapis.com/v1/publishers/google/models/',
   };
   const candidates = [
-    { model: 'gemini-3.6-flash', thinkingLevel: 'MINIMAL', capMs: 10000 },
-    { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', capMs: 9000 },
+    { model: 'gemini-3.6-flash', thinkingLevel: 'MINIMAL', capMs: 6500 },
+    { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', capMs: 5500 },
     { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', capMs: 8000 },
   ];
   const deadline = Date.now() + 24000;
