@@ -1615,6 +1615,8 @@
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
     $('nightGuide').hidden=false;
+    $('nightCash').value='$0';
+    $('nightCash').hidden=false;
     $('nightGuide').textContent='Run the original lighting, then make a plan for tonight.';
     $('openMission').setAttribute('aria-expanded','true');
     $('missionTitle').focus();
