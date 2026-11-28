@@ -43,8 +43,8 @@ async function showReport(place) {
     if (revision !== current) return;
     status.textContent = place.label;
     addMetric('December 2025 satellite radiance',data.radiance == null ? null : data.radiance.toFixed(2)+' nW/cm²/sr');
-    addMetric('Terrain elevation',data.elevation == null ? null : data.elevation+' m');
-    addMetric('Terrain relief within 300 m',data.relief == null ? null : data.relief+' m');
+    addMetric('Surface elevation',data.elevation == null ? null : data.elevation+' m');
+    addMetric('Surface height range · 5 nearby samples',data.relief == null ? null : data.relief+' m');
     addMetric('Mapped street lamps',data.sources?.mappedLamps);
     addMetric('Other mapped light sources',data.sources?.mappedLighting);
     addMetric('Outdoor recreation tagged as lit',data.sources?.litRecreation);
