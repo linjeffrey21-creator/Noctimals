@@ -299,7 +299,8 @@
   #missionPanel{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);width:min(590px,calc(100% - 190px));max-height:48%;border:1px solid var(--edge);box-shadow:0 4px 16px #0004}
   #missionPanel #nightGuide{margin:6px 0;font-size:13px;font-weight:700}
   @media(max-width:620px){#missionPanel{width:calc(100% - 16px);max-height:50%}.stage:has(#missionPanel:not([hidden])) #faceNorth{top:auto;bottom:122px}}
-  #nightCash{bottom:8px;left:8px;color:#f9d799;font-weight:bold}
+  #nightCash{bottom:12px;left:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 9px;background:#141b24ee;border:1px solid #eacb7e50;border-radius:4px;color:#ffe3a0;font:800 clamp(19px,2.5vw,27px)/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.04em;text-shadow:0 2px 2px #000}
+  #nightCash::before{content:"";width:23px;height:14px;flex:none;border:1px solid #f3d58e;border-radius:2px;background:radial-gradient(ellipse 3px 4px at center,#edcd85 94%,transparent),#645022;box-shadow:-2px 2px 0 #33280f,-3px 3px 0 #aa8848;transform:rotate(-10deg)}
   @media(max-width:650px){#nightCash{bottom:114px}}
 </style>
 <div class="intro" id="intro" role="status">
