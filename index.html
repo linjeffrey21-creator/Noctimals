@@ -283,19 +283,18 @@
   .compass-n{top:9px;color:#ffaba3}.compass-s{bottom:9px}.compass-e{right:9px}.compass-w{left:9px}
   .compass-dial .compass-needle{inset:20px 32px;background:linear-gradient(#ff6761 50%,#e5eaf0 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
-  #fixturePlacement{top:auto;bottom:8px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 16px));padding:5px;z-index:2}
+  #fixturePlacement{top:auto;bottom:12px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 16px));padding:5px;z-index:2;background:#121820ec;color:#eef2f7;border:1px solid #ffffff30;border-radius:8px;box-shadow:0 4px 20px #0005}
   #fixtureHotbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;min-height:65px;padding:4px;margin:0;text-align:center;border:1px solid var(--edge);font-size:11px}
-  .fixture-uplight{position:absolute;top:2px;right:3px;font-size:9px;color:var(--ink)}
-  .fixture-preview{position:relative;width:4px;height:27px;background:#596973;margin:10px 0 3px}
-  .fixture-preview::before{position:absolute;content:"";width:16px;height:5px;top:0;left:0;background:#596973;border-bottom:2px solid #dca54c}
-  [data-kind="globe"] .fixture-preview::before{width:11px;height:11px;left:-3px;border-radius:50%;background:#f2c96e;border:0}
-  [data-kind="solar"] .fixture-preview::before{left:-5px;transform:rotate(-18deg);background:#344e76}
-  [data-kind="flood"] .fixture-preview{height:16px}
-  [data-kind="flood"] .fixture-preview::before{width:13px;height:8px;left:-4px}
+  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;min-width:0;min-height:88px;padding:4px;margin:0;text-align:center;border:1px solid #62708066;border-radius:5px;background:#212a36;color:#f1f4f8;font-size:11px}
+  #fixtureHotbar button:hover{background:#2c3948}
+  #fixtureHotbar button[aria-pressed="true"]{border-color:#f5c675;background:#34343a}
+  .fixture-uplight{position:absolute;top:4px;right:4px;font-size:9px;color:#f9d799}
+  .fixture-preview{display:block;width:100%;height:62px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+  #fixturePlacement .hotbar-actions button,#fixturePlacement output{color:#f1f4f8}
+  #fixturePlacement .hotbar-actions button:hover{background:#2c3948}
   .hotbar-actions{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
   #fixturePlacement .hotbar-actions button{width:auto;text-align:center}
-  .stage:has(#modelView:not([hidden])) .hint{bottom:118px}
+  .stage:has(#modelView:not([hidden])) .hint{bottom:145px}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -1750,9 +1749,10 @@
     button.setAttribute('aria-pressed','false');
     button.setAttribute('aria-label',name+', '+percent+'% modeled direct uplight');
     button.title=percent+'% modeled direct uplight with default settings. See About for assumptions.';
-    const preview=document.createElement('span');
+    const preview=document.createElement('img');
     preview.className='fixture-preview';
-    preview.setAttribute('aria-hidden','true');
+    preview.src='assets/fixture-'+kind+'.webp';
+    preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
     badge.textContent='💡 '+percent+'%';
