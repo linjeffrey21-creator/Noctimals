@@ -8,6 +8,11 @@ async function json(endpoint, params = {}, init = {}) {
   if (!response.ok) {
     const failure = new Error('Data provider unavailable');
     failure.providerStatus = response.status;
+    const body = await response.json().catch(() => ({}));
+    const reason = body.error?.details?.find(detail => typeof detail.reason === 'string')?.reason;
+    failure.providerReason = /^[A-Z_]{1,80}$/.test(reason || '') ? reason : undefined;
+    const message = String(body.error?.message || '').toLowerCase();
+    failure.failureKind = message.includes('expired') ? 'expired' : message.includes('api key not valid') || message.includes('api key is invalid') ? 'invalid' : message.includes('disabled') ? 'disabled' : undefined;
     throw failure;
   }
   const data = await response.json();
@@ -89,7 +94,10 @@ module.exports = async function handler(req,res) {
         return res.json({explanation:await explain(input)});
       } catch (error) {
         const status = error.providerStatus;
-        const message = error.name === 'TimeoutError'
+        const specific = error.failureKind === 'expired' ? 'This Google API key has expired. Replace the server key with an active key.'
+          : error.failureKind === 'invalid' ? 'Google reports that this API key is invalid. Replace it with a valid Gemini or Express-mode key.'
+          : error.failureKind === 'disabled' || error.providerReason === 'SERVICE_DISABLED' ? 'The Google AI API is disabled for this key’s project. Enable the matching API in Google Cloud.' : null;
+        const message = specific || (error.name === 'TimeoutError'
           ? 'Gemini took too long to respond. Your area readings are still available; try again.'
           : status === 429
             ? 'Gemini usage limit reached. Wait a moment and try again; the key may need available quota.'
@@ -99,8 +107,8 @@ module.exports = async function handler(req,res) {
                 ? 'Google rejected the Gemini request or key. Check the key in its Google Cloud project.'
                 : status === 404
                   ? 'The Gemini model is unavailable for this Google project.'
-                  : 'Gemini is temporarily unavailable. Your area readings are still available; try again.';
-        return res.status(status === 429 ? 429 : 502).json({error:message});
+                  : 'Gemini is temporarily unavailable. Your area readings are still available; try again.');
+        return res.status(status === 429 ? 429 : 502).json({error:message,providerStatus:status,providerReason:error.providerReason});
       }
     }
     const {lat,lon} = input;
