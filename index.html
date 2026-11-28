@@ -4743,12 +4743,13 @@
     const wildlifeMarkerMaterials=new Map();
     const wildlifeMarkers=new Map();
     let nextWildlifeCount=0;
+    const wildlifeMarkerPixels=6;
+    const wildlifeMarkerFovScale=Math.tan(T.MathUtils.degToRad(camera.fov/2));
     function markWildlife(root,color,size,offset){
       let marker=wildlifeMarkers.get(root);
       if(!marker){
         if(!wildlifeMarkerMaterials.has(color))wildlifeMarkerMaterials.set(color,new T.MeshBasicMaterial({color,depthWrite:false}));
         marker=new T.Mesh(wildlifeMarkerGeometry,wildlifeMarkerMaterials.get(color));
-        marker.scale.setScalar(size);
         scene.add(marker);
         wildlifeMarkers.set(root,marker);
       }
@@ -4756,6 +4757,9 @@
       marker.position.copy(root.position);
       marker.position.y+=offset;
       marker.quaternion.copy(camera.quaternion);
+      const distance=camera.position.distanceTo(root.position);
+      const screenSize=wildlifeMarkerPixels*distance*wildlifeMarkerFovScale/Math.max(1,renderer.domElement.clientHeight);
+      marker.scale.setScalar(Math.max(size,screenSize));
     }
     renderer.setAnimationLoop(()=>{
       const frameSeconds=clock.getDelta();
