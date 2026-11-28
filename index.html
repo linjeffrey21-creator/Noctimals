@@ -316,6 +316,10 @@
   #missionPanel .mission-tools{grid-template-columns:minmax(0,1fr);gap:4px}
   #missionPanel .mission-metric{border-color:#ffffff40}
   @media(max-width:620px){#missionPanel{width:calc(100% - 16px)}}
+  #wildlifeCounts{position:absolute;z-index:2;top:100px;right:10px;display:grid;gap:4px;list-style:none;margin:0;padding:0;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000;font:600 11px system-ui;pointer-events:none}
+  #wildlifeCounts li{display:grid;grid-template-columns:15px 1fr 21px;gap:5px;align-items:center}
+  #wildlifeCounts strong{color:var(--species);text-align:right;font-variant-numeric:tabular-nums}
+  @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#wildlifeCounts{top:52%;right:8px;font-size:10px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -335,10 +339,18 @@
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
+      <ul id="wildlifeCounts" aria-label="Animals in the scene" hidden>
+        <li style="--species:#5de7ee"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
+        <li style="--species:#bd9eff"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
+        <li style="--species:#ffd477"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
+        <li style="--species:#95e795"><span aria-hidden="true">🐦</span> Plovers <strong id="count-plovers">—</strong></li>
+        <li style="--species:#e9ff75"><span aria-hidden="true">✦</span> Firefly <strong id="count-firefly">—</strong></li>
+        <li style="--species:#ff9a85"><span aria-hidden="true">🦀</span> Horseshoe crab <strong id="count-crab">—</strong></li>
+      </ul>
       <output id="nightCash" hidden aria-label="Night earnings"></output>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
       <div class="mission-heading">
-        <div><h2 id="missionTitle" tabindex="-1">Night shift</h2><p id="missionStep">1 of 3 · Observe</p></div>
+        <div><h2 id="missionTitle" tabindex="-1">Day 1</h2><p id="missionStep">1 of 3 · Observe</p></div>
         <button id="closeMission" type="button">Exit</button>
       </div>
       <p id="nightGuide" hidden></p>
@@ -1089,6 +1101,7 @@
 
   function showView(view) {
     activeView=view;
+    if(view!=='model')$('wildlifeCounts').hidden=true;
     window.nightShift3D?.setSoundScene(view==='model');
     for(const name of Object.keys(views)) {
       $(name+'View').hidden=name!==view;
@@ -1444,6 +1457,7 @@
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
   const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7],[68,-6],[-65,-5]];
   let nightTimer,nightSummary;
+  let completedNights=0;
   function stopNight(){
     clearInterval(nightTimer);
     nightTimer=null;
@@ -1455,6 +1469,7 @@
     if(!Number.isFinite(start))return;
     before=false;
     nightSummary=null;
+    $('missionTitle').textContent='Day '+(completedNights+1);
     invalidateMissionLighting();
     $('startNight').disabled=$('compareMission').disabled=true;
     $('shiftPlan').open=false;
@@ -1463,7 +1478,7 @@
     $('nightCash').value='$0';
     window.nightShift3D?.replayHatchlingOverview();
     setSceneTime(start);
-    $('nightGuide').textContent='7:00 p.m. · Keep counters open and adjust the lights to reduce wildlife disruption.';
+    $('nightGuide').textContent='7:00 p.m. · Earn more. Disturb fewer animals.';
     let step=0,cash=0,inland=0,moths=0;
     nightTimer=setInterval(()=>{
       const hour=19+step/4;
@@ -1475,9 +1490,10 @@
       setSceneTime(start+step*900000);
       const [hh,mm]=sceneClock.value.slice(11,16).split(':');
       $('nightCash').value='$'+Math.round(cash);
-      $('nightGuide').textContent=(Number(hh)%12||12)+':'+mm+' p.m. · Adjust lights and watch your earnings.';
+      $('nightGuide').textContent=(Number(hh)%12||12)+':'+mm+' p.m. · Earn more. Disturb fewer animals.';
       if(step===16){
         nightSummary={cash,inland,moths};
+        completedNights++;
         stopNight();
         $('nightGuide').textContent='11:00 p.m. · Night complete. Review your earnings and wildlife results.';
         reportMission(true);
@@ -1631,11 +1647,13 @@
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
+    completedNights=0;
+    $('missionTitle').textContent='Day 1';
     $('nightGuide').hidden=false;
     $('nightCash').value='$0';
     $('nightCash').hidden=false;
     $('shiftPlan').open=$('shiftGoals').open=false;
-    $('nightGuide').textContent='Keep the boardwalk open and reduce disruption to wildlife.';
+    $('nightGuide').textContent='Earn more. Disturb fewer animals.';
     $('openMission').setAttribute('aria-expanded','true');
     $('missionTitle').focus();
   };
@@ -1675,7 +1693,7 @@
     update();
     $('shiftPlan').open=true;
     $('missionBrightness').focus();
-    $('nightGuide').textContent='Choose a lamp color and closing times, then run the night shift.';
+    $('nightGuide').textContent='Set lights and closing times.';
   };
   function invalidateMissionLighting(){
     if(!missionOpen||$('missionPlan').hidden)return;
@@ -4682,12 +4700,9 @@
     const wildlifeMarkerGeometry=new T.RingGeometry(.84,1,24);
     const wildlifeMarkerMaterials=new Map();
     const wildlifeMarkers=new Map();
+    let nextWildlifeCount=0;
     function markWildlife(root,color,size,offset){
       let marker=wildlifeMarkers.get(root);
-      if(!nightTimer){
-        if(marker)marker.visible=false;
-        return;
-      }
       if(!marker){
         if(!wildlifeMarkerMaterials.has(color))wildlifeMarkerMaterials.set(color,new T.MeshBasicMaterial({color,depthWrite:false}));
         marker=new T.Mesh(wildlifeMarkerGeometry,wildlifeMarkerMaterials.get(color));
@@ -5031,7 +5046,18 @@
           animal.trail.visible=count>0;
         }
       }
-      if(nightTimer||wildlifeMarkers.size){
+      if(elapsed>=nextWildlifeCount){
+        nextWildlifeCount=elapsed+.25;
+        const counts={hatchlings:hatchlings.filter(({turtle})=>turtle.visible).length,
+          bats:coastalWildlife.bats.length,moths:coastalWildlife.moths.length,plovers:coastalWildlife.plovers.length,
+          firefly:Number(Boolean(coastalWildlife.firefly)),crab:Number(Boolean(coastalWildlife.crab))};
+        $('wildlifeCounts').hidden=activeView!=='model';
+        for(const [species,count] of Object.entries(counts)){
+          const label=$('count-'+species);
+          if(label.textContent!==String(count))label.textContent=count;
+        }
+      }
+      {
         for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',.13,.035);
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#bd9eff',.48,.06);
         for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',.23,.02);
