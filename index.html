@@ -486,12 +486,17 @@
   <p role="status"></p>
   <div id="nightLightPlaces"></div>
   <dl id="nightLightResults"></dl>
-  <button type="button" id="nightLightExplain" hidden>Explain with AI</button>
+  <div id="nightLightAI" hidden>
+    <label for="nightLightKey">Gemini API key</label>
+    <input id="nightLightKey" type="password" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="nightLightKeyHelp">
+    <p id="nightLightKeyHelp">Your key is sent through Noctimals to Gemini for this explanation and is cleared when you close the report. Gemini receives the readings and counts only.</p>
+    <button type="button" id="nightLightExplain">Explain with AI</button>
+  </div>
   <p id="nightLightAnswer" role="status"></p>
   <p>Satellite radiance describes an area roughly 500 m across at the equator. It cannot identify individual lamps or measure light at street level. Map coverage varies. Feature counts cover a map window about 1.3 km across.</p>
   <p><a href="https://www.arcgis.com/home/item.html?id=edabcbb5407547f5bc883018eb6e7986">VIIRS monthly composite</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://open-meteo.com/en/docs/elevation-api">Elevation data</a></p>
 </dialog>
-<script defer src="assets/night-light.js"></script>
+<script defer src="assets/night-light.js?v=2"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];

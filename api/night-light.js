@@ -49,7 +49,7 @@ async function report(lat, lon) {
 }
 
 async function explain(input) {
-  const key = process.env.GEMINI_API_KEY;
+  const key = input.apiKey || process.env.GEMINI_API_KEY;
   if (!key) return null;
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
@@ -72,7 +72,18 @@ module.exports = async function handler(req,res) {
       if (query.length < 2 || query.length > 160) return res.status(400).json({error:'Enter a location between 2 and 160 characters.'});
       return res.json({places:await search(query)});
     }
-    if (input.action === 'explain') return res.json({explanation:await explain(input)});
+    if (input.action === 'explain') {
+      const key = input.apiKey;
+      if (key != null && (typeof key !== 'string' || key.length > 128 || /[^A-Za-z0-9_-]/.test(key))) {
+        return res.status(400).json({error:'Enter a valid Gemini API key.'});
+      }
+      if (!key && !process.env.GEMINI_API_KEY) return res.status(400).json({error:'Enter your Gemini API key to continue.'});
+      try {
+        return res.json({explanation:await explain(input)});
+      } catch {
+        return res.status(502).json({error:'Gemini could not respond. Check your API key and quota, then try again.'});
+      }
+    }
     const {lat,lon} = input;
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) return res.status(400).json({error:'Choose a valid location.'});
     return res.json(await report(Math.round(lat*10000)/10000,Math.round(lon*10000)/10000));

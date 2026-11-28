@@ -4,6 +4,8 @@ const status = dialog.querySelector('[role=status]');
 const places = dialog.querySelector('#nightLightPlaces');
 const results = dialog.querySelector('#nightLightResults');
 const ai = dialog.querySelector('#nightLightExplain');
+const aiPanel = dialog.querySelector('#nightLightAI');
+const keyField = dialog.querySelector('#nightLightKey');
 const explanation = dialog.querySelector('#nightLightAnswer');
 let revision = 0;
 
@@ -22,7 +24,7 @@ function resetReport(message) {
   places.replaceChildren();
   results.replaceChildren();
   explanation.textContent = '';
-  ai.hidden = true;
+  aiPanel.hidden = true;
   ai.disabled = false;
   status.textContent = message;
   return revision;
@@ -50,15 +52,22 @@ async function showReport(place) {
     addMetric('Outdoor recreation tagged as lit',data.sources?.litRecreation);
     addMetric('Parking areas · possible contributors',data.sources?.parking);
     addMetric('Commercial or industrial zones · possible contributors',data.sources?.commercialOrIndustrial);
-    ai.hidden = !data.aiEnabled;
+    aiPanel.hidden = false;
+    keyField.placeholder = data.aiEnabled ? "Optional if using the site key" : "";
     ai.onclick = async () => {
+      const apiKey = keyField.value.trim();
+      if (!apiKey && !data.aiEnabled) {
+        explanation.textContent = 'Enter your Gemini API key to continue.';
+        keyField.focus();
+        return;
+      }
       ai.disabled = true;
       explanation.textContent = 'Interpreting the area readings…';
       try {
-        const {explanation:answer} = await request({action:'explain',radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
+        const {explanation:answer} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
         if (revision === current) explanation.textContent = answer || 'AI explanation unavailable.';
       } catch {
-        if (revision === current) explanation.textContent = 'AI explanation unavailable. The source readings are still shown.';
+        if (revision === current) explanation.textContent = error.message;
       } finally {
         if (revision === current) ai.disabled = false;
       }
@@ -71,6 +80,10 @@ async function showReport(place) {
 document.getElementById('openNightLight').onclick = () => dialog.showModal();
 document.getElementById('closeNightLight').onclick = () => dialog.close();
 document.getElementById('nightLightRockaway').onclick = () => showReport({lat:40.5829,lon:-73.8175,label:'Beach 97th Street, Rockaway'});
+dialog.addEventListener('close', () => {
+  keyField.value = '';
+  resetReport('');
+});
 form.onsubmit = async event => {
   event.preventDefault();
   const query = new FormData(form).get('place').trim();
