@@ -672,10 +672,10 @@
         <section class="light-card" aria-label="Lighting impact">
           <div class="light-section-heading"><h3>Lighting impact</h3><details class="wildlife-info"><summary aria-label="About lighting measurements">i</summary><div class="wildlife-info-content">Path light is estimated at the fixed path marker. Uplight is the district total relative to the starting setup; 50% means half as much upward light, not half of all light.</div></details></div>
           <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Path light</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Uplight vs. start</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
-          <div class="light-compare"><button id="before" aria-pressed="false">Preview starting setup</button></div>
+          <div class="light-compare" hidden><button id="before" aria-pressed="false">Preview starting setup</button></div>
           <p id="lightingPreviewNote" hidden>Viewing the starting setup. Return to your plan to edit lights.</p>
         </section>
-        <details class="light-reset"><summary>Reset lighting</summary><p>Restore all lamps, windows, and storefronts to their starting settings.</p><button id="reset">Reset all lighting</button></details>
+        <details class="light-reset" hidden><summary>Reset lighting</summary><p>Restore all lamps, windows, and storefronts to their starting settings.</p><button id="reset">Reset all lighting</button></details>
       </section>
       <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
         <button id="loadTide" hidden>Load NOAA predictions</button>
