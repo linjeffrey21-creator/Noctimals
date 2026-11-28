@@ -344,9 +344,10 @@
   #missionPanel #missionStarNote,#missionPanel #missionStarBest{font-size:10px}
   #missionPanel #missionResults{margin:4px 0 0;font-size:10px}
   #wildlifeCounts{position:absolute;z-index:2;top:50%;translate:0 -50%;right:12px;display:grid;gap:4px;list-style:none;margin:0;padding:8px;color:#f2f3ed;text-shadow:0 1px 3px #000,0 0 5px #000;font:500 11px/1.15 system-ui;pointer-events:auto;background:#10172270}
-  #wildlifeCounts li{display:grid;grid-template-columns:15px auto 20px;gap:4px;align-items:center;min-height:16px}
+  #wildlifeCounts li{display:grid;grid-template-columns:15px auto 44px;gap:4px;align-items:center;min-height:16px}
   #wildlifeCounts li>span{font-size:12px;text-align:center}
   #wildlifeCounts strong{color:var(--species);text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+  #wildlifeCounts .wildlife-count-key{font-size:10px;color:#fff;border-bottom:1px solid #ffffff50;padding-bottom:5px;margin-bottom:2px;cursor:default}#wildlifeCounts .wildlife-count-key small{color:#fff;font-size:10px;text-align:right}
   #wildlifeCounts li{cursor:context-menu}#wildlifeCounts li:hover{background:#ffffff20}
   #environmentTopics,#panel-lighting,#panel-wildlife{display:none!important}
   #animalContextMenu{position:absolute;z-index:8;min-width:142px;padding:4px;background:#101722f5;border:1px solid #ffffff45;border-radius:5px;box-shadow:0 5px 18px #0008}
@@ -354,9 +355,9 @@
   #animalContextMenu button{width:100%;padding:7px 9px;text-align:left;background:#202b39;color:#f4f6fa;border:1px solid #ffffff20;border-radius:3px;font-size:11px}
   #animalContextMenu button:hover,#animalContextMenu button:focus-visible{background:#35465a;outline:2px solid #f3d38b;outline-offset:1px}
   .environment-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.environment-card{padding:9px;border:1px solid var(--edge);background:#fff9}.environment-card h2{display:flex;align-items:center;justify-content:space-between}.environment-card .scene-time{display:block!important;margin:4px 0}.environment-card .scene-time[hidden]{display:none!important}.environment-card h2>span{display:flex;align-items:center;gap:7px}.environment-card h2>span>span{font-size:17px;color:var(--collar-dark)}
-  #skyCountCard{position:absolute;z-index:3;right:12px;top:calc(50% + 84px);display:flex;align-items:center;gap:7px;padding:4px 8px;color:#fff;background:transparent;border:0;font:600 13px/1.35 system-ui;text-shadow:0 2px 3px #000,0 0 5px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font:700 16px/1.2 system-ui;color:#ffe5a2}#skyCountCard small{font:600 12px/1.35 system-ui;color:#fff}
+  #skyCountCard{position:absolute;z-index:3;right:12px;top:calc(50% + 96px);display:flex;align-items:center;gap:7px;padding:4px 8px;color:#fff;background:transparent;border:0;font:600 13px/1.35 system-ui;text-shadow:0 2px 3px #000,0 0 5px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font:700 16px/1.2 system-ui;color:#ffe5a2}#skyCountCard small{font:600 12px/1.35 system-ui;color:#fff}
   .stage:has(#missionPanel:not([hidden])):not([data-game-placement="true"]) #fixturePlacement{display:none}
-  @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:50%;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 17px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
+  @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:50%;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 40px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -376,7 +377,8 @@
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
-      <ul id="wildlifeCounts" aria-label="Animals in the scene" hidden>
+      <ul id="wildlifeCounts" aria-label="Animals unaffected by lighting / total; dash means not assessed" hidden>
+        <li class="wildlife-count-key"><span aria-hidden="true">♡</span> Unaffected <small>/ total</small></li>
         <li style="--species:#5de7ee" data-animal="hatchling" title="Right-click for a hatchling close-up"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
         <li style="--species:#bd9eff" data-animal="bat" title="Right-click for a bat close-up"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
         <li style="--species:#ffd477" data-animal="moth" title="Right-click for a moth close-up"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
@@ -5175,13 +5177,22 @@
       }
       if(elapsed>=nextWildlifeCount){
         nextWildlifeCount=elapsed+.25;
-        const counts={hatchlings:hatchlings.filter(({turtle})=>turtle.visible).length,
-          bats:coastalWildlife.bats.length,moths:coastalWildlife.moths.length,plovers:coastalWildlife.plovers.length,
-          firefly:Number(Boolean(coastalWildlife.firefly)),crab:Number(Boolean(coastalWildlife.crab))};
+        const counts={
+          hatchlings:[routes.filter(attracted=>!attracted).length,hatchlings.length,'Heading toward the ocean; others follow inland light cues.'],
+          moths:[coastalWildlife.moths.filter(moth=>!moth.lamp||mountedNight===0||fieldTrial).length,coastalWildlife.moths.length,'Following open routes; others circle lamps.'],
+          bats:[coastalWildlife.bats.filter(bat=>Math.abs(bat.detour||0)<=1).length,coastalWildlife.bats.length,'Following their corridor; others detour from light.'],
+          plovers:[null,coastalWildlife.plovers.length,'Exposure tracked; disturbance outcomes not assessed.'],
+          firefly:[null,Number(Boolean(coastalWildlife.firefly)),'Illustrative flight; disturbance outcomes not assessed.'],
+          crab:[null,Number(Boolean(coastalWildlife.crab)),'Illustrative route; disturbance outcomes not assessed.']
+        };
         $('wildlifeCounts').hidden=activeView!=='model';
-        for(const [species,count] of Object.entries(counts)){
+        for(const [species,[unaffected,total,meaning]] of Object.entries(counts)){
           const label=$('count-'+species);
-          if(label.textContent!==String(count))label.textContent=count;
+          const text=(unaffected===null?'—':unaffected)+'/'+total;
+          if(label.textContent!==text)label.textContent=text;
+          label.title=meaning;
+          label.setAttribute('aria-label',unaffected===null?total+' animals; disturbance not assessed':unaffected+' of '+total+' unaffected; '+(total-unaffected)+' disturbed by modeled lighting');
+          label.closest('li').title=meaning+' Right-click for a close-up. Modeled responses, not injury counts.';
         }
       }
       {
