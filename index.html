@@ -283,22 +283,26 @@
   .compass-n{top:9px;color:#ffaba3}.compass-s{bottom:9px}.compass-e{right:9px}.compass-w{left:9px}
   .compass-dial .compass-needle{inset:20px 32px;background:linear-gradient(#ff6761 50%,#e5eaf0 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
-  #fixturePlacement{top:auto;bottom:14px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 16px));padding:7px;z-index:2;background:rgba(13,19,29,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#eef2f7;border:1px solid rgba(255,255,255,.15);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.08)}
-  #fixtureHotbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;gap:2px;min-width:0;min-height:84px;padding:6px 4px 6px;margin:0;text-align:center;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:linear-gradient(180deg,rgba(40,51,68,.62),rgba(21,29,41,.86));color:#eef2f7;font:600 11px/1.15 system-ui;letter-spacing:.01em;transition:transform .14s ease,border-color .14s ease,background .14s ease,box-shadow .14s ease}
-  #fixtureHotbar button:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(245,198,117,.5);background:linear-gradient(180deg,rgba(52,67,89,.8),rgba(27,37,51,.94));box-shadow:0 6px 14px rgba(0,0,0,.3)}
-  #fixtureHotbar button[aria-pressed="true"]{border-color:#f5c675;background:linear-gradient(180deg,rgba(78,66,44,.8),rgba(38,34,27,.94));color:#fff5dd;box-shadow:0 0 0 1px rgba(245,198,117,.35),0 6px 16px rgba(245,198,117,.18)}
-  .fixture-uplight{position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:999px;background:rgba(10,16,24,.76);border:1px solid rgba(249,215,153,.26);font:600 9px/1.35 system-ui;color:#f9d799;font-variant-numeric:tabular-nums}
-  .fixture-preview{display:block;width:100%;height:56px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
-  .hotbar-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(22,31,44,.88);border:1px solid rgba(255,255,255,.12)}
+  #fixturePlacement{top:auto;bottom:14px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 16px);padding:0;z-index:2;background:transparent;color:#eef2f7;border:0;border-radius:0;box-shadow:none}
+  #fixtureHotbar{display:flex;align-items:stretch;justify-content:center;gap:4px}
+  #fixtureHotbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:86px;height:86px;padding:6px 5px 7px;margin:0;text-align:center;border:1.5px solid rgba(255,255,255,.32);border-radius:0;background:rgba(16,18,22,.56);color:#fff;font:700 11px/1.15 system-ui;text-shadow:0 1px 2px #000,0 0 4px #000;box-shadow:0 0 0 1px rgba(0,0,0,.78),inset 0 0 14px rgba(0,0,0,.28);transition:border-color .12s ease,background .12s ease}
+  #fixtureHotbar button:hover:not(:disabled){border-color:rgba(255,255,255,.68);background:rgba(26,30,38,.66)}
+  #fixtureHotbar button[aria-pressed="true"]{border-color:#ffe08a;background:linear-gradient(180deg,rgba(24,26,30,.58),rgba(138,104,40,.46));color:#fff7dc;box-shadow:0 0 0 1px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,224,138,.45)}
+  .fixture-slot{position:absolute;top:4px;left:5px;font:700 10px/1 system-ui;color:rgba(255,255,255,.8);text-shadow:0 1px 2px #000;pointer-events:none}
+  .fixture-uplight{position:absolute;top:4px;right:5px;padding:0;border:0;border-radius:0;background:transparent;font:600 9px/1 system-ui;color:#ffe29d;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;pointer-events:none}
+  .fixture-preview{position:absolute;inset:14px 10px 24px;width:calc(100% - 20px);height:calc(100% - 38px);object-fit:contain;opacity:.82;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));pointer-events:none}
+  #fixtureHotbar button:hover .fixture-preview,#fixtureHotbar button[aria-pressed="true"] .fixture-preview{opacity:1}
+  .fixture-name{position:relative;z-index:1}
+  .hotbar-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;padding:4px 6px 4px 8px;border-radius:0;background:rgba(16,18,22,.72);border:1.5px solid rgba(255,255,255,.32);box-shadow:0 0 0 1px rgba(0,0,0,.78)}
   .hotbar-actions[hidden]{display:none}
-  .placement-status{font:600 11px/1.2 system-ui;color:#f9e4b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  .placement-status{font:700 11px/1.2 system-ui;color:#ffe7ad;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
   #fixturePlacement .placement-rotation{margin:0;gap:3px;flex:none}
-  #fixturePlacement .hotbar-actions button,#fixturePlacement output{color:#f1f4f8}
-  #fixturePlacement .hotbar-actions button{width:auto;min-width:26px;height:26px;padding:0 7px;margin:0;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);text-align:center;font:600 12px/1 system-ui;display:inline-flex;align-items:center;justify-content:center}
-  #fixturePlacement .hotbar-actions button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.26)}
-  #fixturePlacement .hotbar-actions .cancel-placement{width:26px;padding:0;font-size:16px;background:rgba(225,82,78,.2);border-color:rgba(255,138,132,.38);color:#ffd8d4}
-  #fixturePlacement .hotbar-actions .cancel-placement:hover{background:rgba(225,82,78,.42);border-color:rgba(255,158,152,.7);color:#fff}
+  #fixturePlacement .hotbar-actions button,#fixturePlacement output{color:#fff;text-shadow:0 1px 2px #000}
+  #fixturePlacement .hotbar-actions button{width:auto;min-width:24px;height:24px;padding:0 6px;margin:0;border-radius:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);text-align:center;font:700 12px/1 system-ui;display:inline-flex;align-items:center;justify-content:center}
+  #fixturePlacement .hotbar-actions button:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)}
+  #fixturePlacement .hotbar-actions .cancel-placement{width:24px;padding:0;font-size:15px;background:rgba(185,54,50,.38);border-color:rgba(255,148,142,.55);color:#ffe4e1}
+  #fixturePlacement .hotbar-actions .cancel-placement:hover{background:rgba(215,64,58,.62);border-color:#ffb4ae;color:#fff}
+  @media(max-width:420px){#fixtureHotbar button{width:76px;height:76px;font-size:10px}}
   .stage:has(#modelView:not([hidden])) .hint{bottom:145px}
   #nightCash{position:absolute;z-index:3;padding:7px 10px;background:#121820ee;color:white;font-size:12px}
   #missionPanel{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);width:min(590px,calc(100% - 190px));max-height:48%;border:1px solid var(--edge);box-shadow:0 4px 16px #0004}
@@ -1995,7 +1999,7 @@
   function fixturePreset(kind){
     return {shield:kind==='globe'?'open':'full',direction:kind==='globe'?'all':'down'};
   }
-  for(const [kind,name] of Object.entries(poleNames)){
+  Object.entries(poleNames).forEach(([kind,name],slotIndex)=>{
     const preset={kind,...fixturePreset(kind)};
     const existing=original.reduce((sum,lamp)=>sum+fixtureSkyGlow(lamp,lamp.power/100,upwardFraction(lamp),Math.hypot(lamp.x,lamp.y+14)),0);
     const added=fixtureSkyGlow(preset,.7,upwardFraction(preset),0);
@@ -2007,21 +2011,27 @@
     button.setAttribute('aria-pressed','false');
     button.setAttribute('aria-label',name+', '+percent+'% of modeled fixture skyglow');
     button.title=percent+'% of modeled fixture skyglow at the boardwalk if added at the path area. Excludes windows and regional skyglow.';
+    const slot=document.createElement('span');
+    slot.className='fixture-slot';
+    slot.textContent=String(slotIndex+1);
     const preview=document.createElement('img');
     preview.className='fixture-preview';
     preview.src='assets/fixture-'+kind+'.webp';
     preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
-    badge.textContent=percent+'% glow';
-    button.append(preview,badge,name);
+    badge.textContent=percent+'%';
+    const label=document.createElement('span');
+    label.className='fixture-name';
+    label.textContent=name;
+    button.append(slot,preview,badge,label);
     button.onclick=()=>{
       if(placingPole==='new'&&placementPreset!==kind)placingPole=false;
       placementPreset=kind;
       choosePolePlacement('new');
     };
     $('fixtureHotbar').append(button);
-  }
+  });
   $('groundView').onclick=()=>{ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
   for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>{ $('sceneSettings').close(); showView(view); };
   canvas.onpointerdown=e=>{pointer={x:e.clientX,moved:false};canvas.setPointerCapture(e.pointerId);};
