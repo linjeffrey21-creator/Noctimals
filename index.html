@@ -236,7 +236,7 @@
   .mission-metric dd{margin:0;font-size:12px}
   .mission-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}
   #missionResults{padding-left:18px;margin-bottom:0;font-size:12px}
-  #openMission,#startMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
+  #openMission,#editMission,#compareMission{background:var(--collar-dark);color:white}
   @media(max-width:760px){
     .mission-panel{padding:7px 10px}
     .mission-tools{grid-template-columns:1fr;gap:8px}
@@ -309,7 +309,7 @@
   #missionPanel summary{cursor:pointer;padding:3px 0}
   #missionPanel button,#missionPanel select{background:#253241;color:#f6f7fa;border:1px solid #667585;border-radius:4px}
   #missionPanel button:hover{background:#35485c}
-  #missionPanel #startMission,#missionPanel #editMission,#missionPanel #startNight:not(:disabled){background:#f2d18a;color:#1b2028;border-color:#f2d18a}
+  #missionPanel #editMission,#missionPanel #startNight:not(:disabled){background:#f2d18a;color:#1b2028;border-color:#f2d18a}
   #missionPanel #startNight:disabled{display:none}
   #missionPanel .mission-goal-result[data-met="true"]{color:#9ce3aa}
   #missionPanel .mission-goal-result[data-met="false"]{color:#ffaca5}
@@ -384,11 +384,10 @@
       <details id="shiftGoals"><summary>Shift goals</summary>
       <ul class="mission-goals">
         <li>Keep at least two storefront counters open.<strong class="mission-goal-result" hidden></strong></li>
-        <li>Keep at least 75% of the original light at the path marker.<strong class="mission-goal-result" hidden></strong></li>
+        <li>Keep at least 75% of the previous night’s light at the path marker.<strong class="mission-goal-result" hidden></strong></li>
         <li>Reduce the modeled light cue at the nest by at least 25%.<strong class="mission-goal-result" hidden></strong></li>
       </ul></details>
-      <div id="missionObserve" class="mission-row">
-        <button type="button" id="startMission">Run with original lighting</button>
+      <div id="missionObserve" class="mission-row" hidden>
         <button type="button" id="editMission" hidden>Make a plan</button>
       </div>
       <div id="missionPlan" hidden>
@@ -554,7 +553,7 @@
         <p>Shore Front Parkway and nearby Beach 96th–98th streets use illustrative curbside streetlights. Pole locations are approximate.</p>
         <h3>Wildlife</h3>
         <p>The field-trial replay illustrates a phosphor-converted (PC) amber LED experiment from eastern Australia. The lamp sits 25 meters to the side of the release point and 4.7 meters above the sand. The study used a 10 m arena with 24 direction sectors. Tick marks show the sectors in the replay. The researchers reported that 37% of the 49 loggerheads in that trial headed toward the lamp. The replay represents that result with 3 of 8 animated hatchlings. In the adjustable Rockaway scenario, simulated hatchlings have different sensitivities to the combined cues from visible fixtures at the nest. They steer toward the fixture with the strongest individual cue. The model uses lamp distance, output, aim, and the measured Type II beam shape for downward cobraheads. Spectrum weights and off-beam spill are illustrative.</p>
-        <p>The hatchling shell is about 4.6 cm long, comparable to published <a href="https://www.fao.org/4/ap959e/ap959e.pdf">loggerhead hatchling measurements</a>. The overview compresses time. The close-up uses about 5 cm/s, based on <a href="https://doi.org/10.1242/bio.20148995">measured loggerhead crawl speeds</a>. Sand displacement and grain motion are illustrative.</p>
+        <p>A loggerhead hatchling's shell is about 4.6 cm long, comparable to published <a href="https://www.fao.org/4/ap959e/ap959e.pdf">measurements</a>. Its 3D model is slightly enlarged so it remains visible against the beach. The overview compresses time. The close-up uses about 5 cm/s, based on <a href="https://doi.org/10.1242/bio.20148995">measured loggerhead crawl speeds</a>. Sand displacement and grain motion are illustrative.</p>
         <p>The plover represents local shorebird habitat and foraging. The walking rig animates the shorebird in its foraging habitat, described in the <a href="https://www.mass.gov/info-details/piping-plover">Massachusetts Division of Fisheries and Wildlife species account</a>. <a href="https://www.sciencedirect.com/science/article/pii/S1146609X09001623">Field research on waders</a> shows that nighttime lighting can affect foraging, with different responses across species. This model estimates direct fixture light where the plovers forage and keeps their response to light illustrative. The moth's banking demonstrates the <a href="https://doi.org/10.1038/s41467-024-44785-3">dorsal light response observed by Fabian and colleagues</a>.</p>
         <p>The moth compares visible lamps from a modeled flight path along the dune edge. Lamp aim, shielding, distance, and building obstructions affect the cue. For a downward cobrahead, the cue uses the same Type II beam distribution as the lux meter, with an illustrative amount of spill. The switch to banking is simulated. The Blender model takes its forewing stripe and pink hindwings from the <a href="https://hort.extension.wisc.edu/articles/white-lined-sphinx-moth-hyles-lineata/">white-lined sphinx species account</a>.</p>
         <p>The bat demonstrates a detour inspired by a <a href="https://doi.org/10.1016/j.cub.2009.05.058">field experiment on lesser horseshoe bats</a>. The Blender model represents a generic bat. The route illustrates the experiment's finding in this setting and uses an illustrative light response.</p>
@@ -1508,7 +1507,7 @@
     $('nightCash').value='$0';
     window.nightShift3D?.replayHatchlingOverview();
     setSceneTime(start);
-    $('nightGuide').textContent='7:00 p.m. · Earn more. Disturb fewer animals.';
+      $('nightGuide').textContent='7:00 p.m. · '+(completedNights?'Beat yesterday':'Beat the baseline')+': earn more, disturb fewer animals.';
     let step=0,cash=0,inland=0,moths=0;
     nightTimer=setInterval(()=>{
       const hour=19+step/4;
@@ -1520,15 +1519,16 @@
       setSceneTime(start+step*900000);
       const [hh,mm]=sceneClock.value.slice(11,16).split(':');
       $('nightCash').value='$'+Math.round(cash);
-      $('nightGuide').textContent=(Number(hh)%12||12)+':'+mm+' p.m. · Earn more. Disturb fewer animals.';
+      $('nightGuide').textContent=(Number(hh)%12||12)+':'+mm+' p.m. · '+(completedNights?'Beat yesterday':'Beat the baseline')+': earn more, disturb fewer animals.';
       if(step===16){
         nightSummary={cash,inland,moths};
-        completedNights++;
         stopNight();
         $('missionPanel').dataset.phase='results';
-        $('startNight').textContent='Start Day '+(completedNights+1);
-        $('nightGuide').textContent='Night complete · $'+Math.round(cash)+' earned · check wildlife impact below.';
+        $('nightGuide').textContent='Night complete · $'+Math.round(cash)+' earned · results below.';
         reportMission(true);
+        missionBaseline=missionSnapshot(lights,false);
+        completedNights++;
+        $('startNight').textContent='Start Day '+(completedNights+1);
         $('missionStatus').textContent='';
       }
     },2500);
@@ -1565,9 +1565,10 @@
     const goals=[result.open>=2,heldPath,reducedCue];
     const passed=goals.every(Boolean);
     showMissionGoalResults(edited?goals:[]);
-    let nextMove='Original lighting recorded. Make a plan to try a change.';
+    const referenceLabel=completedNights>0?'last night':'starting baseline';
+    let nextMove='Plan your lights and storefront hours, then start the night.';
     if(edited){
-      if(passed)nextMove='Challenge complete. Use Replay original to compare with your plan.';
+      if(passed)nextMove='Plan beats the '+referenceLabel+'. Start the shift.';
       else if(result.open<2)nextMove='Keep at least two counters open past 10 p.m. and test again.';
       else if(!heldPath)nextMove='The path is too dark. Raise the entrance lamp brightness, then test again.';
       else nextMove='The nest cue is still too strong. Try amber light at the same brightness.';
@@ -1600,13 +1601,13 @@
       const reading=document.createElement('dd');
       const number=document.createElement('strong');
       number.textContent=value;
-      reading.append(number,edited?'Original '+originalValue:'Original lighting');
+      reading.append(number,edited?referenceLabel+' '+originalValue:'Starting baseline');
       card.append(title,reading);
       return card;
     }));
     const items=[
-      cueChange===null?'Original nest light cue was zero.':'Modeled nest light cue '+(cueChange>0?'+':'')+cueChange.toFixed(1)+'% vs. original',
-      'Estimated evening profit $'+result.profit+' · original $'+reference.profit+' · fictional sales model',
+      cueChange===null?referenceLabel+' nest light cue was zero.':'Modeled nest light cue '+(cueChange>0?'+':'')+cueChange.toFixed(1)+'% vs. '+referenceLabel,
+      'Estimated evening profit $'+result.profit+' · '+referenceLabel+' $'+reference.profit+' · fictional sales model',
     ];
     if(edited){
       $('missionStep').textContent='3 of 3 · Review';
@@ -1615,11 +1616,11 @@
     }
     $('missionReview').hidden=false;
     $('missionCounterPreview').hidden=true;
-    $('missionReplays').hidden=!edited||!window.nightShift3D;
+    $('missionReplays').hidden=true;
     if(nightSummary){
       items.splice(0,items.length,'Night earnings $'+Math.round(nightSummary.cash),
         'Peak modeled response · '+nightSummary.inland+' hatchlings routed inland · '+nightSummary.moths+' moths near lamps');
-      $('missionMetrics').hidden=true;
+      $('missionMetrics').hidden=false;
       $('missionStarNote').hidden=true;
       $('missionStarBest').hidden=true;
       $('missionReplays').hidden=true;
@@ -1680,14 +1681,23 @@
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
-    $('missionPanel').dataset.phase='observe';
+    $('missionPanel').dataset.phase='plan';
     completedNights=0;
+    missionStarted=true;
+    missionBaseline=missionSnapshot(original,true);
+    nightSummary=null;
     $('missionTitle').textContent='Day 1';
     $('nightGuide').hidden=false;
     $('nightCash').value='$0';
     $('nightCash').hidden=false;
-    $('shiftPlan').open=$('shiftGoals').open=false;
-    $('nightGuide').textContent='Earn more. Disturb fewer animals.';
+    $('startNight').textContent='Start shift';
+    $('missionObserve').hidden=true;
+    $('missionPlan').hidden=false;
+    $('missionReview').hidden=true;
+    $('missionStatus').textContent='';
+    $('shiftPlan').open=true;
+    $('shiftGoals').open=false;
+    $('nightGuide').textContent='Beat the baseline: earn more, disturb fewer animals.';
     $('openMission').setAttribute('aria-expanded','true');
     $('missionTitle').focus();
   };
@@ -1712,10 +1722,6 @@
   }
   $('missionBrightness').oninput=event=>editMissionEntrance('power',Number(event.target.value));
   $('missionSpectrum').onchange=event=>editMissionEntrance('spectrum',event.target.value);
-  $('startMission').onclick=()=>{
-    missionStarted=true;
-    void runMission(false);
-  };
   $('editMission').onclick=()=>{
     before=false;
     $('editMission').hidden=true;
@@ -3423,7 +3429,7 @@
     const turtleGeometry=new T.SphereGeometry(1,10,7);
     const originalExposure=lightingAtNest(original).exposure;
     const originalInland=sensitivities.filter(sensitivity=>originalExposure>sensitivity).length;
-    const hatchlingScale=.107;
+    const hatchlingScale=.145;
     const hatchlings=Array.from({length:8},(_,i)=>{
       const turtle=new T.Group();
       turtle.scale.setScalar(hatchlingScale);
@@ -4743,7 +4749,7 @@
     let nextWildlifeCount=0;
     const wildlifeMarkerPixels=6;
     const wildlifeMarkerFovScale=Math.tan(T.MathUtils.degToRad(camera.fov/2));
-    function markWildlife(root,color,size,offset){
+    function markWildlife(root,color,size,offset,pixels=wildlifeMarkerPixels){
       let marker=wildlifeMarkers.get(root);
       if(!marker){
         if(!wildlifeMarkerMaterials.has(color))wildlifeMarkerMaterials.set(color,new T.MeshBasicMaterial({color,depthWrite:false}));
@@ -4756,7 +4762,7 @@
       marker.position.y+=offset;
       marker.quaternion.copy(camera.quaternion);
       const distance=camera.position.distanceTo(root.position);
-      const screenSize=wildlifeMarkerPixels*distance*wildlifeMarkerFovScale/Math.max(1,renderer.domElement.clientHeight);
+      const screenSize=pixels*distance*wildlifeMarkerFovScale/Math.max(1,renderer.domElement.clientHeight);
       marker.scale.setScalar(Math.max(size,screenSize));
     }
     renderer.setAnimationLoop(()=>{
@@ -5102,7 +5108,7 @@
         }
       }
       {
-        for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',.13,.035);
+        for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',.16,.035,10);
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#bd9eff',.48,.06);
         for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',.23,.02);
         for(const {root} of coastalWildlife.plovers)markWildlife(root,'#95e795',.23,.09);

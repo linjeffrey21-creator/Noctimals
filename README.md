@@ -6,10 +6,10 @@ Noctimals is a browser-based 3D simulation of nighttime lighting at Beach 97th S
 
 ## Try the Boardwalk Challenge
 
-1. Open **Boardwalk challenge** and run the original lighting to get a baseline.
+1. Open **Play**. The existing lighting is saved as the starting baseline automatically; there is no separate baseline run.
 2. Make a plan for 10 p.m. Set storefront closing times and change the entrance lamp's color or brightness. Use **Place or move a light** to try another fixture.
 3. Test your plan. Keep at least two counters open, retain at least 75% of the original path lighting, and reduce the modeled light cue at the hatchling nest by at least 25%.
-4. Replay the original lighting from the results. Turn on animal trails to see how different animals travel through the scene. Passing plans can set a new best star count.
+4. Each completed night becomes the comparison point for the next day. Turn on animal trails to see how different animals travel through the scene.
 
 ## Run locally
 
