@@ -65,17 +65,17 @@ async function explain(input) {
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
   const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
   const endpoint = key.startsWith('AQ.')
-    ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent'
-    : 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.8-flash:generateContent'
+    : 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
   const options = {
     method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,thinkingConfig:{thinkingBudget:0}}}),
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024}}),
   };
   let data;
   try { data = await json(endpoint, {}, options); }
   catch (error) {
     if (!key.startsWith('AQ.') || ![401,403].includes(error.providerStatus)) throw error;
-    data = await json('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {}, options);
+    data = await json('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {}, options);
   }
   return data.candidates?.[0]?.content?.parts?.map(part=>part.text || '').join('').trim() || null;
 }
