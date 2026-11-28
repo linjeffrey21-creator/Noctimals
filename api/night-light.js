@@ -70,12 +70,20 @@ async function explain(input) {
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'LOW'}}}),
   };
   let data;
+  let model='gemini-3.8-flash';
   try { data = await json(endpoint, {}, options); }
   catch (error) {
-    if (!key.startsWith('AQ.') || ![401,403].includes(error.providerStatus)) throw error;
-    data = await json('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.8-flash:generateContent', {}, options);
+    if ([503,404].includes(error.providerStatus)) {
+      model='gemini-3.6-flash';
+      const fallbackOptions={...options,body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'MINIMAL'}}})};
+      data = await json(endpoint.replace('gemini-3.8-flash',model), {}, fallbackOptions);
+    } else if (key.startsWith('AQ.') && [401,403].includes(error.providerStatus)) {
+      data = await json('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.8-flash:generateContent', {}, options);
+    } else throw error;
   }
-  return data.candidates?.[0]?.content?.parts?.map(part=>part.text || '').join('').trim() || null;
+  const explanation=data.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text || '').join('').trim();
+  if (!explanation) throw new Error('No explanation returned');
+  return {explanation,model};
 }
 
 module.exports = async function handler(req,res) {
@@ -95,7 +103,7 @@ module.exports = async function handler(req,res) {
       }
       if (!key && !process.env.GEMINI_API_KEY) return res.status(400).json({error:'Enter your Gemini API key to continue.'});
       try {
-        return res.json({explanation:await explain(input)});
+        return res.json(await explain(input));
       } catch (error) {
         const status = error.providerStatus;
         const specific = error.failureKind === 'expired' ? 'This Google API key has expired. Replace the server key with an active key.'

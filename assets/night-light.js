@@ -69,10 +69,10 @@ async function showReport(place) {
         if (revision === current) explanation.textContent = 'Gemini is taking longer than usual. Your readings are ready above.';
       }, 5000);
       try {
-        const {explanation:answer} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
+        const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
         if (revision === current) {
-          cachedAnswer = answer || '';
-          explanation.textContent = answer || 'AI explanation unavailable. Your readings are ready above.';
+          cachedAnswer = answer ? answer + (model ? '\n\nExplained with '+model.replace('gemini-','Gemini ').replace('-flash',' Flash')+'.' : '') : '';
+          explanation.textContent = cachedAnswer || 'AI explanation unavailable. Your readings are ready above.';
         }
       } catch (error) {
         if (revision === current) explanation.textContent = error.name === 'TimeoutError' ? 'Gemini took too long. Your readings are still available above. Try again.' : (error.message || 'Gemini could not respond. Your readings are still available above.');
