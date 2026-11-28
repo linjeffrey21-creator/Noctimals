@@ -316,10 +316,39 @@
   #missionPanel .mission-tools{grid-template-columns:minmax(0,1fr);gap:4px}
   #missionPanel .mission-metric{border-color:#ffffff40}
   @media(max-width:620px){#missionPanel{width:calc(100% - 16px)}}
-  #wildlifeCounts{position:absolute;z-index:2;top:100px;right:10px;display:grid;gap:4px;list-style:none;margin:0;padding:0;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000;font:600 11px system-ui;pointer-events:none}
-  #wildlifeCounts li{display:grid;grid-template-columns:15px 1fr 21px;gap:5px;align-items:center}
-  #wildlifeCounts strong{color:var(--species);text-align:right;font-variant-numeric:tabular-nums}
-  @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#wildlifeCounts{top:52%;right:8px;font-size:10px}}
+  #missionPanel{width:auto;max-width:min(650px,calc(100% - 170px));max-height:none;overflow:visible;padding:0;background:transparent;color:#fff;border:0;border-radius:0;box-shadow:none;pointer-events:none;text-align:center;text-shadow:0 1px 4px #07111b,0 0 9px #07111b}
+  #missionPanel>*{pointer-events:auto}
+  #missionPanel .mission-heading{justify-content:center;position:relative;gap:10px;padding:1px 34px}
+  #missionPanel .mission-heading>div{display:flex;align-items:baseline;justify-content:center;gap:9px}
+  #missionPanel .mission-heading h2{font:700 16px/1.15 Georgia,serif;white-space:nowrap}
+  #missionPanel #missionStep{margin:0;font-size:11px;opacity:.9}
+  #missionPanel #closeMission{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:3px 7px;background:transparent;border:0;color:#fff;font-size:11px}
+  #missionPanel #nightGuide{max-width:100%;margin:3px auto 0;color:#f5dfaa;font-size:12px;font-weight:650;line-height:1.25}
+  #missionPanel #missionStatus{max-width:100%;margin:4px auto 0;font-size:11px}
+  #missionPanel[data-phase="live"]>*:not(.mission-heading):not(#nightGuide),
+  #missionPanel[data-phase="results"]>*:not(.mission-heading):not(#nightGuide):not(#missionReview):not(#missionPlan){display:none!important}
+  #missionPanel[data-phase="live"] #missionStep{display:none}
+  #missionPanel[data-phase="results"] #missionStep{display:inline}
+  #missionPanel #shiftGoals{display:none}
+  #missionPanel .mission-row{justify-content:center;margin-top:5px}
+  #missionPanel .mission-row button{padding:5px 9px;font-size:11px;text-shadow:none}
+  #missionPanel #missionPlan{max-width:min(420px,calc(100vw - 24px));margin:5px auto 0;padding:2px 4px;background:transparent;border:0;border-radius:0;text-align:left;text-shadow:0 1px 3px #07111b}
+  #missionPanel #missionPlan[hidden],#missionPanel #missionObserve[hidden]{display:none}
+  #missionPanel[data-phase="results"] #shiftPlan{display:none}
+  #missionPanel[data-phase="results"] #startNight{display:inline-block!important;margin:4px auto;padding:4px 8px;font-size:10px}
+  #missionPanel #missionReview{max-width:min(420px,calc(100vw - 24px));margin:5px auto 0;padding:2px 4px;background:transparent;border:0;border-radius:0;text-align:left;text-shadow:0 1px 3px #07111b}
+  #missionPanel #missionMetrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:4px 0}
+  #missionPanel .mission-metric{padding:4px;border:0;background:#ffffff0d}
+  #missionPanel .mission-metric dt{font-size:9px}
+  #missionPanel .mission-metric strong{font-size:14px}
+  #missionPanel #missionStarNote,#missionPanel #missionStarBest{font-size:10px}
+  #missionPanel #missionResults{margin:4px 0 0;font-size:10px}
+  #wildlifeCounts{position:absolute;z-index:2;top:112px;right:12px;display:grid;gap:3px;list-style:none;margin:0;padding:0;color:#f2f3ed;text-shadow:0 1px 3px #000,0 0 5px #000;font:500 10px/1.15 system-ui;pointer-events:none}
+  #wildlifeCounts li{display:grid;grid-template-columns:15px auto 20px;gap:4px;align-items:center;min-height:16px}
+  #wildlifeCounts li>span{font-size:12px;text-align:center}
+  #wildlifeCounts strong{color:var(--species);text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+  .stage:has(#missionPanel:not([hidden])):not([data-game-placement="true"]) #fixturePlacement{display:none}
+  @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:72px;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 17px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -344,8 +373,8 @@
         <li style="--species:#bd9eff"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
         <li style="--species:#ffd477"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
         <li style="--species:#95e795"><span aria-hidden="true">🐦</span> Plovers <strong id="count-plovers">—</strong></li>
-        <li style="--species:#e9ff75"><span aria-hidden="true">✦</span> Firefly <strong id="count-firefly">—</strong></li>
-        <li style="--species:#ff9a85"><span aria-hidden="true">🦀</span> Horseshoe crab <strong id="count-crab">—</strong></li>
+        <li style="--species:#e9ff75"><span aria-hidden="true">✦</span> Fireflies <strong id="count-firefly">—</strong></li>
+        <li style="--species:#ff9a85"><span aria-hidden="true">🦀</span> Crabs <strong id="count-crab">—</strong></li>
       </ul>
       <output id="nightCash" hidden aria-label="Night earnings"></output>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
@@ -1468,8 +1497,11 @@
     const start=parseRockawayTime(sceneClock.value.slice(0,10)+'T19:00');
     if(!Number.isFinite(start))return;
     before=false;
+    placingPole=false;
+    delete document.querySelector('.stage').dataset.gamePlacement;
     nightSummary=null;
     $('missionTitle').textContent='Day '+(completedNights+1);
+    $('missionPanel').dataset.phase='live';
     invalidateMissionLighting();
     $('startNight').disabled=$('compareMission').disabled=true;
     $('shiftPlan').open=false;
@@ -1495,7 +1527,9 @@
         nightSummary={cash,inland,moths};
         completedNights++;
         stopNight();
-        $('nightGuide').textContent='11:00 p.m. · Night complete. Review your earnings and wildlife results.';
+        $('missionPanel').dataset.phase='results';
+        $('startNight').textContent='Start Day '+(completedNights+1);
+        $('nightGuide').textContent='Night complete · $'+Math.round(cash)+' earned · check wildlife impact below.';
         reportMission(true);
         $('missionStatus').textContent='';
       }
@@ -1634,6 +1668,7 @@
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     if(run!==missionRun)return;
     reportMission(edited);
+    $('missionPanel').dataset.phase=edited?'review':'baseline';
     $('editMission').hidden=edited;
     $('missionPlan').hidden=!edited;
     $('missionObserve').hidden=edited;
@@ -1647,6 +1682,7 @@
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
+    $('missionPanel').dataset.phase='observe';
     completedNights=0;
     $('missionTitle').textContent='Day 1';
     $('nightGuide').hidden=false;
@@ -1659,6 +1695,7 @@
   };
   $('closeMission').onclick=()=>{
     missionOpen=false;
+    delete document.querySelector('.stage').dataset.gamePlacement;
     stopNight();
     nightSummary=null;
     $('nightGuide').hidden=$('nightCash').hidden=true;
@@ -1690,6 +1727,7 @@
     $('missionReview').hidden=true;
     $('missionStatus').textContent='';
     $('missionStep').textContent='2 of 3 · Plan';
+    $('missionPanel').dataset.phase='plan';
     update();
     $('shiftPlan').open=true;
     $('missionBrightness').focus();
@@ -1706,6 +1744,8 @@
   }
   $('missionPlacement').onclick=()=>{
     if(activeView!=='model')showView('model');
+    $('missionPanel').dataset.phase='plan';
+    document.querySelector('.stage').dataset.gamePlacement='true';
     $('fixtureHotbar').querySelector('button').focus();
   };
   $('compareMission').onclick=()=>{nightSummary=null;void runMission(true);};
@@ -1834,12 +1874,14 @@
     $('viewHint').textContent=placingPole?'Move pointer to preview · R to rotate · Click dry ground or the boardwalk to confirm · Esc to cancel':window.nightShift3D?'Drag to look · W A S D to move · Q / E to descend / ascend · Scroll to fly forward or back':ground?'Drag to look around and up. Stars are illustrative · Toggle Original lighting to compare.':views.model;
   }
   function cancelPlacement(){
-    placingPole=false;updateObserverControls();draw();
+    placingPole=false;delete document.querySelector('.stage').dataset.gamePlacement;updateObserverControls();draw();
   }
   $('cancelPlacement').onclick=cancelPlacement;
   function choosePolePlacement(mode){
     const next=placingPole===mode?false:mode;
     showView('model');if(ground)window.nightShift3D.overview();
+    if(next&&missionOpen)document.querySelector('.stage').dataset.gamePlacement='true';
+    else delete document.querySelector('.stage').dataset.gamePlacement;
     placingPole=next;before=false;updateObserverControls();update();
     if(next)window.nightShift3D?.startPlacement();
   }
@@ -4578,11 +4620,11 @@
             lights[selected].x=hit.point.x;
             lights[selected].y=hit.point.z;
             lights[selected].yaw=placementYaw;invalidateMissionLighting();
-            placingPole=false;updateObserverControls();update();
+            placingPole=false;delete document.querySelector('.stage').dataset.gamePlacement;updateObserverControls();update();
           }else if(valid){
             const kind=placementPreset;
             lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,...fixturePreset(kind),spectrum:'warm'});
-            selected=lights.length-1;invalidateMissionLighting();placingPole=false;renderFixtureChoices();updateObserverControls();update();
+            selected=lights.length-1;invalidateMissionLighting();placingPole=false;delete document.querySelector('.stage').dataset.gamePlacement;renderFixtureChoices();updateObserverControls();update();
           }
         } else {
           aimPointerRay(event.clientX,event.clientY);
