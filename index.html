@@ -295,6 +295,10 @@
   .hotbar-actions{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
   #fixturePlacement .hotbar-actions button{width:auto;text-align:center}
   .stage:has(#modelView:not([hidden])) .hint{bottom:145px}
+  #nightGuide,#nightCash{position:absolute;z-index:3;padding:7px 10px;background:#121820ee;color:white;font-size:12px}
+  #nightGuide{top:8px;left:8px;max-width:calc(100% - 110px)}
+  #nightCash{bottom:8px;left:8px;color:#f9d799;font-weight:bold}
+  @media(max-width:650px){#nightCash{bottom:114px}}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -303,7 +307,7 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button><button id="openSettings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">▶ Play</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button><button id="openSettings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <div class="viewport">
@@ -314,6 +318,7 @@
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
+      <div id="nightGuide" hidden></div><output id="nightCash" hidden aria-label="Night earnings"></output>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
@@ -344,6 +349,7 @@
           </div>
         </div>
         <button type="button" id="missionPlacement" aria-controls="fixturePlacement">Place or move a light</button>
+        <button type="button" id="startNight">Run the night shift</button>
         <p id="missionCounterPreview"></p>
         <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
       </div>
@@ -1418,7 +1424,47 @@
   let inspectorWasOpen=false;
   const localHour=()=>Number(sceneClock.value.slice(11,13));
   const vendorOpen=(index,baseline,hour=localHour())=>baseline||!missionStarted||!sceneClock.value||hour<closingHours[index];
-  const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7]];
+  const mothRoutes=[[7,-4],[-24,-14],[39,-14],[-57,-14],[59,-14],[-8,-13],[-30,-6],[30,-8],[54,-4],[-48,-7],[68,-6],[-65,-5]];
+  let nightTimer,nightSummary;
+  function stopNight(){
+    clearInterval(nightTimer);
+    nightTimer=null;
+    $('startNight').disabled=$('compareMission').disabled=false;
+  }
+  $('startNight').onclick=()=>{
+    if(nightTimer||!missionBaseline)return;
+    const start=parseRockawayTime(sceneClock.value.slice(0,10)+'T19:00');
+    if(!Number.isFinite(start))return;
+    before=false;
+    nightSummary=null;
+    invalidateMissionLighting();
+    $('startNight').disabled=$('compareMission').disabled=true;
+    $('nightCash').hidden=false;
+    $('nightCash').value='$0';
+    window.nightShift3D?.replayHatchlingOverview();
+    setSceneTime(start);
+    $('nightGuide').textContent='7:00 p.m. · Keep counters open and adjust the lights to reduce wildlife disruption.';
+    let step=0,cash=0,inland=0,moths=0;
+    nightTimer=setInterval(()=>{
+      const hour=19+step/4;
+      cash+=vendors.reduce((sum,[,margin],index)=>sum+(hour<closingHours[index]?margin/4:0),0);
+      const cue=lightingAtNest(lights).exposure;
+      inland=Math.max(inland,sensitivities.filter(value=>cue>value).length);
+      moths=Math.max(moths,mothRoutes.slice(0,6).filter(([x,z])=>mothAttractor(lights,x,z)).length);
+      step++;
+      setSceneTime(start+step*900000);
+      const [hh,mm]=sceneClock.value.slice(11,16).split(':');
+      $('nightCash').value='$'+Math.round(cash);
+      $('nightGuide').textContent=(Number(hh)%12||12)+':'+mm+' p.m. · Adjust lights and watch your earnings.';
+      if(step===16){
+        nightSummary={cash,inland,moths};
+        stopNight();
+        $('nightGuide').textContent='11:00 p.m. · Night complete. Review your earnings and wildlife results.';
+        reportMission(true);
+        $('missionStatus').textContent='Night shift complete. Try another plan to improve your results.';
+      }
+    },2500);
+  };
   let missionBaseline;
   let missionStarBest;
   let missionRun=0;
@@ -1458,7 +1504,7 @@
       else if(!heldPath)nextMove='The path is too dark. Raise the entrance lamp brightness, then test again.';
       else nextMove='The nest cue is still too strong. Try amber light at the same brightness.';
     }
-    const canCompareStars=edited&&passed&&Number.isFinite(result.stars);
+    const canCompareStars=edited&&!nightSummary&&passed&&Number.isFinite(result.stars);
     const newBest=canCompareStars&&(missionStarBest===undefined||result.stars>missionStarBest);
     if(newBest)missionStarBest=result.stars;
     const bestReadout=$('missionStarBest');
@@ -1502,6 +1548,18 @@
     $('missionReview').hidden=false;
     $('missionCounterPreview').hidden=true;
     $('missionReplays').hidden=!edited||!window.nightShift3D;
+    if(nightSummary){
+      items.splice(0,items.length,'Night earnings $'+Math.round(nightSummary.cash),
+        'Peak modeled response · '+nightSummary.inland+' hatchlings routed inland · '+nightSummary.moths+' moths near lamps');
+      $('missionMetrics').hidden=true;
+      $('missionStarNote').hidden=true;
+      $('missionStarBest').hidden=true;
+      $('missionReplays').hidden=true;
+      showMissionGoalResults();
+    }else{
+      $('missionMetrics').hidden=false;
+      $('missionStarNote').hidden=false;
+    }
     $('missionResults').replaceChildren(...items.map(text=>{
       const item=document.createElement('li');
       item.textContent=text;
@@ -1553,11 +1611,16 @@
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
     $('missionPanel').hidden=false;
+    $('nightGuide').hidden=false;
+    $('nightGuide').textContent='Run the original lighting, then make a plan for tonight.';
     $('openMission').setAttribute('aria-expanded','true');
     $('missionTitle').focus();
   };
   $('closeMission').onclick=()=>{
     missionOpen=false;
+    stopNight();
+    nightSummary=null;
+    $('nightGuide').hidden=$('nightCash').hidden=true;
     $('sandboxTrails').append($('animalTrailsControl'));
     before=false;
     resetMission();
@@ -1588,9 +1651,11 @@
     $('missionStep').textContent='2 of 3 · Plan';
     update();
     $('missionBrightness').focus();
+    $('nightGuide').textContent='Choose a lamp color and closing times, then run the night shift.';
   };
   function invalidateMissionLighting(){
     if(!missionOpen||$('missionPlan').hidden)return;
+    nightSummary=null;
     missionRun++;
     showMissionGoalResults();
     $('missionReview').hidden=true;
@@ -1601,7 +1666,7 @@
     if(activeView!=='model')showView('model');
     $('fixtureHotbar').querySelector('button').focus();
   };
-  $('compareMission').onclick=()=>void runMission(true);
+  $('compareMission').onclick=()=>{nightSummary=null;void runMission(true);};
   function labelMissionReplay(originalLighting){
     $('replayMissionOriginal').setAttribute('aria-pressed',String(originalLighting));
     $('missionReplayLabel').textContent=originalLighting?'Showing original lighting':'Showing your plan';
@@ -1741,21 +1806,24 @@
     return {shield:kind==='globe'?'open':'full',direction:kind==='globe'?'all':'down'};
   }
   for(const [kind,name] of Object.entries(poleNames)){
-    const percent=Math.round(upwardFraction(fixturePreset(kind))*100);
+    const preset={kind,...fixturePreset(kind)};
+    const existing=original.reduce((sum,lamp)=>sum+fixtureSkyGlow(lamp,lamp.power/100,upwardFraction(lamp),Math.hypot(lamp.x,lamp.y+14)),0);
+    const added=fixtureSkyGlow(preset,.7,upwardFraction(preset),0);
+    const percent=(100*added/(existing+added)).toFixed(1);
     const button=document.createElement('button');
     button.type='button';
     button.disabled=true;
     button.dataset.kind=kind;
     button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label',name+', '+percent+'% modeled direct uplight');
-    button.title=percent+'% modeled direct uplight with default settings. See About for assumptions.';
+    button.setAttribute('aria-label',name+', '+percent+'% of modeled fixture skyglow');
+    button.title=percent+'% of modeled fixture skyglow at the boardwalk if added at the path area. Excludes windows and regional skyglow.';
     const preview=document.createElement('img');
     preview.className='fixture-preview';
     preview.src='assets/fixture-'+kind+'.webp';
     preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
-    badge.textContent='💡 '+percent+'% uplight';
+    badge.textContent='💡 '+percent+'% glow';
     button.append(preview,badge,name);
     button.onclick=()=>{
       if(placingPole==='new'&&placementPreset!==kind)placingPole=false;
@@ -3033,7 +3101,7 @@
       try{
         const loader=new GLTFLoader();
         const [{scene:model},lighting]=await Promise.all([
-          loader.loadAsync('assets/rockaway-cityscape.glb?v=6'),loadRockawayLighting(loader),
+          loader.loadAsync('assets/rockaway-cityscape.glb?v=7'),loadRockawayLighting(loader),
         ]);
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
@@ -3493,7 +3561,7 @@
         });
       }
       loadAnimal('commuting bat',wildlifeScript('bat').then(()=>window.nightShiftBat),gltf=>{
-        coastalWildlife.bats=spawnAnimals(gltf,3);
+        coastalWildlife.bats=spawnAnimals(gltf,4);
         $('watchBat').disabled=false;
       });
       loadAnimal('piping plover',wildlifeScript('piping-plover').then(()=>window.nightShiftPlover),gltf=>{
@@ -4587,6 +4655,27 @@
     let openingShaderState=renderer.getContext().getExtension('KHR_parallel_shader_compile')?'pending':'ready';
     let nextWaterFrame=0;
     let nextAnimalTrailSample=0;
+    const wildlifeMarkerGeometry=new T.RingGeometry(.84,1,24);
+    const wildlifeMarkerMaterials=new Map();
+    const wildlifeMarkers=new Map();
+    function markWildlife(root,color,size,offset){
+      let marker=wildlifeMarkers.get(root);
+      if(!nightTimer){
+        if(marker)marker.visible=false;
+        return;
+      }
+      if(!marker){
+        if(!wildlifeMarkerMaterials.has(color))wildlifeMarkerMaterials.set(color,new T.MeshBasicMaterial({color,depthWrite:false}));
+        marker=new T.Mesh(wildlifeMarkerGeometry,wildlifeMarkerMaterials.get(color));
+        marker.scale.setScalar(size);
+        scene.add(marker);
+        wildlifeMarkers.set(root,marker);
+      }
+      marker.visible=root.visible;
+      marker.position.copy(root.position);
+      marker.position.y+=offset;
+      marker.quaternion.copy(camera.quaternion);
+    }
     renderer.setAnimationLoop(()=>{
       const frameSeconds=clock.getDelta();
       if(openingShaderState==='compiling')return;
@@ -4772,7 +4861,7 @@
       coastalWildlife.bats.forEach((bat,i)=>{
         const {root,mixer}=bat;
         const phase=elapsed*.19+i*2.1;
-        const centerX=[1,-34,34][i];
+        const centerX=[1,-34,34,62][i];
         const x=centerX+14*Math.sin(phase);
         const corridorZ=-19-i*3;
         const lookAheadX=centerX+14*Math.sin(phase+.16);
@@ -4917,6 +5006,14 @@
           geometry.setDrawRange(0,count+1);
           animal.trail.visible=count>0;
         }
+      }
+      if(nightTimer||wildlifeMarkers.size){
+        for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',.13,.035);
+        for(const {root} of coastalWildlife.bats)markWildlife(root,'#bd9eff',.48,.06);
+        for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',.23,.02);
+        for(const {root} of coastalWildlife.plovers)markWildlife(root,'#95e795',.23,.09);
+        if(coastalWildlife.firefly)markWildlife(coastalWildlife.firefly.root,'#e9ff75',.05,0);
+        if(coastalWildlife.crab)markWildlife(coastalWildlife.crab.root,'#ff9a85',.25,.05);
       }
       movingSand.flush();
       nest.visible=!followingWildlife&&!fieldTrial;
