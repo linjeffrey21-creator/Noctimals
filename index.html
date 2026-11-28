@@ -260,6 +260,13 @@
     #environmentTopics{padding:2px 4px}
     #environmentTopics button{font-size:11px}
   }
+  #nightLightReport{width:min(560px,calc(100% - 24px));max-height:85dvh;overflow:auto;background:#fbf8ef;color:#21242b;border:1px solid #a49b8b;padding:16px}
+  #nightLightReport::backdrop{background:#0b1220aa}
+  #nightLightReport h2{margin:0 0 10px}
+  #nightLightReport input{width:100%;margin:5px 0}
+  #nightLightPlaces{display:grid;gap:4px}
+  #nightLightResults{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+  #nightLightResults dd{margin:0;text-align:right;font-weight:bold}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -268,7 +275,7 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
@@ -466,6 +473,25 @@
     </aside>
   </div>
 </main>
+<dialog id="nightLightReport" aria-labelledby="nightLightTitle">
+  <button type="button" id="closeNightLight">Close report</button>
+  <h2 id="nightLightTitle">Night Light Report</h2>
+  <form>
+    <label for="nightLightPlace">Address, public landmark, or city</label>
+    <input id="nightLightPlace" name="place" minlength="2" maxlength="160" required placeholder="Try Beach 97th Street, Queens">
+    <button type="submit">Find location</button>
+    <button type="button" id="nightLightRockaway">Try Rockaway</button>
+  </form>
+  <p>Search text goes to the location lookup service. Try a public place if you prefer to keep your address private.</p>
+  <p role="status"></p>
+  <div id="nightLightPlaces"></div>
+  <dl id="nightLightResults"></dl>
+  <button type="button" id="nightLightExplain" hidden>Explain with AI</button>
+  <p id="nightLightAnswer" role="status"></p>
+  <p>Satellite radiance describes an area roughly 500 m across at the equator. It cannot identify individual lamps or measure light at street level. Map coverage varies. Feature counts use a 650 m radius.</p>
+  <p><a href="https://www.arcgis.com/home/item.html?id=edabcbb5407547f5bc883018eb6e7986">VIIRS monthly composite</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://open-meteo.com/en/docs/elevation-api">Elevation data</a></p>
+</dialog>
+<script defer src="assets/night-light.js"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];
