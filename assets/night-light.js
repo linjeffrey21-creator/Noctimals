@@ -118,18 +118,20 @@ async function showReport(place) {
     const cards = document.createElement('div');
     cards.className = 'nl-sources-cards';
     const icons = {
-      lamp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6M12 21V5a2 2 0 0 1 2-2h4"/><path d="M16 7h4l-1-3h-2z"/></svg>',
-      bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2Z"/></svg>',
-      rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 12h18"/></svg>',
-      parking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>',
       building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 13v.01M9 17v.01"/></svg>',
+      shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5M4 9h16v11H4zM9 20v-6h6v6"/></svg>',
+      parking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>',
+      park: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6M7 15h10l-3-5h2l-4-6-4 6h2l-3 5Z"/></svg>',
+      road: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20 9 4M18 20l-3-16M12 6v2M12 11v2M12 16v2"/></svg>',
+      lamp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6M12 21V5a2 2 0 0 1 2-2h4"/><path d="M16 7h4l-1-3h-2z"/></svg>',
     };
     const items = [
-      ['Street lamps', data.sources?.mappedLamps, icons.lamp],
-      ['Other lights', data.sources?.mappedLighting, icons.bulb],
-      ['Lit recreation', data.sources?.litRecreation, icons.rec],
+      ['Buildings', data.sources?.buildings, icons.building],
+      ['Shops & commercial', data.sources?.shopsAndStorefronts, icons.shop],
       ['Parking areas', data.sources?.parking, icons.parking],
-      ['Commercial / industrial', data.sources?.commercialOrIndustrial, icons.building],
+      ['Parks & beaches', data.sources?.parksAndRecreation, icons.park],
+      ['Lit roads & paths', data.sources?.litPathsOrRoads, icons.road],
+      ['Mapped lamps', data.sources?.mappedLamps, icons.lamp],
     ];
     for (const [label, count, svg] of items) {
       const card = document.createElement('div');
@@ -142,7 +144,7 @@ async function showReport(place) {
       iconWrap.setAttribute('aria-hidden', 'true');
       iconWrap.innerHTML = svg;
       const num = document.createElement('strong');
-      num.textContent = count ?? '—';
+      num.textContent = typeof count === 'number' ? count.toLocaleString() : '—';
       top.append(iconWrap, num);
       const name = document.createElement('span');
       name.className = 'nl-source-card-label';

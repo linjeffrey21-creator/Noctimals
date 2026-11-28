@@ -44,14 +44,15 @@ async function report(lat, lon) {
   ]);
   const [pixel, map, terrain] = results.map(result => result.status === 'fulfilled' ? result.value : null);
   const radiance = pixel?.value && Number.isFinite(Number(pixel.value)) && Number(pixel.value) >= 0 ? Number(pixel.value) : null;
-  const sources = Array.isArray(map?.elements)&&!map.remark ? {mappedLamps:0,mappedLighting:0,litRecreation:0,parking:0,commercialOrIndustrial:0} : null;
+  const sources = Array.isArray(map?.elements)&&!map.remark ? {buildings:0,shopsAndStorefronts:0,parking:0,parksAndRecreation:0,litPathsOrRoads:0,mappedLamps:0} : null;
   for (const {tags} of sources ? map.elements : []) {
     if (!tags) continue;
-    if (tags.highway === 'street_lamp') sources.mappedLamps++;
-    else if (tags.light_source) sources.mappedLighting++;
-    else if (tags.leisure && tags.lit === 'yes') sources.litRecreation++;
-    else if (tags.amenity === 'parking') sources.parking++;
-    else if (['commercial','retail','industrial'].includes(tags.landuse)) sources.commercialOrIndustrial++;
+    if (tags.building && tags.building !== 'no') sources.buildings++;
+    if (tags.shop || ['restaurant','fast_food','cafe','bar','fuel','bank','pharmacy','cinema'].includes(tags.amenity) || ['commercial','retail','industrial'].includes(tags.landuse) || ['commercial','retail','industrial'].includes(tags.building)) sources.shopsAndStorefronts++;
+    if (tags.amenity === 'parking') sources.parking++;
+    if (['park','playground','pitch','beach_resort','nature_reserve','garden'].includes(tags.leisure) || tags.natural === 'beach') sources.parksAndRecreation++;
+    if (tags.lit === 'yes' && (tags.highway || tags.leisure)) sources.litPathsOrRoads++;
+    if (tags.highway === 'street_lamp' || tags.light_source) sources.mappedLamps++;
   }
   const samples = terrain?.elevation;
   const relief = samples?.length === 5 && samples.every(Number.isFinite) ? Math.max(...samples)-Math.min(...samples) : null;
@@ -62,7 +63,7 @@ async function explain(input) {
   const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!key) return null;
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
-  const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
+  const sources = input.sources && Object.fromEntries(['buildings','shopsAndStorefronts','parking','parksAndRecreation','litPathsOrRoads','mappedLamps'].map(name => [name,numeric(input.sources[name])]));
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
   const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or darkening beach-facing windows). Evidence: ' + JSON.stringify(evidence);
   const routes = {
