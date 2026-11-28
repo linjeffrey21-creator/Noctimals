@@ -44,6 +44,7 @@ async function showReport(place) {
     status.textContent = place.label;
     addMetric('December 2025 satellite radiance',data.radiance == null ? null : data.radiance.toFixed(2)+' nW/cm²/sr');
     addMetric('Terrain elevation',data.elevation == null ? null : data.elevation+' m');
+    addMetric('Terrain relief within 300 m',data.relief == null ? null : data.relief+' m');
     addMetric('Mapped street lamps',data.sources?.mappedLamps);
     addMetric('Other mapped light sources',data.sources?.mappedLighting);
     addMetric('Outdoor recreation tagged as lit',data.sources?.litRecreation);
@@ -54,7 +55,7 @@ async function showReport(place) {
       ai.disabled = true;
       explanation.textContent = 'Interpreting the area readings…';
       try {
-        const {explanation:answer} = await request({action:'explain',radiance:data.radiance,elevation:data.elevation,sources:data.sources});
+        const {explanation:answer} = await request({action:'explain',radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
         if (revision === current) explanation.textContent = answer || 'AI explanation unavailable.';
       } catch {
         if (revision === current) explanation.textContent = 'AI explanation unavailable. The source readings are still shown.';

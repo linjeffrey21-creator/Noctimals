@@ -22,22 +22,28 @@ async function search(query) {
 async function report(lat, lon) {
   const area = 'around:650,' + lat + ',' + lon;
   const mapQuery = '[out:json][timeout:7];(node["highway"="street_lamp"](' + area + ');nwr["light_source"](' + area + ');nwr["lit"="yes"]["leisure"](' + area + ');nwr["amenity"="parking"](' + area + ');nwr["landuse"~"^(commercial|retail|industrial)$"](' + area + '););out tags;';
+  const latitudeStep = 300/111320;
+  const longitudeStep = latitudeStep/Math.max(.1,Math.cos(lat*Math.PI/180));
+  const latitudes = [lat,Math.min(90,lat+latitudeStep),Math.max(-90,lat-latitudeStep),lat,lat];
+  const longitudes = [lon,lon,lon,lon+longitudeStep,lon-longitudeStep].map(value=>(value+540)%360-180);
   const results = await Promise.allSettled([
     json(satellite, {f:'json',geometry:JSON.stringify({x:lon,y:lat,spatialReference:{wkid:4326}}),geometryType:'esriGeometryPoint',returnCatalogItems:'false',time:period}),
-    json('https://overpass.kumi.systems/api/interpreter',{data:mapQuery}),
-    json('https://api.open-meteo.com/v1/elevation',{latitude:lat,longitude:lon}),
+    json('https://ovp.dresel.systems/api/interpreter',{data:mapQuery}),
+    json('https://api.open-meteo.com/v1/elevation',{latitude:latitudes.join(","),longitude:longitudes.join(",")}),
   ]);
   const [pixel, map, terrain] = results.map(result => result.status === 'fulfilled' ? result.value : null);
   const radiance = pixel?.value && Number.isFinite(Number(pixel.value)) && Number(pixel.value) >= 0 ? Number(pixel.value) : null;
-  const sources = map ? {mappedLamps:0,mappedLighting:0,litRecreation:0,parking:0,commercialOrIndustrial:0} : null;
-  for (const {tags} of map?.elements ?? []) {
+  const sources = Array.isArray(map?.elements)&&!map.remark ? {mappedLamps:0,mappedLighting:0,litRecreation:0,parking:0,commercialOrIndustrial:0} : null;
+  for (const {tags} of sources ? map.elements : []) {
     if (tags.highway === 'street_lamp') sources.mappedLamps++;
     else if (tags.light_source) sources.mappedLighting++;
     else if (tags.leisure && tags.lit === 'yes') sources.litRecreation++;
     else if (tags.amenity === 'parking') sources.parking++;
     else if (tags.landuse) sources.commercialOrIndustrial++;
   }
-  return {radiance, sources, elevation:terrain?.elevation?.[0] ?? null, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
+  const samples = terrain?.elevation;
+  const relief = samples?.length === 5 && samples.every(Number.isFinite) ? Math.max(...samples)-Math.min(...samples) : null;
+  return {radiance, sources, elevation:samples?.[0] ?? null, relief, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
 }
 
 async function explain(input) {
@@ -45,8 +51,8 @@ async function explain(input) {
   if (!key) return null;
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
-  const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),sources};
-  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is the point elevation in meters; it cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags within 650 m. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
+  const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
+  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is the point elevation in meters. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags within 650 m. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
   const data = await json('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{}, {
     method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,thinkingConfig:{thinkingBudget:0}}}),
