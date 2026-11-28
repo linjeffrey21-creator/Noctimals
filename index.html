@@ -3521,7 +3521,7 @@
       try{
         const loader=new GLTFLoader();
         const [{scene:model},lighting]=await Promise.all([
-          loader.loadAsync('assets/rockaway-cityscape.glb?v=7'),loadRockawayLighting(loader),
+          loader.loadAsync('assets/rockaway-cityscape.glb?v=8'),loadRockawayLighting(loader),
         ]);
         const storefront=model.getObjectByName('WindowGlass_Storefront_B97');
         const beachFacing=model.getObjectByName('WindowGlass_BeachFacing');
