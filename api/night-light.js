@@ -64,21 +64,21 @@ async function explain(input) {
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
   const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
-  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
   const options = {
     method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'LOW'}}}),
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'MINIMAL'}}}),
   };
   let data;
-  let model='gemini-3.8-flash';
+  let model='gemini-3.6-flash';
   try { data = await json(endpoint, {}, options); }
   catch (error) {
     if ([503,404].includes(error.providerStatus)) {
-      model='gemini-3.6-flash';
-      const fallbackOptions={...options,body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'MINIMAL'}}})};
-      data = await json(endpoint.replace('gemini-3.8-flash',model), {}, fallbackOptions);
+      model='gemini-3.8-flash';
+      const fallbackOptions={...options,body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024,thinkingConfig:{thinkingLevel:'LOW'}}})};
+      data = await json(endpoint.replace('gemini-3.6-flash',model), {}, fallbackOptions);
     } else if (key.startsWith('AQ.') && [401,403].includes(error.providerStatus)) {
-      data = await json('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.8-flash:generateContent', {}, options);
+      data = await json('https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.6-flash:generateContent', {}, options);
     } else throw error;
   }
   const explanation=data.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text || '').join('').trim();
