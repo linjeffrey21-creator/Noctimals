@@ -4915,7 +4915,7 @@
       const {cutoff}=starThreshold(glow);
       return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
     }
-    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling')return watch(hatchlings[0]?.turtle,.092,.105,-.17,.008,true,true,'Hatchling close-up');if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035,false,false,'Crab close-up');if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004,false,false,'Firefly close-up')}};
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling'){if(!hatchlings.some(h=>h.turtle.visible)){hatchlingTime=2.2;resetTracks();}const activeTurtle=hatchlings.find(h=>h.turtle.visible)?.turtle||hatchlings[0]?.turtle;return watch(activeTurtle,.092,.105,-.17,.008,true,true,'Hatchling close-up');}if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035,false,false,'Crab close-up');if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004,false,false,'Firefly close-up')}};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
@@ -5337,8 +5337,9 @@
         // A change in the strongest lamp can move the orbit target across the beach.
         const step=Math.min(distance*(1-Math.exp(-wildlifeDt*4)),4*wildlifeDt);
         animalTarget.copy(root.position).addScaledVector(mothForward,step);
-        animalTarget.y=Math.max(animalTarget.y,sandElevation(animalTarget.z,animalTarget.x)+.1);
-        moveWildlife(root,animalTarget,.08);
+        const mothRoof=flightRoof(animalTarget.x,animalTarget.z,1.1);
+        animalTarget.y=Math.max(animalTarget.y,sandElevation(animalTarget.z,animalTarget.x)+.1,mothRoof>0?mothRoof+.8:0);
+        moveWildlife(root,animalTarget,.85);
         mothUp.set(0,1,0);
         if(mothBanks){
           desiredPosition.copy(mothSource).sub(root.position);
@@ -5363,11 +5364,13 @@
         const previousDetour=bat.detour||0;
         const batDetour=bat.detour=T.MathUtils.lerp(previousDetour,desiredDetour,1-Math.exp(-wildlifeDt*2.2));
         const crossTrack=.95*Math.cos(phase);
-        const flightZ=corridorZ+crossTrack+batDetour;
-        const flightY=Math.max(sandElevation(flightZ,x)+2.7+.22*Math.cos(phase*3),flightRoof(x,flightZ,.26),flightRoof(lookAheadX,flightZ,.26));
+        let flightZ=corridorZ+crossTrack+batDetour;
+        if(nearBuildingFootprint(x,flightZ,1.9,buildings))flightZ+=2.4;
+        const roofClear=Math.max(flightRoof(x,flightZ,1.9),flightRoof(lookAheadX,flightZ,1.9));
+        const flightY=Math.max(sandElevation(flightZ,x)+3.0+.22*Math.cos(phase*3),roofClear>0?roofClear+1.6:0);
         const approachY=bat.positioned?root.position.y+T.MathUtils.clamp(flightY-root.position.y,-4*wildlifeDt,6*wildlifeDt):flightY;
         animalTarget.set(x,approachY,flightZ);
-        if(bat.positioned)moveWildlife(root,animalTarget,.26);
+        if(bat.positioned)moveWildlife(root,animalTarget,1.6);
         else{root.position.copy(animalTarget);bat.positioned=true;}
         const lateralSpeed=-.95*.19*Math.sin(phase)+(batDetour-previousDetour)/Math.max(wildlifeDt,.001);
         const heading=Math.atan2(14*.19*Math.cos(phase),lateralSpeed);
