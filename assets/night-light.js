@@ -115,27 +115,42 @@ async function showReport(place) {
     const sourcesSub = document.createElement('p');
     sourcesSub.className = 'nl-section-sub';
     sourcesSub.textContent = 'OpenStreetMap tags within a ~1.3 km window (incomplete coverage).';
-    const list = document.createElement('div');
-    list.className = 'nl-sources-list';
+    const cards = document.createElement('div');
+    cards.className = 'nl-sources-cards';
+    const icons = {
+      lamp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6M12 21V5a2 2 0 0 1 2-2h4"/><path d="M16 7h4l-1-3h-2z"/></svg>',
+      bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2Z"/></svg>',
+      rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 12h18"/></svg>',
+      parking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>',
+      building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 13v.01M9 17v.01"/></svg>',
+    };
     const items = [
-      ['Mapped street lamps', data.sources?.mappedLamps],
-      ['Other mapped light sources', data.sources?.mappedLighting],
-      ['Lit outdoor recreation', data.sources?.litRecreation],
-      ['Parking areas (possible contributors)', data.sources?.parking],
-      ['Commercial or industrial zones', data.sources?.commercialOrIndustrial],
+      ['Street lamps', data.sources?.mappedLamps, icons.lamp],
+      ['Other lights', data.sources?.mappedLighting, icons.bulb],
+      ['Lit recreation', data.sources?.litRecreation, icons.rec],
+      ['Parking areas', data.sources?.parking, icons.parking],
+      ['Commercial / industrial', data.sources?.commercialOrIndustrial, icons.building],
     ];
-    for (const [label, count] of items) {
-      const row = document.createElement('div');
-      row.className = 'nl-source-row';
-      if (typeof count === 'number' && count > 0) row.dataset.nonzero = 'true';
-      const name = document.createElement('span');
-      name.textContent = label;
+    for (const [label, count, svg] of items) {
+      const card = document.createElement('div');
+      card.className = 'nl-source-card';
+      if (typeof count === 'number' && count > 0) card.dataset.nonzero = 'true';
+      const top = document.createElement('div');
+      top.className = 'nl-source-card-top';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'nl-source-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.innerHTML = svg;
       const num = document.createElement('strong');
       num.textContent = count ?? '—';
-      row.append(name, num);
-      list.append(row);
+      top.append(iconWrap, num);
+      const name = document.createElement('span');
+      name.className = 'nl-source-card-label';
+      name.textContent = label;
+      card.append(top, name);
+      cards.append(card);
     }
-    sourcesWrap.append(sourcesTitle, sourcesSub, list);
+    sourcesWrap.append(sourcesTitle, sourcesSub, cards);
     results.append(radBlock, sourcesWrap);
 
     aiPanel.hidden = false;

@@ -307,10 +307,25 @@
   .nl-sources-wrap{display:grid;gap:4px}
   .nl-section-label{font:600 13px/1.35 system-ui;color:#111827;margin:0 0 2px}
   .nl-section-sub{font:400 12px/1.35 system-ui;color:#6b7280;margin:0 0 6px}
-  .nl-sources-list{border-top:1px solid #e5e7eb}
-  .nl-source-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid #eef0f3;font:13.5px/1.3 system-ui;color:#374151}
-  .nl-source-row strong{font:700 14px/1 system-ui;color:#111827;font-variant-numeric:tabular-nums}
-  .nl-source-row[data-nonzero="true"] strong{color:#1865f2}
+  .nl-sources-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+  .nl-source-card{display:grid;gap:6px;padding:10px 12px;background:#ffffff;border:1px solid #e2e6ec;border-radius:6px;align-content:space-between}
+  .nl-source-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .nl-source-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:#f3f4f6;color:#4b5563;flex:none}
+  .nl-source-icon svg{width:16px;height:16px}
+  .nl-source-card strong{font:700 20px/1 system-ui;color:#111827;font-variant-numeric:tabular-nums}
+  .nl-source-card-label{font:500 12.5px/1.25 system-ui;color:#4b5563}
+  .nl-source-card[data-nonzero="true"]{background:#f4f8ff;border-color:#a5c2f7}
+  .nl-source-card[data-nonzero="true"] .nl-source-icon{background:#dce9fe;color:#1865f2}
+  .nl-source-card[data-nonzero="true"] strong{color:#1865f2}
+  #closeupBanner{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:6px 8px 6px 12px;background:rgba(16,18,22,.82);border:1.5px solid rgba(255,255,255,.32);box-shadow:0 0 0 1px rgba(0,0,0,.78),0 6px 20px rgba(0,0,0,.4);color:#fff;font:600 12px/1.25 system-ui;text-shadow:0 1px 2px #000}
+  #closeupBanner[hidden]{display:none}
+  .stage:has(#missionPanel:not([hidden])) #closeupBanner{top:auto;bottom:14px}
+  #closeupLabel{color:#ffe5a2;font-weight:700;white-space:nowrap}
+  .closeup-keys{color:rgba(255,255,255,.88);font-weight:500;white-space:nowrap}
+  #closeupBanner kbd{display:inline-block;padding:1px 5px;margin:0 1px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);font:700 11px/1.2 system-ui;color:#fff}
+  #exitCloseup{padding:4px 8px;background:rgba(185,54,50,.42);border:1px solid rgba(255,148,142,.55);border-radius:0;color:#ffe4e1;font:700 11.5px/1 system-ui;white-space:nowrap}
+  #exitCloseup:hover{background:rgba(215,64,58,.68);border-color:#ffb4ae;color:#fff}
+  @media(max-width:620px){#closeupBanner{flex-wrap:wrap;justify-content:center;gap:6px;font-size:11px}}
   #nightLightAI{background:#f7faff;border:1px solid #d4e2fa;border-radius:6px;padding:14px 16px;display:grid;gap:10px}
   #nightLightAI[hidden]{display:none}
   .nl-ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -500,6 +515,7 @@
         <li style="--species:#ff9a85" data-animal="crab" title="Right-click for a crab close-up"><span aria-hidden="true">🦀</span> Crabs <strong id="count-crab">—</strong></li>
       </ul>
       <div id="skyCountCard" hidden><span aria-hidden="true">✦</span><strong id="skyCountValue">—</strong><small>visible stars</small></div>
+      <div id="closeupBanner" role="status" hidden><span id="closeupLabel">Animal close-up</span><span class="closeup-keys">Press <kbd>Q</kbd> or <kbd>Esc</kbd> to exit</span><button type="button" id="exitCloseup">Exit ×</button></div>
       <div id="animalContextMenu" role="menu" hidden><button type="button" role="menuitem">View close-up</button></div>
       <output id="nightCash" hidden aria-label="Night earnings"></output>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
@@ -761,7 +777,7 @@
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=5"></script>
+<script defer src="assets/night-light.js?v=6"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];
@@ -4645,13 +4661,17 @@
     $('replayRouteOverview').disabled=false;
     trialButton.onclick=()=>replay(true);
     $('exitFieldTrial').onclick=()=>replay(false);
-    function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks){
+    const closeupBanner=$('closeupBanner'),closeupLabel=$('closeupLabel');
+    $('exitCloseup').onclick=()=>{overview();updateObserverControls();};
+    function watch(animal,x,y,z,targetHeight=0,showTracks=false,followHeading=showTracks,label='Animal close-up'){
       if(!animal)return;
       clearBirdDemo();
       if(activeView!=='model')showView('model');
       ground=false;placingPole=false;updateObserverControls();
       if(!followingWildlife)wildlifeLightingView.copy(camera.position);
       followingWildlife=animal;focusOffset.set(x,y,z);focusHeight=targetHeight;
+      closeupLabel.textContent=label;
+      closeupBanner.hidden=false;
       focusMinDistance=focusOffset.length()*.55;
       focusOrbit.setFromVector3(focusOffset);
       $('viewHint').textContent=matchMedia('(pointer:coarse)').matches
@@ -4787,7 +4807,7 @@
       const {cutoff}=starThreshold(glow);
       return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
     }
-    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling')return watch(hatchlings[0]?.turtle,.092,.105,-.17,.008,true);if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035);if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004)}};
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling')return watch(hatchlings[0]?.turtle,.092,.105,-.17,.008,true,true,'Hatchling close-up');if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035,false,false,'Crab close-up');if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004,false,false,'Firefly close-up')}};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
@@ -5404,6 +5424,7 @@
       movingSand.flush();
       nest.visible=!followingWildlife&&!fieldTrial;
       trialArena.visible=fieldTrial;
+      if(closeupBanner.hidden===Boolean(followingWildlife))closeupBanner.hidden=!followingWildlife;
       wildlifeFill.intensity=followingWildlife?1.2:0;
       if(followingWildlife){
         focusMotion.subVectors(followingWildlife.position,previousFocusPosition);
