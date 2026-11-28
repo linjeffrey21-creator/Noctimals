@@ -263,68 +263,72 @@
     #environmentTopics{padding:2px 4px}
     #environmentTopics button{font-size:11px}
   }
-  #nightLightReport{width:min(600px,calc(100% - 24px));max-height:86dvh;overflow:auto;background:#f7f4eb;color:#1f2328;border:1px solid #b5ad9d;border-radius:0;padding:0;box-shadow:0 18px 48px rgba(5,10,20,.5)}
-  #nightLightReport::backdrop{background:rgba(7,12,22,.72);backdrop-filter:blur(4px)}
-  .nl-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#fffdf7;border-bottom:1px solid #ddd6c7}
+  #nightLightReport{width:min(580px,calc(100% - 24px));max-height:86dvh;overflow:auto;background:#ffffff;color:#21242c;border:1px solid #d1d5db;border-radius:6px;padding:0;box-shadow:0 16px 40px rgba(15,23,42,.28);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+  #nightLightReport::backdrop{background:rgba(15,23,42,.56)}
+  .nl-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:#ffffff;border-bottom:1px solid #e5e7eb}
   .nl-title-wrap{display:flex;align-items:center;gap:10px}
-  .nl-moon-badge{width:32px;height:32px;display:grid;place-items:center;background:#1a2230;color:#ffe29d;flex:none}
-  .nl-moon-badge svg{width:18px;height:18px}
-  #nightLightReport h2{margin:0;font:700 18px/1.2 Georgia,serif;color:#1b2026}
-  .nl-subtitle{margin:2px 0 0;font:500 11.5px/1.3 system-ui;color:#5c615b}
-  #closeNightLight{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;background:transparent;border:1px solid #d2cbbd;color:#3d4240;border-radius:0}
-  #closeNightLight:hover{background:#ece6d8;color:#111}
-  .nl-body{padding:16px 18px;display:grid;gap:14px}
+  .nl-moon-badge{width:30px;height:30px;display:grid;place-items:center;background:#eef4ff;color:#1865f2;border-radius:6px;flex:none}
+  .nl-moon-badge svg{width:17px;height:17px}
+  #nightLightReport h2{margin:0;font:700 18px/1.25 system-ui,-apple-system,sans-serif;color:#111827}
+  .nl-subtitle{margin:2px 0 0;font:400 13px/1.35 system-ui;color:#5f6672}
+  #closeNightLight{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;background:transparent;border:1px solid transparent;border-radius:4px;color:#4b5563}
+  #closeNightLight:hover{background:#f3f4f6;color:#111827}
+  .nl-body{padding:18px 20px 20px;display:grid;gap:18px}
   .nl-search-form{display:grid;gap:6px}
-  .nl-search-form label{font:700 10.5px/1.2 system-ui;letter-spacing:.07em;text-transform:uppercase;color:#62655d}
-  .nl-search-row{display:flex;gap:6px;flex-wrap:wrap}
-  #nightLightReport .nl-search-row input{flex:1 1 200px;min-width:0;margin:0;padding:8px 10px;background:#fffdf7;border:1px solid #bdb5a5;border-radius:0;font:13px system-ui;color:#1f2328}
-  #nightLightReport .nl-search-row button{padding:8px 12px;border-radius:0;font:600 12.5px system-ui;white-space:nowrap}
-  #nightLightReport .nl-search-row button[type=submit]{background:#222a36;color:#fff;border:1px solid #222a36}
-  #nightLightReport .nl-search-row button[type=submit]:hover{background:#313d4f}
-  #nightLightRockaway{background:#fffdf7;color:#7d2028;border:1px solid #c9b7b0}
-  #nightLightRockaway:hover{background:#f5ece8;border-color:#7d2028}
-  .nl-status{margin:0;font:600 13px/1.35 system-ui;color:#2c3338}
+  .nl-search-form label{font:600 13px/1.3 system-ui;color:#21242c}
+  .nl-search-row{display:flex;gap:8px;flex-wrap:wrap}
+  #nightLightReport .nl-search-row input{flex:1 1 200px;min-width:0;margin:0;padding:8px 11px;background:#ffffff;border:1px solid #c6cbd2;border-radius:4px;font:14px system-ui;color:#111827}
+  #nightLightReport .nl-search-row input:focus{border-color:#1865f2;outline:2px solid rgba(24,101,242,.2);outline-offset:0}
+  #nightLightReport .nl-search-row button{padding:8px 14px;border-radius:4px;font:600 13px system-ui;white-space:nowrap}
+  #nightLightReport .nl-search-row button[type=submit]{background:#1865f2;color:#ffffff;border:1px solid #1865f2}
+  #nightLightReport .nl-search-row button[type=submit]:hover{background:#1252c9;border-color:#1252c9}
+  #nightLightRockaway{background:#ffffff;color:#1865f2;border:1px solid #b8cef8}
+  #nightLightRockaway:hover{background:#f0f6ff;border-color:#1865f2}
+  .nl-status{margin:0;font:700 15px/1.35 system-ui;color:#111827}
   .nl-status:empty{display:none}
   #nightLightPlaces{display:grid;gap:4px}
   #nightLightPlaces:empty{display:none}
-  #nightLightPlaces button{text-align:left;padding:8px 10px;background:#fffdf7;border:1px solid #d6cfc0;border-radius:0;font:12.5px system-ui;color:#1f2328}
-  #nightLightPlaces button:hover{background:#efe9da;border-color:#9e9584}
-  #nightLightResults{display:grid;gap:12px;margin:0}
+  #nightLightPlaces button{text-align:left;padding:9px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:4px;font:13.5px system-ui;color:#1f2937}
+  #nightLightPlaces button:hover{background:#eef4ff;border-color:#93b4f5;color:#1246a8}
+  #nightLightResults{display:grid;gap:16px;margin:0}
   #nightLightResults:empty{display:none}
-  .nl-kpis{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
-  .nl-kpi{background:#fffdf7;border:1px solid #d6cfc0;padding:10px 12px;display:grid;gap:3px;align-content:start}
-  .nl-kpi-label{font:700 10px/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase;color:#666960}
-  .nl-kpi-value{font:700 22px/1.15 system-ui;color:#1b2228;font-variant-numeric:tabular-nums}
-  .nl-kpi-unit{font:600 11px/1.2 system-ui;color:#5a605a}
-  .nl-badge{display:inline-block;width:fit-content;margin-top:3px;padding:2px 6px;font:700 10px/1.2 system-ui;letter-spacing:.03em;text-transform:uppercase}
-  .nl-badge-high{background:#f8dfdc;color:#8a1f1c;border:1px solid #e2b4ae}
-  .nl-badge-med{background:#faecd1;color:#7c4f0a;border:1px solid #e2c896}
-  .nl-badge-low{background:#dfefe3;color:#1d5c33;border:1px solid #b5d6be}
-  .nl-sources-wrap{display:grid;gap:6px}
-  .nl-section-label{font:700 10px/1.2 system-ui;letter-spacing:.07em;text-transform:uppercase;color:#62655d;margin:0}
-  .nl-sources-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .nl-source-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#fffdf7;border:1px solid #dcd5c7;font:500 12px/1.25 system-ui;color:#323735}
-  .nl-source-tile strong{font:700 14px/1 system-ui;color:#1b2228;font-variant-numeric:tabular-nums}
-  .nl-source-tile[data-nonzero="true"]{border-left:3px solid #b36b1a;background:#fffbf0}
-  #nightLightAI{background:#fffdf7;border:1px solid #cfc6b5;border-left:3px solid #7d2028;padding:12px 14px;display:grid;gap:10px}
+  .nl-radiance-block{display:grid;gap:10px;padding:14px 16px;background:#f8f9fb;border:1px solid #e2e6ec;border-radius:6px}
+  .nl-radiance-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .nl-radiance-heading{font:600 13px/1.3 system-ui;color:#374151}
+  .nl-radiance-reading{display:flex;align-items:baseline;gap:6px}
+  .nl-radiance-num{font:700 24px/1.1 system-ui;color:#111827;font-variant-numeric:tabular-nums}
+  .nl-radiance-unit{font:500 12.5px/1.2 system-ui;color:#5f6672}
+  .nl-scale-wrap{display:grid;gap:6px}
+  .nl-scale-track{position:relative;height:8px;border-radius:999px;background:linear-gradient(90deg,#1f3a5f 0%,#2d70b3 30%,#e6a128 65%,#d64545 100%)}
+  .nl-scale-pin{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#ffffff;border:3px solid #111827;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .nl-scale-ticks{display:flex;justify-content:space-between;font:500 11px/1.2 system-ui;color:#5f6672;font-variant-numeric:tabular-nums}
+  .nl-terrain-row{display:flex;gap:18px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #e5e7eb;font:13px/1.35 system-ui;color:#4b5563}
+  .nl-terrain-row strong{color:#111827;font-variant-numeric:tabular-nums}
+  .nl-sources-wrap{display:grid;gap:4px}
+  .nl-section-label{font:600 13px/1.35 system-ui;color:#111827;margin:0 0 2px}
+  .nl-section-sub{font:400 12px/1.35 system-ui;color:#6b7280;margin:0 0 6px}
+  .nl-sources-list{border-top:1px solid #e5e7eb}
+  .nl-source-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid #eef0f3;font:13.5px/1.3 system-ui;color:#374151}
+  .nl-source-row strong{font:700 14px/1 system-ui;color:#111827;font-variant-numeric:tabular-nums}
+  .nl-source-row[data-nonzero="true"] strong{color:#1865f2}
+  #nightLightAI{background:#f7faff;border:1px solid #d4e2fa;border-radius:6px;padding:14px 16px;display:grid;gap:10px}
   #nightLightAI[hidden]{display:none}
   .nl-ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .nl-ai-title{display:flex;align-items:center;gap:6px;font:700 13px/1.2 system-ui;color:#1d2228}
-  .nl-ai-title span{color:#7d2028}
-  #nightLightExplain{padding:7px 13px;background:#7d2028;color:#fff;border:1px solid #7d2028;border-radius:0;font:600 12.5px system-ui}
-  #nightLightExplain:hover:not(:disabled){background:#61171e}
-  #nightLightExplain:disabled{opacity:.65}
-  #nightLightAnswer{margin:0;font:13px/1.55 system-ui;color:#22262b;white-space:pre-line}
+  .nl-ai-title{font:700 14px/1.3 system-ui;color:#111827}
+  #nightLightExplain{padding:7px 14px;background:#1865f2;color:#ffffff;border:1px solid #1865f2;border-radius:4px;font:600 13px system-ui}
+  #nightLightExplain:hover:not(:disabled){background:#1252c9;border-color:#1252c9}
+  #nightLightExplain:disabled{opacity:.6}
+  #nightLightAnswer{margin:0;font:14px/1.6 system-ui;color:#21242c;white-space:pre-line}
   #nightLightAnswer:empty{display:none}
-  .nl-model-tag{display:inline-block;margin-top:6px;padding:2px 7px;background:#efe9da;border:1px solid #d5ccb9;font:600 10.5px/1.3 system-ui;color:#50544e}
-  .nl-key-details{font:11.5px/1.4 system-ui;color:#5a5e58;border-top:1px solid #e6dfd1;padding-top:8px}
-  .nl-key-details summary{cursor:pointer;font-weight:600;color:#4f544f}
-  .nl-key-details input{width:100%;margin:6px 0 4px;padding:7px 9px;background:#faf7ef;border:1px solid #c2baa9;border-radius:0;font:12.5px system-ui}
-  .nl-key-details p{margin:4px 0 0;font-size:11px;color:#62665f}
-  .nl-footnotes{border-top:1px solid #dfd8c9;padding-top:10px;font:11px/1.45 system-ui;color:#61655e}
-  .nl-footnotes summary{cursor:pointer;font-weight:600;color:#4f544f}
+  .nl-model-tag{display:block;margin-top:8px;font:500 12px/1.3 system-ui;color:#5f6672}
+  .nl-key-details{font:12px/1.4 system-ui;color:#5f6672;border-top:1px solid #dfe8f7;padding-top:8px}
+  .nl-key-details summary{cursor:pointer;font-weight:500;color:#4b5563}
+  .nl-key-details input{width:100%;margin:6px 0 4px;padding:7px 9px;background:#ffffff;border:1px solid #c6cbd2;border-radius:4px;font:13px system-ui}
+  .nl-key-details p{margin:4px 0 0;font-size:11.5px;color:#6b7280}
+  .nl-footnotes{border-top:1px solid #e5e7eb;padding-top:10px;font:12px/1.5 system-ui;color:#6b7280}
+  .nl-footnotes summary{cursor:pointer;font-weight:500;color:#4b5563}
   .nl-footnotes p{margin:6px 0 0}
-  @media(max-width:520px){.nl-kpis,.nl-sources-grid{grid-template-columns:1fr}}
+  .nl-footnotes a{color:#1865f2}
   #openNightLight,#openSettings{min-width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
   #openSettings{font-size:20px;line-height:1}
   .header-moon-icon{width:18px;height:18px;display:block}
@@ -739,8 +743,8 @@
     <div id="nightLightResults"></div>
     <div id="nightLightAI" hidden>
       <div class="nl-ai-head">
-        <div class="nl-ai-title"><span aria-hidden="true">✦</span> AI Lighting Interpretation</div>
-        <button type="button" id="nightLightExplain">Explain with AI</button>
+        <div class="nl-ai-title">What do these readings mean?</div>
+        <button type="button" id="nightLightExplain">Explain with Gemini</button>
       </div>
       <div id="nightLightAnswer" role="status"></div>
       <details id="nightLightKeyDetails" class="nl-key-details">
@@ -751,13 +755,13 @@
       </details>
     </div>
     <details class="nl-footnotes">
-      <summary>Data sources &amp; measurement notes</summary>
+      <summary>About these measurements</summary>
       <p>Search text goes to the location lookup service (try a public landmark to keep your address private). Satellite radiance covers roughly 500 m at the equator and cannot measure street-level lux or individual lamps. OpenStreetMap counts cover a ~1.3 km window and may be incomplete.</p>
       <p><a href="https://www.arcgis.com/home/item.html?id=edabcbb5407547f5bc883018eb6e7986" target="_blank" rel="noopener">VIIRS monthly composite</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Elevation data</a></p>
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=4"></script>
+<script defer src="assets/night-light.js?v=5"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];

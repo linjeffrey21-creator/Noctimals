@@ -31,33 +31,11 @@ function resetReport(message) {
   return revision;
 }
 
-function radianceBadge(radiance) {
-  if (radiance == null) return null;
-  if (radiance >= 40) return { text: 'Very bright', cls: 'nl-badge nl-badge-high' };
-  if (radiance >= 10) return { text: 'Moderate glow', cls: 'nl-badge nl-badge-med' };
-  return { text: 'Darker sky', cls: 'nl-badge nl-badge-low' };
-}
-
-function createKpi(label, value, unit, badge) {
-  const card = document.createElement('div');
-  card.className = 'nl-kpi';
-  const lbl = document.createElement('span');
-  lbl.className = 'nl-kpi-label';
-  lbl.textContent = label;
-  const val = document.createElement('strong');
-  val.className = 'nl-kpi-value';
-  val.textContent = value;
-  const sub = document.createElement('span');
-  sub.className = 'nl-kpi-unit';
-  sub.textContent = unit;
-  card.append(lbl, val, sub);
-  if (badge) {
-    const tag = document.createElement('span');
-    tag.className = badge.cls;
-    tag.textContent = badge.text;
-    card.append(tag);
-  }
-  return card;
+function radiancePosition(radiance) {
+  // Log scale from 0.2 to 150 nW/cm^2/sr mapped to 0%..100%
+  const clamped = Math.max(0.2, Math.min(150, radiance));
+  const pos = (Math.log10(clamped) - Math.log10(0.2)) / (Math.log10(150) - Math.log10(0.2));
+  return Math.max(2, Math.min(98, pos * 100));
 }
 
 function renderAnswer(text, modelLabel) {
@@ -68,7 +46,7 @@ function renderAnswer(text, modelLabel) {
   if (modelLabel) {
     const tag = document.createElement('span');
     tag.className = 'nl-model-tag';
-    tag.textContent = 'Explained with ' + modelLabel;
+    tag.textContent = 'Answered by ' + modelLabel;
     explanation.append(tag);
   }
 }
@@ -80,41 +58,85 @@ async function showReport(place) {
     if (revision !== current) return;
     status.textContent = place.label;
 
-    const kpis = document.createElement('div');
-    kpis.className = 'nl-kpis';
-    kpis.append(
-      createKpi('Dec 2025 Radiance', data.radiance == null ? '—' : data.radiance.toFixed(2), 'nW/cm²/sr · ~500 m', radianceBadge(data.radiance)),
-      createKpi('Surface Elevation', data.elevation == null ? '—' : data.elevation + ' m', 'Model estimate'),
-      createKpi('Height Range', data.relief == null ? '—' : data.relief + ' m', '5 nearby samples')
-    );
+    const radBlock = document.createElement('div');
+    radBlock.className = 'nl-radiance-block';
+    const radTop = document.createElement('div');
+    radTop.className = 'nl-radiance-top';
+    const radHeading = document.createElement('span');
+    radHeading.className = 'nl-radiance-heading';
+    radHeading.textContent = 'December 2025 satellite radiance';
+    const radReading = document.createElement('div');
+    radReading.className = 'nl-radiance-reading';
+    const radNum = document.createElement('strong');
+    radNum.className = 'nl-radiance-num';
+    radNum.textContent = data.radiance == null ? 'Unavailable' : data.radiance.toFixed(2);
+    const radUnit = document.createElement('span');
+    radUnit.className = 'nl-radiance-unit';
+    radUnit.textContent = data.radiance == null ? '' : 'nW/cm²/sr';
+    radReading.append(radNum, radUnit);
+    radTop.append(radHeading, radReading);
+    radBlock.append(radTop);
+
+    if (data.radiance != null) {
+      const scaleWrap = document.createElement('div');
+      scaleWrap.className = 'nl-scale-wrap';
+      const track = document.createElement('div');
+      track.className = 'nl-scale-track';
+      track.setAttribute('aria-hidden', 'true');
+      const pin = document.createElement('span');
+      pin.className = 'nl-scale-pin';
+      pin.style.left = radiancePosition(data.radiance).toFixed(1) + '%';
+      track.append(pin);
+      const ticks = document.createElement('div');
+      ticks.className = 'nl-scale-ticks';
+      for (const label of ['Dark (< 1)', 'Suburban (~5)', 'Urban (~25)', 'Bright city (80+)']) {
+        const span = document.createElement('span');
+        span.textContent = label;
+        ticks.append(span);
+      }
+      scaleWrap.append(track, ticks);
+      radBlock.append(scaleWrap);
+    }
+
+    const terrainRow = document.createElement('div');
+    terrainRow.className = 'nl-terrain-row';
+    const elevItem = document.createElement('span');
+    elevItem.append('Elevation: ', Object.assign(document.createElement('strong'), { textContent: data.elevation == null ? 'Unavailable' : data.elevation + ' m' }));
+    const reliefItem = document.createElement('span');
+    reliefItem.append('Height range (5 nearby samples): ', Object.assign(document.createElement('strong'), { textContent: data.relief == null ? 'Unavailable' : data.relief + ' m' }));
+    terrainRow.append(elevItem, reliefItem);
+    radBlock.append(terrainRow);
 
     const sourcesWrap = document.createElement('div');
     sourcesWrap.className = 'nl-sources-wrap';
     const sourcesTitle = document.createElement('p');
     sourcesTitle.className = 'nl-section-label';
-    sourcesTitle.textContent = 'Nearby OpenStreetMap features (~1.3 km window)';
-    const grid = document.createElement('div');
-    grid.className = 'nl-sources-grid';
+    sourcesTitle.textContent = 'Nearby mapped features';
+    const sourcesSub = document.createElement('p');
+    sourcesSub.className = 'nl-section-sub';
+    sourcesSub.textContent = 'OpenStreetMap tags within a ~1.3 km window (incomplete coverage).';
+    const list = document.createElement('div');
+    list.className = 'nl-sources-list';
     const items = [
       ['Mapped street lamps', data.sources?.mappedLamps],
-      ['Other light sources', data.sources?.mappedLighting],
+      ['Other mapped light sources', data.sources?.mappedLighting],
       ['Lit outdoor recreation', data.sources?.litRecreation],
-      ['Parking areas', data.sources?.parking],
-      ['Commercial / industrial', data.sources?.commercialOrIndustrial],
+      ['Parking areas (possible contributors)', data.sources?.parking],
+      ['Commercial or industrial zones', data.sources?.commercialOrIndustrial],
     ];
     for (const [label, count] of items) {
-      const tile = document.createElement('div');
-      tile.className = 'nl-source-tile';
-      if (typeof count === 'number' && count > 0) tile.dataset.nonzero = 'true';
+      const row = document.createElement('div');
+      row.className = 'nl-source-row';
+      if (typeof count === 'number' && count > 0) row.dataset.nonzero = 'true';
       const name = document.createElement('span');
       name.textContent = label;
       const num = document.createElement('strong');
       num.textContent = count ?? '—';
-      tile.append(name, num);
-      grid.append(tile);
+      row.append(name, num);
+      list.append(row);
     }
-    sourcesWrap.append(sourcesTitle, grid);
-    results.append(kpis, sourcesWrap);
+    sourcesWrap.append(sourcesTitle, sourcesSub, list);
+    results.append(radBlock, sourcesWrap);
 
     aiPanel.hidden = false;
     keyField.placeholder = data.aiEnabled ? 'Optional (site key active)' : 'Paste your Gemini API key';
