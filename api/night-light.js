@@ -67,10 +67,16 @@ async function explain(input) {
   const endpoint = key.startsWith('AQ.')
     ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent'
     : 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-  const data = await json(endpoint,{}, {
+  const options = {
     method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,thinkingConfig:{thinkingBudget:0}}}),
-  });
+  };
+  let data;
+  try { data = await json(endpoint, {}, options); }
+  catch (error) {
+    if (!key.startsWith('AQ.') || ![401,403].includes(error.providerStatus)) throw error;
+    data = await json('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {}, options);
+  }
   return data.candidates?.[0]?.content?.parts?.map(part=>part.text || '').join('').trim() || null;
 }
 
