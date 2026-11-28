@@ -249,7 +249,7 @@
   .mission-goal-result[data-met="false"]{color:var(--collar-dark)}
   .mission-goals{margin:6px 0 0;padding-inline-start:20px}
   .panel-nav{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:2px;padding:6px 4px}
-  #environmentTab,#wildlifeTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:11px;padding:5px}
+  #environmentTab{display:flex;align-items:center;gap:4px;text-align:left;font-size:11px;padding:5px}
   .panel-nav .activity-icon{width:15px;height:15px}
   #aboutTab{justify-self:end;padding:5px}
   #environmentTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px 10px;border-bottom:1px solid var(--edge)}
@@ -341,10 +341,14 @@
   #missionPanel .mission-metric strong{font-size:14px}
   #missionPanel #missionStarNote,#missionPanel #missionStarBest{font-size:10px}
   #missionPanel #missionResults{margin:4px 0 0;font-size:10px}
-  #wildlifeCounts{position:absolute;z-index:2;top:112px;right:12px;display:grid;gap:3px;list-style:none;margin:0;padding:0;color:#f2f3ed;text-shadow:0 1px 3px #000,0 0 5px #000;font:500 10px/1.15 system-ui;pointer-events:none}
+  #wildlifeCounts{position:absolute;z-index:2;top:50%;translate:0 -50%;right:12px;display:grid;gap:4px;list-style:none;margin:0;padding:8px;color:#f2f3ed;text-shadow:0 1px 3px #000,0 0 5px #000;font:500 11px/1.15 system-ui;pointer-events:auto;background:#10172270}
   #wildlifeCounts li{display:grid;grid-template-columns:15px auto 20px;gap:4px;align-items:center;min-height:16px}
   #wildlifeCounts li>span{font-size:12px;text-align:center}
   #wildlifeCounts strong{color:var(--species);text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+  #wildlifeCounts li{cursor:context-menu}#wildlifeCounts li:hover{background:#ffffff20}
+  .environment-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.environment-card{padding:10px;border:1px solid var(--edge);background:#fff9}.environment-card h2{display:flex;align-items:center;justify-content:space-between}.environment-card .scene-time{display:block!important;margin:4px 0}.environment-card .scene-time[hidden]{display:none!important}
+  #skyCountCard{position:absolute;right:12px;top:calc(50% + 118px);display:flex;align-items:center;gap:6px;padding:5px 8px;color:#fff;background:#10172270;border-radius:4px;font:11px system-ui;text-shadow:0 1px 3px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font-size:16px;color:#ffe5a2}#skyCountCard small{font-size:10px}
+  #wildlifePlayback{position:absolute;z-index:3;right:12px;top:calc(50% + 158px);font-size:10px;padding:4px 7px}
   .stage:has(#missionPanel:not([hidden])):not([data-game-placement="true"]) #fixturePlacement{display:none}
   @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:72px;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 17px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
 </style>
@@ -367,13 +371,15 @@
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <ul id="wildlifeCounts" aria-label="Animals in the scene" hidden>
-        <li style="--species:#5de7ee"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
-        <li style="--species:#bd9eff"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
-        <li style="--species:#ffd477"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
-        <li style="--species:#95e795"><span aria-hidden="true">🐦</span> Plovers <strong id="count-plovers">—</strong></li>
-        <li style="--species:#e9ff75"><span aria-hidden="true">✦</span> Fireflies <strong id="count-firefly">—</strong></li>
-        <li style="--species:#ff9a85"><span aria-hidden="true">🦀</span> Crabs <strong id="count-crab">—</strong></li>
+        <li style="--species:#5de7ee" data-animal="hatchling" title="Right-click to follow a hatchling"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
+        <li style="--species:#bd9eff" data-animal="bat" title="Right-click to follow a bat"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
+        <li style="--species:#ffd477" data-animal="moth" title="Right-click to follow a moth"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
+        <li style="--species:#95e795" data-animal="plover" title="Right-click to follow a plover"><span aria-hidden="true">🐦</span> Plovers <strong id="count-plovers">—</strong></li>
+        <li style="--species:#e9ff75" data-animal="firefly" title="Right-click to follow a firefly"><span aria-hidden="true">✦</span> Fireflies <strong id="count-firefly">—</strong></li>
+        <li style="--species:#ff9a85" data-animal="crab" title="Right-click to follow a crab"><span aria-hidden="true">🦀</span> Crabs <strong id="count-crab">—</strong></li>
       </ul>
+      <div id="skyCountCard" hidden><span aria-hidden="true">✦</span><strong id="skyCountValue">—</strong><small>visible stars</small></div>
+      <button id="wildlifePlayback" type="button" aria-pressed="false">▶ Play animals</button>
       <output id="nightCash" hidden aria-label="Night earnings"></output>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
       <div class="mission-heading">
@@ -434,9 +440,8 @@
     </section>
     <aside id="inspector" aria-label="Simulation controls">
       <nav class="panel-nav" aria-label="Simulation sections">
-        <button id="wildlifeTab" type="button" aria-controls="environmentTopics" aria-pressed="true"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><ellipse cx="11" cy="12" rx="5.5" ry="4.4"/><circle cx="19" cy="12" r="1.5"/><path d="m7 9-3-2m3 8-3 2m10-8 1-2m-1 8 1 2M5 12H2"/></svg> Wildlife</button>
         <button id="lightingTab" type="button" data-panel="fixtures" aria-controls="panel-fixtures" aria-pressed="false">Lighting</button>
-        <button id="environmentTab" type="button" aria-controls="environmentTopics" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a5.5 5.5 0 1 0 3.7 8.7A5.6 5.6 0 0 1 10 2Z"/><path fill="currentColor" d="m18.5 4 .65 1.85L21 6.5l-1.85.65L18.5 9l-.65-1.85L16 6.5l1.85-.65Z"/><path d="M3 16q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg> Environment</button>
+        <button id="environmentTab" type="button" data-panel="environment" aria-controls="panel-environment" aria-pressed="false"><svg class="activity-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a5.5 5.5 0 1 0 3.7 8.7A5.6 5.6 0 0 1 10 2Z"/><path fill="currentColor" d="m18.5 4 .65 1.85L21 6.5l-1.85.65L18.5 9l-.65-1.85L16 6.5l1.85-.65Z"/><path d="M3 16q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg> Environment</button>
         <button id="aboutTab" type="button" data-panel="research" aria-controls="panel-research" aria-pressed="false">About</button>
       </nav>
       <nav id="environmentTopics" aria-label="Wildlife topics">
@@ -637,29 +642,38 @@
   }
   showInspector(!matchMedia('(max-width:760px)').matches);
   inspectorToggle.onclick=()=>showInspector(inspector.hidden);
-  let wildlifeTopic='lighting',environmentTopic='ocean';
+  const animalList=document.getElementById('wildlifeCounts');
+  animalList.addEventListener('contextmenu',event=>{const row=event.target.closest('[data-animal]');if(!row)return;event.preventDefault();window.nightShift3D?.watchAnimal(row.dataset.animal)});
+  document.getElementById('wildlifePlayback').onclick=event=>{const playing=window.nightShift3D?.toggleWildlife()??false;event.currentTarget.textContent=playing?'Ⅱ Pause animals':'▶ Play animals';event.currentTarget.setAttribute('aria-pressed',String(playing))};
+  let environmentTopic='environment';
   const topicNav=document.getElementById('environmentTopics');
+  const environmentPanel=document.createElement('section');
+  environmentPanel.id='panel-environment';environmentPanel.className='control-panel';environmentPanel.setAttribute('aria-label','Environment');environmentPanel.hidden=true;
+  const environmentGrid=document.createElement('div');environmentGrid.className='environment-grid';
+  const skyCard=document.createElement('article'),oceanCard=document.createElement('article');skyCard.className=oceanCard.className='environment-card';skyCard.append(Object.assign(document.createElement('h2'),{textContent:'Time & sky'}));oceanCard.append(Object.assign(document.createElement('h2'),{textContent:'Ocean'}));
+  const addEnvironmentInfo=(card,label,message)=>{const details=document.createElement('details');details.className='wildlife-info';const summary=document.createElement('summary');summary.textContent='i';summary.setAttribute('aria-label',label);const copy=document.createElement('div');copy.className='wildlife-info-content';copy.textContent=message;details.append(summary,copy);card.querySelector('h2').append(details)};
+  addEnvironmentInfo(skyCard,'About time and sky','Sky position follows local time. Star counts estimate visibility from this camera view.');addEnvironmentInfo(oceanCard,'About ocean conditions','Tide predictions use NOAA East Rockaway Inlet data. Wave samples are illustrative.');
+  const timeControl=document.getElementById('sceneTimeControl'),skyPanel=document.getElementById('panel-sky'),oceanPanel=document.getElementById('panel-ocean');
+  skyCard.append(timeControl,skyPanel);oceanCard.append(oceanPanel);environmentGrid.append(skyCard,oceanCard);environmentPanel.append(environmentGrid);topicNav.after(environmentPanel);
+  timeControl.hidden=false;skyPanel.hidden=false;oceanPanel.hidden=false;topicNav.hidden=true;
   document.getElementById('editRouteLighting').onclick=()=>document.getElementById('lightingTab').click();
-  document.getElementById("viewRouteResults").onclick=()=>topicNav.querySelector('button[data-panel="lighting"]').click();
-  const isEnvironmentTopic=topic=>topic==='ocean'||topic==='sky';
+  document.getElementById("viewRouteResults").onclick=()=>window.nightShift3D?.replayHatchlingOverview();
+  const isEnvironmentTopic=topic=>topic==='environment'||topic==='ocean'||topic==='sky';
   inspector.addEventListener('click',event=>{
-    const button=event.target.closest('button[data-panel], #wildlifeTab, #environmentTab');
+    const button=event.target.closest('button[data-panel]');
     if(!button)return;
-    activeActivity=button.dataset.panel||(button.id==='environmentTab'?environmentTopic:wildlifeTopic);
+    activeActivity=button.dataset.panel;
     const standalone=activeActivity==='research'||activeActivity==='fixtures';
     const environment=isEnvironmentTopic(activeActivity);
     if(environment)environmentTopic=activeActivity;
-    else if(!standalone)wildlifeTopic=activeActivity;
-    topicNav.hidden=standalone;
-    document.getElementById('sceneTimeControl').hidden=!environment;
-    topicNav.setAttribute('aria-label',environment?'Environment topics':'Wildlife topics');
-    document.getElementById('environmentTab').setAttribute('aria-pressed',String(!standalone&&environment));
-    document.getElementById('wildlifeTab').setAttribute('aria-pressed',String(!standalone&&!environment));
+    topicNav.hidden=true;
+    timeControl.hidden=!environment;
+    environmentPanel.hidden=activeActivity!=='environment';
     for(const item of inspector.querySelectorAll('button[data-panel]')){
       const selected=item.dataset.panel===activeActivity;
-      if(topicNav.contains(item))item.hidden=isEnvironmentTopic(item.dataset.panel)!==environment;
       item.setAttribute('aria-pressed',String(selected));
-      document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
+      const target=document.getElementById(item.getAttribute('aria-controls'));
+      if(target&&target!==skyPanel&&target!==oceanPanel)target.hidden=!selected;
     }
     window.nightShift3D?.changeActivity(activeActivity);
   });
@@ -3527,6 +3541,7 @@
     }
     resetTracks();
     let hatchlingTime=0;
+    let hatchlingPlaying=false;
     let naturalCrawl=false;
     let wildlifeMode='';
     let fieldTrial=false;
@@ -4394,6 +4409,8 @@
     }
     function replay(useFieldTrial){
       clearBirdDemo();
+      hatchlingPlaying=true;
+      const playback=$('wildlifePlayback');if(playback){playback.textContent='Ⅱ Pause animals';playback.setAttribute('aria-pressed','true')}
       const skyChanged=fieldTrial!==useFieldTrial;
       followingWildlife=null;naturalCrawl=false;fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
       $('lightingReadings').hidden=$('visibleStars').hidden=fieldTrial;
@@ -4562,7 +4579,7 @@
       const {cutoff}=starThreshold(glow);
       return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
     }
-    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview};
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,toggleWildlife(){hatchlingPlaying=!hatchlingPlaying;return hatchlingPlaying},watchAnimal(species){if(species==='hatchling')return replayHatchlingCloseup(false);if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035);if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004)}};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
@@ -5002,7 +5019,7 @@
       if(mode!==wildlifeMode){
         wildlifeMode=mode;hatchlingTime=0;resetTracks();
       }
-      hatchlingTime+=dt;
+      if(hatchlingPlaying)hatchlingTime+=dt;
       hatchlings.forEach((hatchling,i)=>{
         const {turtle,flippers,offset,mixer,actions}=hatchling;
         const attracted=routes[i];
@@ -5304,7 +5321,8 @@
             const originalCutoff=starThreshold(originalGlow).cutoff;
             const {count,originalCount}=countVisibleStars(camera.position,brightness,starGeometry.attributes.position,cutoff,originalCutoff);
             $('visibleStars').textContent=`${count} stars meet the visibility threshold above the modeled skyline · ${originalCount} with original lighting · zenith limit ${limitingMagnitude.toFixed(1)} mag`;
-          }else $('visibleStars').textContent='Stars hidden by daylight';
+            $('skyCountValue').textContent=count;$('skyCountCard').hidden=false;
+          }else{$('visibleStars').textContent='Stars hidden by daylight';$('skyCountCard').hidden=true;}
         }
         if(!$('panel-wildlife').hidden){
           const birds=coastalWildlife.plovers;
