@@ -8,7 +8,77 @@ const aiPanel = dialog.querySelector('#nightLightAI');
 const keyDetails = dialog.querySelector('#nightLightKeyDetails');
 const keyField = dialog.querySelector('#nightLightKey');
 const explanation = dialog.querySelector('#nightLightAnswer');
+const sharePanel = dialog.querySelector('#nightLightShare');
+const audienceGroup = dialog.querySelector('#nightLightAudience');
+const draftButton = dialog.querySelector('#nightLightDraft');
+const copyButton = dialog.querySelector('#nightLightCopy');
+const copyStatus = dialog.querySelector('#nightLightCopyStatus');
+const noteWrap = dialog.querySelector('#nightLightNoteWrap');
+const noteField = dialog.querySelector('#nightLightNote');
 let revision = 0;
+let audience = 'neighbors';
+
+function skyLevel(radiance) {
+  if (radiance == null) return null;
+  if (radiance < 1) return 'naturally dark';
+  if (radiance < 5) return 'about as bright as a typical suburb';
+  if (radiance < 25) return 'as bright as a typical urban area';
+  return 'in the bright-city range';
+}
+
+function buildCommunityNote(data, label, who) {
+  const s = data.sources || {};
+  const level = skyLevel(data.radiance);
+  const mapBits = [];
+  if (typeof s.shopsAndStorefronts === 'number') mapBits.push(`${s.shopsAndStorefronts} shops and storefronts`);
+  if (typeof s.parking === 'number') mapBits.push(`${s.parking} parking areas`);
+  if (typeof s.parksAndRecreation === 'number') mapBits.push(`${s.parksAndRecreation} parks and beaches`);
+  const radianceLine = data.radiance == null
+    ? 'Satellite brightness data was unavailable for this spot.'
+    : `December 2025 satellite data puts our night sky at ${data.radiance.toFixed(1)} nW/cm²/sr, which is ${level}.`;
+  const listText = mapBits.length > 1 ? mapBits.slice(0, -1).join(', ') + ', and ' + mapBits[mapBits.length - 1] : mapBits[0];
+  const mapLine = mapBits.length
+    ? `OpenStreetMap shows ${listText} within about 1.3 km. Those are the places where lighting choices matter most.`
+    : '';
+  const ask = {
+    neighbors: {
+      greet: 'Hi neighbors,',
+      body: 'Small changes add up. Pointing porch and yard lights downward, choosing warm or amber bulbs, and using timers or motion sensors keeps us safe while giving the stars and local wildlife their night back.',
+      close: 'Would anyone like to try one change this month and compare what we notice? Happy to share what I learned.',
+    },
+    club: {
+      greet: 'Hi everyone,',
+      body: 'I think this could be a great club project. We could map the brightest lights near school or the beach, test fixes in a 3D simulator, and share a short dark-sky guide with families.',
+      close: 'Want to team up on a night-sky walk and a mini lighting survey? Reply if you are interested.',
+    },
+    board: {
+      greet: 'Dear community board members,',
+      body: 'I would like to suggest that future public lighting near parks and the beach use fully shielded, warm or amber fixtures. These keep paths lit while cutting glare into the sky and reducing harm to sea turtles, shorebirds, bats, and insects.',
+      close: 'I would welcome the chance to share this data at an upcoming meeting. Thank you for your time.',
+    },
+  }[who];
+  return [
+    ask.greet,
+    '',
+    `I looked up the night-light readings for ${label} using Noctimals. ${radianceLine}`,
+    mapLine,
+    '',
+    ask.body,
+    '',
+    'You can explore the data and test lighting changes yourself at https://noctimals.vercel.app/',
+    '',
+    ask.close,
+  ].filter((line, i, arr) => !(line === '' && arr[i - 1] === '')).join('\n');
+}
+
+function hideShare() {
+  if (!sharePanel) return;
+  sharePanel.hidden = true;
+  noteWrap.hidden = true;
+  copyButton.hidden = true;
+  noteField.value = '';
+  copyStatus.textContent = '';
+}
 
 async function request(payload) {
   const response = await fetch('/api/night-light', {
@@ -27,6 +97,7 @@ function resetReport(message) {
   explanation.replaceChildren();
   aiPanel.hidden = true;
   ai.disabled = false;
+  hideShare();
   status.textContent = message;
   return revision;
 }
@@ -175,6 +246,32 @@ async function showReport(place) {
     }
     sourcesWrap.append(sourcesTitle, sourcesSub, cards);
     results.append(radBlock, sourcesWrap);
+
+    sharePanel.hidden = false;
+    const writeNote = () => {
+      noteField.value = buildCommunityNote(data, place.label, audience);
+      noteWrap.hidden = false;
+      copyButton.hidden = false;
+      copyStatus.textContent = '';
+    };
+    draftButton.onclick = writeNote;
+    for (const btn of audienceGroup.querySelectorAll('button')) {
+      btn.onclick = () => {
+        audience = btn.dataset.audience;
+        for (const b of audienceGroup.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn));
+        if (!noteWrap.hidden) writeNote();
+      };
+    }
+    copyButton.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(noteField.value);
+        copyStatus.textContent = 'Copied! Paste it into an email, group chat, or flyer.';
+      } catch {
+        noteField.focus();
+        noteField.select();
+        copyStatus.textContent = 'Press Ctrl+C (or Cmd+C) to copy the selected note.';
+      }
+    };
 
     aiPanel.hidden = false;
     keyField.placeholder = data.aiEnabled ? 'Optional (site key active)' : 'Paste your Gemini API key';

@@ -344,6 +344,24 @@
   .nl-key-details summary{cursor:pointer;font-weight:500;color:#4f4b43}
   .nl-key-details input{width:100%;margin:6px 0 4px;padding:7px 9px;background:#f5f2e9;border:1px solid #c8c0af;border-radius:4px;font:13px system-ui}
   .nl-key-details p{margin:4px 0 0;font-size:11.5px;color:#68635a}
+  #nightLightShare{background:#fcfaf3;border:1px solid #d7cfc0;border-radius:6px;padding:14px 16px;display:grid;gap:10px}
+  #nightLightShare[hidden]{display:none}
+  .nl-share-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .nl-share-sub{margin:2px 0 0;font:12px/1.4 system-ui;color:#68635a}
+  .nl-audience{display:inline-flex;gap:4px;padding:3px;background:#eae4d6;border:1px solid #d6cfc0;border-radius:5px}
+  .nl-audience button{padding:5px 10px;border:0;border-radius:4px;background:transparent;color:#555149;font:600 12px/1.2 system-ui}
+  .nl-audience button[aria-pressed="true"]{background:#fcfaf3;color:#7d2028;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .nl-share-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #nightLightDraft{padding:7px 14px;background:#7d2028;color:#ffffff;border:1px solid #7d2028;border-radius:4px;font:600 13px system-ui}
+  #nightLightDraft:hover{background:#63171e;border-color:#63171e}
+  #nightLightCopy{padding:7px 12px;background:#f5f2e9;color:#23211e;border:1px solid #c9c1b0;border-radius:4px;font:600 13px system-ui}
+  #nightLightCopy:hover{background:#f4e8e6;border-color:#7d2028;color:#7d2028}
+  #nightLightCopy[hidden]{display:none}
+  #nightLightNoteWrap{display:grid;gap:6px}
+  #nightLightNoteWrap[hidden]{display:none}
+  #nightLightNote{width:100%;min-height:132px;padding:10px 12px;background:#f5f2e9;color:#23211e;border:1px solid #cfc8b8;border-radius:5px;font:13px/1.5 system-ui;resize:vertical;box-sizing:border-box}
+  #nightLightCopyStatus{margin:0;font:600 12px/1.3 system-ui;color:#7d2028}
+  #nightLightCopyStatus:empty{display:none}
   .nl-footnotes{border-top:1px solid #dfd8c8;padding-top:10px;font:12px/1.5 system-ui;color:#68635a}
   .nl-footnotes summary{cursor:pointer;font-weight:500;color:#4f4b43}
   .nl-footnotes p{margin:6px 0 0}
@@ -842,6 +860,28 @@
         <p id="nightLightKeyHelp">Sent through Noctimals to Gemini for this explanation only and cleared when you close the report. Gemini receives numeric readings only.</p>
       </details>
     </div>
+    <div id="nightLightShare" hidden>
+      <div class="nl-share-head">
+        <div>
+          <div class="nl-ai-title">Share with your community</div>
+          <p class="nl-share-sub">Turn these real readings into a friendly dark-sky note for neighbors, a club, or a local board.</p>
+        </div>
+        <div class="nl-audience" id="nightLightAudience" role="group" aria-label="Community audience">
+          <button type="button" data-audience="neighbors" aria-pressed="true">Neighbors</button>
+          <button type="button" data-audience="club" aria-pressed="false">School club</button>
+          <button type="button" data-audience="board" aria-pressed="false">Local board</button>
+        </div>
+      </div>
+      <div class="nl-share-actions">
+        <button type="button" id="nightLightDraft">Draft community note</button>
+        <button type="button" id="nightLightCopy" hidden>Copy note</button>
+        <p id="nightLightCopyStatus" role="status"></p>
+      </div>
+      <div id="nightLightNoteWrap" hidden>
+        <label for="nightLightNote" class="nl-section-sub">Editable outreach note (ready to paste into email, chat, or a flyer)</label>
+        <textarea id="nightLightNote" rows="6" spellcheck="true"></textarea>
+      </div>
+    </div>
     <details class="nl-footnotes">
       <summary>About these measurements</summary>
       <p>Search text goes to the location lookup service (try a public landmark to keep your address private). Satellite radiance covers roughly 500 m at the equator and cannot measure street-level lux or individual lamps. OpenStreetMap counts cover a ~1.3 km window and may be incomplete.</p>
@@ -849,7 +889,7 @@
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=8"></script>
+<script defer src="assets/night-light.js?v=9"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];
