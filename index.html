@@ -283,6 +283,19 @@
   .compass-n{top:9px;color:#ffaba3}.compass-s{bottom:9px}.compass-e{right:9px}.compass-w{left:9px}
   .compass-dial .compass-needle{inset:20px 32px;background:linear-gradient(#ff6761 50%,#e5eaf0 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
+  #fixturePlacement{top:auto;bottom:8px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 16px));padding:5px;z-index:2}
+  #fixtureHotbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;min-height:65px;padding:4px;margin:0;text-align:center;border:1px solid var(--edge);font-size:11px}
+  .fixture-uplight{position:absolute;top:2px;right:3px;font-size:9px;color:var(--ink)}
+  .fixture-preview{position:relative;width:4px;height:27px;background:#596973;margin:10px 0 3px}
+  .fixture-preview::before{position:absolute;content:"";width:16px;height:5px;top:0;left:0;background:#596973;border-bottom:2px solid #dca54c}
+  [data-kind="globe"] .fixture-preview::before{width:11px;height:11px;left:-3px;border-radius:50%;background:#f2c96e;border:0}
+  [data-kind="solar"] .fixture-preview::before{left:-5px;transform:rotate(-18deg);background:#344e76}
+  [data-kind="flood"] .fixture-preview{height:16px}
+  [data-kind="flood"] .fixture-preview::before{width:13px;height:8px;left:-4px}
+  .hotbar-actions{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+  #fixturePlacement .hotbar-actions button{width:auto;text-align:center}
+  .stage:has(#modelView:not([hidden])) .hint{bottom:118px}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -296,10 +309,8 @@
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools" id="fixturePlacement"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
-      <button id="placePole" aria-pressed="false" disabled>Place light</button>
-      <button id="movePole" aria-pressed="false" disabled>Move selected light</button>
-<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
+        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><div class="placement-tools" id="fixturePlacement"><div id="fixtureHotbar" role="group" aria-label="Place a light"></div><div class="hotbar-actions"><button id="movePole" aria-pressed="false" disabled>Move selected light</button>
+<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></div></div><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
   <span class="compass-dial" aria-hidden="true"><span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span><span class="compass-needle"></span></span>
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
@@ -1589,8 +1600,7 @@
   }
   $('missionPlacement').onclick=()=>{
     if(activeView!=='model')showView('model');
-    $('fixturePlacement').open=true;
-    $('poleType').focus();
+    $('fixtureHotbar').querySelector('button').focus();
   };
   $('compareMission').onclick=()=>void runMission(true);
   function labelMissionReplay(originalLighting){
@@ -1711,7 +1721,7 @@
   function updateObserverControls() {
     $('placementRotation').hidden=!placingPole;
     $('cancelPlacement').hidden=!placingPole;
-    $('placePole').setAttribute('aria-pressed',placingPole==='new');
+    for(const button of $('fixtureHotbar').children)button.setAttribute('aria-pressed',String(placingPole==='new'&&button.dataset.kind===placementPreset));
     $('movePole').setAttribute('aria-pressed',placingPole==='move');
     $('groundView').setAttribute('aria-pressed',ground);
     $('groundView').textContent=ground?'Back to map':'Look from ground';
@@ -1727,7 +1737,33 @@
     placingPole=next;before=false;updateObserverControls();update();
     if(next)window.nightShift3D?.startPlacement();
   }
-  $('placePole').onclick=()=>choosePolePlacement('new');
+  let placementPreset='cobra';
+  function fixturePreset(kind){
+    return {shield:kind==='globe'?'open':'full',direction:kind==='globe'?'all':'down'};
+  }
+  for(const [kind,name] of Object.entries(poleNames)){
+    const percent=Math.round(upwardFraction(fixturePreset(kind))*100);
+    const button=document.createElement('button');
+    button.type='button';
+    button.disabled=true;
+    button.dataset.kind=kind;
+    button.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-label',name+', '+percent+'% modeled direct uplight');
+    button.title=percent+'% modeled direct uplight with default settings. See About for assumptions.';
+    const preview=document.createElement('span');
+    preview.className='fixture-preview';
+    preview.setAttribute('aria-hidden','true');
+    const badge=document.createElement('span');
+    badge.className='fixture-uplight';
+    badge.textContent='💡 '+percent+'%';
+    button.append(preview,badge,name);
+    button.onclick=()=>{
+      if(placingPole==='new'&&placementPreset!==kind)placingPole=false;
+      placementPreset=kind;
+      choosePolePlacement('new');
+    };
+    $('fixtureHotbar').append(button);
+  }
   $('movePole').onclick=()=>choosePolePlacement('move');
   $('groundView').onclick=()=>{ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
   for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>{ $('sceneSettings').close(); showView(view); };
@@ -3825,7 +3861,7 @@
         fixture.lamp.shadow.camera.up.set(-Math.sin(yaw),0,-Math.cos(yaw));
       });
       if(moved&&sunlight.castShadow)sunlight.shadow.needsUpdate=true;
-      $('placePole').disabled=false;
+      for(const button of $('fixtureHotbar').children)button.disabled=false;
       $('movePole').disabled=false;
     }
 
@@ -4305,7 +4341,7 @@
         &&!nearBuildingFootprint(point.x,point.z,clearance,buildings));
     }
     function placementKind(){
-      return placingPole==='move'?(lights[selected].kind||'cobra'):$('poleType').value;
+      return placingPole==='move'?(lights[selected].kind||'cobra'):placementPreset;
     }
     function showPolePreview(point){
       const kind=placementKind();
@@ -4344,13 +4380,7 @@
     }
     $('rotatePoleLeft').onclick=()=>rotatePole(-1);
     $('rotatePoleRight').onclick=()=>rotatePole(1);
-    $('poleType').onchange=()=>{
-      if(placingPole==='new'&&poleGhost){
-        showPolePreview(poleGhost.position.clone());
-        updatePoleAngle();
-        renderer.domElement.focus({preventScroll:true});
-      }
-    };
+
     const sound=window.createNoctimalsSound($('soundToggle'));
     function challengeStarCount(fixtures,baseline){
       const brightness=starGeometry.getAttribute('brightness')?.array;
@@ -4431,8 +4461,8 @@
             lights[selected].yaw=placementYaw;invalidateMissionLighting();
             placingPole=false;updateObserverControls();update();
           }else if(valid){
-            const kind=$('poleType').value;
-            lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,shield:kind==='globe'?'open':'full',spectrum:'warm',direction:kind==='globe'?'all':'down'});
+            const kind=placementPreset;
+            lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,...fixturePreset(kind),spectrum:'warm'});
             selected=lights.length-1;invalidateMissionLighting();placingPole=false;renderFixtureChoices();updateObserverControls();update();
           }
         } else {
