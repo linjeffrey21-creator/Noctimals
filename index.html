@@ -4792,27 +4792,53 @@
     let openingShaderState=renderer.getContext().getExtension('KHR_parallel_shader_compile')?'pending':'ready';
     let nextWaterFrame=0;
     let nextAnimalTrailSample=0;
-    const wildlifeMarkerGeometry=new T.RingGeometry(.84,1,24);
-    const wildlifeMarkerMaterials=new Map();
-    const wildlifeMarkers=new Map();
+    // Expanded back faces trace the actual animated mesh in screen pixels.
+    const wildlifeOutlineMaterials=new Map();
+    const outlineViewport={value:new T.Vector2(1,1)};
     let nextWildlifeCount=0;
-    const wildlifeMarkerPixels=6;
-    const wildlifeMarkerFovScale=Math.tan(T.MathUtils.degToRad(camera.fov/2));
-    function markWildlife(root,color,size,offset,pixels=wildlifeMarkerPixels){
-      let marker=wildlifeMarkers.get(root);
-      if(!marker){
-        if(!wildlifeMarkerMaterials.has(color))wildlifeMarkerMaterials.set(color,new T.MeshBasicMaterial({color,depthWrite:false}));
-        marker=new T.Mesh(wildlifeMarkerGeometry,wildlifeMarkerMaterials.get(color));
-        scene.add(marker);
-        wildlifeMarkers.set(root,marker);
+    function markWildlife(root,color){
+      let material=wildlifeOutlineMaterials.get(color);
+      if(!material){
+        material=new T.ShaderMaterial({
+          uniforms:{outlineColor:{value:new T.Color(color)},viewport:outlineViewport},
+          side:T.BackSide,depthWrite:false,toneMapped:false,
+          vertexShader:`
+            #include <common>
+            #include <skinning_pars_vertex>
+            uniform vec2 viewport;
+            void main(){
+              #include <skinbase_vertex>
+              #include <beginnormal_vertex>
+              #include <skinnormal_vertex>
+              #include <begin_vertex>
+              #include <skinning_vertex>
+              #include <project_vertex>
+              vec3 viewNormal=normalMatrix*objectNormal;
+              vec2 direction=viewNormal.xy;
+              float normalLength=length(direction);
+              if(normalLength>0.00001)gl_Position.xy+=direction/normalLength*vec2(3.0)/viewport*gl_Position.w;
+            }`,
+          fragmentShader:`uniform vec3 outlineColor;void main(){gl_FragColor=vec4(outlineColor,1.0);}`
+        });
+        wildlifeOutlineMaterials.set(color,material);
       }
-      marker.visible=root.visible;
-      marker.position.copy(root.position);
-      marker.position.y+=offset;
-      marker.quaternion.copy(camera.quaternion);
-      const distance=camera.position.distanceTo(root.position);
-      const screenSize=pixels*distance*wildlifeMarkerFovScale/Math.max(1,renderer.domElement.clientHeight);
-      marker.scale.setScalar(Math.max(size,screenSize));
+      const meshes=[];
+      root.traverse(node=>{if(node.isMesh&&!node.userData.wildlifeOutline&&!node.userData.hasWildlifeOutline)meshes.push(node)});
+      for(const mesh of meshes){
+        if(!mesh.geometry.attributes.normal)continue;
+        const outline=mesh.isSkinnedMesh?new T.SkinnedMesh(mesh.geometry,material):new T.Mesh(mesh.geometry,material);
+        outline.userData.wildlifeOutline=true;
+        outline.castShadow=false;outline.receiveShadow=false;
+        outline.frustumCulled=false;
+        if(mesh.isSkinnedMesh){
+          outline.skeleton=mesh.skeleton;
+          outline.bindMode=mesh.bindMode;
+          outline.bindMatrix.copy(mesh.bindMatrix);
+          outline.bindMatrixInverse.copy(mesh.bindMatrixInverse);
+        }
+        mesh.userData.hasWildlifeOutline=true;
+        mesh.add(outline);
+      }
     }
     renderer.setAnimationLoop(()=>{
       const frameSeconds=clock.getDelta();
@@ -5388,6 +5414,7 @@
         }).finally(()=>{openingShaderState='ready';});
         return;
       }
+      outlineViewport.value.set(renderer.domElement.clientWidth,renderer.domElement.clientHeight);
       renderer.render(scene,camera);
       if(sound.active){
         const shoreZ=washShore[T.MathUtils.clamp(Math.round((camera.position.x+205)/2),0,washShore.length-1)];
