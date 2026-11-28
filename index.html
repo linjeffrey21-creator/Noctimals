@@ -294,7 +294,6 @@
   <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button><button id="openSettings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
-      <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools" id="fixturePlacement"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
@@ -496,6 +495,7 @@
   <form method="dialog"><button aria-label="Close settings">Close</button></form>
   <h2 id="sceneSettingsTitle">Settings</h2>
   <button type="button" id="orbit">Reset camera</button>
+  <div role="group" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></div>
   <button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button>
   <details><summary>Camera controls</summary>
     <p>Drag to look around. Scroll or pinch to zoom. Use W, A, S, D to move and Q or E to descend or ascend. Press Q or choose Reset camera in Settings to leave an animal close-up.</p>
@@ -1049,7 +1049,7 @@
   let activeView = 'model';
   const meadow = window.rockawayGeography.boardwalk;
   const views = {
-    satellite:'Explore Rockaway Beach in satellite view. Open the lighting model to test fixtures and follow the hatchlings.',
+    satellite:'Explore Rockaway Beach in satellite view. Return to the lighting model from Settings.',
     model:'Drag to orbit · Click a lamp or select it from the panel · The teal ring marks the path measurement',
   };
 
@@ -1730,7 +1730,7 @@
   $('placePole').onclick=()=>choosePolePlacement('new');
   $('movePole').onclick=()=>choosePolePlacement('move');
   $('groundView').onclick=()=>{ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
-  for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>showView(view);
+  for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>{ $('sceneSettings').close(); showView(view); };
   canvas.onpointerdown=e=>{pointer={x:e.clientX,moved:false};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{
     if(!pointer)return;
