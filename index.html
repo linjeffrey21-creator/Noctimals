@@ -384,6 +384,7 @@
   #panel-fixtures .light-compare button{width:100%;font-size:12px;border:1px solid #bfbbae;background:transparent;color:#7d2028}
   #panel-fixtures .light-compare button[aria-pressed=true]{background:#7d2028;color:white}
   #panel-fixtures #lightingPreviewNote{font:12px/1.5 system-ui;color:#7d2028}
+  #panel-fixtures #aimFeedback{font:11px/1.5 system-ui;color:#535953;margin:8px 0 0}
   #panel-fixtures .light-reset{font:12px/1.5 system-ui;padding:4px 0;color:#5c5d55}
   #panel-fixtures .light-reset summary{cursor:pointer}
   #panel-fixtures .light-reset button{color:#7d2028;background:transparent;border:1px solid #cfc8bc;font-size:12px}
@@ -514,6 +515,7 @@
           <div class="light-section-heading"><h3>Keep light on the ground</h3><details class="wildlife-info"><summary aria-label="About shielding and aiming">i</summary><div class="wildlife-info-content">A shield blocks upward spill. Aiming downward directs light toward the path. These controls change the selected lamp only.</div></details></div>
           <label>Shielding<select id="shield"><option value="open">Unshielded</option><option value="full">Full cutoff shield</option></select></label>
           <label>Aim<select id="direction"><option value="down">Toward the ground</option><option value="all">In every direction</option><option value="up">Toward the sky</option></select></label>
+          <p id="aimFeedback" role="status"></p>
           <p id="solarEstimate" hidden></p>
         </section>
         <section class="light-card" aria-label="Buildings and storefronts">
@@ -1910,6 +1912,7 @@
     $('enabled').checked=light.on;$('brightness').value=light.power;$('shield').value=light.shield;$('percent').value=`${light.power}% · ${Math.round(flux(light)).toLocaleString()} lm`;
     $('spectrum').value=light.spectrum||'warm';$('direction').value=beamDirection(light);$('buildingLights').value=before?'all':windowMode;
     $('storefrontLights').value=before?'district':storefrontMode;
+    $('aimFeedback').textContent=!light.on?'This lamp is off.':beamDirection(light)==='up'?'Aimed skyward: less light reaches the ground, while more escapes upward and reduces star visibility. One lamp may make only a small difference across the district.':beamDirection(light)==='all'?'Light spreads across the ground and sky. Shield and aim downward to reduce upward spill.':'Aimed downward: lights the ground. A cutoff shield further limits upward spill.';
     for(const id of ['enabled','brightness','shield','spectrum','direction','buildingLights','storefrontLights'])$(id).disabled=before;
     $('before').setAttribute('aria-pressed',before);$('before').textContent=before?'Return to your plan':'Preview starting setup';
     [...$('choices').children].forEach((button,i)=>{
@@ -3903,6 +3906,8 @@
     cobraOptic.colorSpace=T.SRGBColorSpace;
     const unlitLens=new T.Color('#454a50');
     const ghostMaterial=new T.MeshBasicMaterial({color:'#77e3d4',transparent:true,opacity:.38,depthWrite:false});
+    const neutralProjection=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+    neutralProjection.needsUpdate=true;
     const cobraProjection={};
     if(cobraPhotometry){
       const size=384;
@@ -4839,14 +4844,18 @@
       starMaterial.uniforms.pixelRatio.value=next;
     }
     let renderedFirstFrame=false;
+    let performanceFrames=[];
     let openingShaderState=renderer.getContext().getExtension('KHR_parallel_shader_compile')?'pending':'ready';
     let nextWaterFrame=0;
     let nextAnimalTrailSample=0;
     // Expanded back faces trace the actual animated mesh in screen pixels.
     const wildlifeOutlineMaterials=new Map();
+    const outlinedRoots=new WeakMap();
     const outlineViewport={value:new T.Vector2(1,1)};
     let nextWildlifeCount=0;
     function markWildlife(root,color){
+      if(outlinedRoots.get(root)===root.children[0])return;
+      outlinedRoots.set(root,root.children[0]);
       let material=wildlifeOutlineMaterials.get(color);
       if(!material){
         material=new T.ShaderMaterial({
@@ -4902,6 +4911,15 @@
       if(trialComparison.hidden!==hideTrial)trialComparison.hidden=hideTrial;
       if(activeView!=='model'||document.hidden){adaptSceneResolution(0);return;}
       if(renderedFirstFrame)adaptSceneResolution(frameSeconds);
+      if(renderedFirstFrame){
+        performanceFrames.push(frameSeconds*1000);
+        if(performanceFrames.length===90){
+          const sorted=performanceFrames.slice().sort((a,b)=>a-b);
+          view.dataset.frameAverageMs=(performanceFrames.reduce((a,b)=>a+b,0)/90).toFixed(1);
+          view.dataset.frameP95Ms=sorted[85].toFixed(1);
+          performanceFrames=[];
+        }
+      }
       if(previewPointer){
         if(placingPole&&!drag)showPolePreview(pickSurface(...previewPointer)?.point);
         previewPointer=null;
@@ -5356,7 +5374,7 @@
         const lightingView=followingWildlife?wildlifeLightingView:camera.position;
         renderedPoles=rankRenderedPoles(active,lightingView.x,lightingView.z,renderedPoles);
         // Reuse a single pole shadow shader across the boardwalk.
-        shadowPole=[...renderedPoles].find(index=>beamDirection(active[index])==='down');
+        shadowPole=[...renderedPoles][0];
         poleBudgetRevision=lightingRevision;
         nextPoleBudget=elapsed+.18;
       }
@@ -5372,7 +5390,7 @@
           const lumens=poleProfile(light).lumens;
           fixture.targetPower=light.on?light.power/100:0;
           fixture.targetOpenness=upwardFraction(light);
-          fixture.lamp.map=projection||null;
+          fixture.lamp.map=projection||neutralProjection;
           fixture.lamp.angle=projection?cobraBeamAngle(light.shield):beamAngle(light);
           fixture.lamp.distance=projection?0:spotRange;
           fixture.lamp.penumbra=projection?0:fixturePenumbra;
@@ -5397,20 +5415,16 @@
         fixture.lamp.intensity=lampPower*fixture.directIntensity;
         fixture.spill.intensity=lampPower*fixture.diffuseIntensity;
         const renderLight=renderedPoles.has(i);
-        const castsShadow=i===shadowPole&&lampPower>0&&fixture.targetPower>0&&fixture.pointsDown;
-        const shadowSettings=castsShadow?light.shield:'off';
+        const castsShadow=i===shadowPole;
+        const shadowSettings=castsShadow?light.shield+':'+beamDirection(light):'off';
         if(fixture.shadowSettings!==shadowSettings){
           fixture.shadowSettings=shadowSettings;
           fixture.lamp.castShadow=castsShadow;
           fixture.lamp.shadow.needsUpdate=castsShadow;
-          if(!castsShadow&&fixture.lamp.shadow.map){
-            fixture.lamp.shadow.dispose();
-            fixture.lamp.shadow.map=null;
-            fixture.lamp.shadow.mapPass=null;
-          }
+
         }
-        fixture.lamp.visible=renderLight&&fixture.lamp.intensity>0;
-        fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
+        fixture.lamp.visible=renderLight;
+        fixture.spill.visible=renderLight;
         // Distant pools approximate the ground contribution without adding WebGL lights.
         fixture.pool.visible=!renderLight&&lampPower>0&&beamDirection(light)!=='up';
         if(fixture.pool.visible)fixture.pool.material.opacity=.23*lampPower;
