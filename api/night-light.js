@@ -5,7 +5,11 @@ async function json(endpoint, params = {}, init = {}) {
   const url = new URL(endpoint);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(9000) });
-  if (!response.ok) throw new Error('Data provider unavailable');
+  if (!response.ok) {
+    const failure = new Error('Data provider unavailable');
+    failure.providerStatus = response.status;
+    throw failure;
+  }
   const data = await response.json();
   if (data.error) throw new Error('Data provider rejected request');
   return data;
@@ -49,13 +53,16 @@ async function report(lat, lon) {
 }
 
 async function explain(input) {
-  const key = input.apiKey || process.env.GEMINI_API_KEY;
+  const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!key) return null;
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
   const sources = input.sources && Object.fromEntries(['mappedLamps','mappedLighting','litRecreation','parking','commercialOrIndustrial'].map(name => [name,numeric(input.sources[name])]));
   const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
   const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one change to try in Noctimals. Evidence: ' + JSON.stringify(evidence);
-  const data = await json('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{}, {
+  const endpoint = key.startsWith('AQ.')
+    ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent'
+    : 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  const data = await json(endpoint,{}, {
     method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,thinkingConfig:{thinkingBudget:0}}}),
   });
@@ -80,8 +87,20 @@ module.exports = async function handler(req,res) {
       if (!key && !process.env.GEMINI_API_KEY) return res.status(400).json({error:'Enter your Gemini API key to continue.'});
       try {
         return res.json({explanation:await explain(input)});
-      } catch {
-        return res.status(502).json({error:'Gemini could not respond. Check your API key and quota, then try again.'});
+      } catch (error) {
+        const status = error.providerStatus;
+        const message = error.name === 'TimeoutError'
+          ? 'Gemini took too long to respond. Your area readings are still available; try again.'
+          : status === 429
+            ? 'Gemini usage limit reached. Wait a moment and try again; the key may need available quota.'
+            : status === 401 || status === 403
+              ? 'Google denied access for this key. Check its API permissions and project access.'
+              : status === 400
+                ? 'Google rejected the Gemini request or key. Check the key in its Google Cloud project.'
+                : status === 404
+                  ? 'The Gemini model is unavailable for this Google project.'
+                  : 'Gemini is temporarily unavailable. Your area readings are still available; try again.';
+        return res.status(status === 429 ? 429 : 502).json({error:message});
       }
     }
     const {lat,lon} = input;
