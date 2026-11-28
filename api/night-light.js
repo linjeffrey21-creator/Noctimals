@@ -74,7 +74,7 @@ module.exports = async function handler(req,res) {
     }
     if (input.action === 'explain') {
       const key = input.apiKey;
-      if (key != null && (typeof key !== 'string' || key.length > 128 || /[^A-Za-z0-9_-]/.test(key))) {
+      if (key != null && (typeof key !== 'string' || key.length > 128 || /[^A-Za-z0-9_.-]/.test(key))) {
         return res.status(400).json({error:'Enter a valid Gemini API key.'});
       }
       if (!key && !process.env.GEMINI_API_KEY) return res.status(400).json({error:'Enter your Gemini API key to continue.'});
