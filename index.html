@@ -1496,13 +1496,8 @@
     update();
   };
   function editMissionEntrance(field,value){
-    missionRun++;
     selected=1;
-    $('missionStep').textContent='2 of 3 · Plan';
-    showMissionGoalResults();
-    $('missionReview').hidden=true;
     edit(field,value);
-    $('missionStatus').textContent='';
   }
   $('missionBrightness').oninput=event=>editMissionEntrance('power',Number(event.target.value));
   $('missionSpectrum').onchange=event=>editMissionEntrance('spectrum',event.target.value);
@@ -1522,7 +1517,7 @@
     update();
     $('missionBrightness').focus();
   };
-  function invalidateMissionPlacement(){
+  function invalidateMissionLighting(){
     if(!missionOpen||$('missionPlan').hidden)return;
     missionRun++;
     showMissionGoalResults();
@@ -1621,6 +1616,7 @@
     if(field==='shield'&&value==='full')light.direction='down';
     if(field==='direction'&&value!=='down')light.shield='open';
     before=false;
+    invalidateMissionLighting();
     if(field!=='power'){update();return;}
     if(pendingLightingUpdate===null){
       pendingLightingUpdate=requestAnimationFrame(()=>{
@@ -1642,8 +1638,8 @@
   $('shield').onchange=e=>edit('shield',e.target.value);
   $('spectrum').onchange=e=>edit('spectrum',e.target.value);
   $('direction').onchange=e=>edit('direction',e.target.value);
-  $('buildingLights').onchange=e=>{windowMode=e.target.value;before=false;update();};
-  $('storefrontLights').onchange=e=>{storefrontMode=e.target.value;before=false;update();};
+  $('buildingLights').onchange=e=>{windowMode=e.target.value;before=false;invalidateMissionLighting();update();};
+  $('storefrontLights').onchange=e=>{storefrontMode=e.target.value;before=false;invalidateMissionLighting();update();};
   $('before').onclick=()=>{before=!before;placingPole=false;updateObserverControls();update();};
   $('reset').onclick=()=>{lights=structuredClone(original);selected=1;windowMode='all';storefrontMode='district';before=false;placingPole=false;resetMission();renderFixtureChoices();updateObserverControls();update();};
   $('orbit').onclick=()=>{if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
@@ -4367,12 +4363,12 @@
           if(valid&&placingPole==='move'){
             lights[selected].x=hit.point.x;
             lights[selected].y=hit.point.z;
-            lights[selected].yaw=placementYaw;invalidateMissionPlacement();
+            lights[selected].yaw=placementYaw;invalidateMissionLighting();
             placingPole=false;updateObserverControls();update();
           }else if(valid){
             const kind=$('poleType').value;
             lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,shield:kind==='globe'?'open':'full',spectrum:'warm',direction:kind==='globe'?'all':'down'});
-            selected=lights.length-1;invalidateMissionPlacement();placingPole=false;renderFixtureChoices();updateObserverControls();update();
+            selected=lights.length-1;invalidateMissionLighting();placingPole=false;renderFixtureChoices();updateObserverControls();update();
           }
         } else {
           aimPointerRay(event.clientX,event.clientY);
