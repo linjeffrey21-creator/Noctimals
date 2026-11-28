@@ -12,7 +12,7 @@ let revision = 0;
 async function request(payload) {
   const response = await fetch('/api/night-light', {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
-    signal:AbortSignal.timeout(payload.action === 'explain' ? 12000 : 20000),
+    signal:AbortSignal.timeout(20000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed');
