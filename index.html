@@ -274,7 +274,7 @@
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
+        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools" id="fixturePlacement"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
       <button id="placePole" aria-pressed="false" disabled>Place light</button>
       <button id="movePole" aria-pressed="false" disabled>Move selected light</button>
 <div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit">↻ Overview</button><button id="groundView" aria-pressed="false">Look from ground</button><button id="lookUp">Look up</button><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
@@ -308,6 +308,7 @@
             <select id="missionSpectrum"><option value="warm">Warm white LED</option><option value="cool">Cool white LED</option><option value="amber">Amber LED</option></select>
           </div>
         </div>
+        <button type="button" id="missionPlacement" aria-controls="fixturePlacement">Place or move a light</button>
         <p id="missionCounterPreview"></p>
         <button type="button" id="compareMission">Test my plan at 10 p.m.</button>
       </div>
@@ -315,6 +316,7 @@
       <div id="missionReview" hidden>
         <div class="comparison-actions" id="missionReplays" hidden>
           <button type="button" id="replayMissionOriginal" aria-pressed="false">Replay original</button>
+          <span id="missionTrails"></span>
           <p id="missionReplayLabel" role="status"></p>
         </div>
         <dl class="mission-metrics" id="missionMetrics" aria-label="Challenge measurements"></dl>
@@ -416,7 +418,7 @@
             <li><button id="watchMoth" disabled>Watch sphinx moth</button><p id="mothStatus" role="status">Loading moth…</p></li>
             <li><button id="watchBat" disabled>Watch commuting bat</button><p id="batStatus">Loading bat…</p></li>
             <li><button id="watchCrab" disabled>Watch horseshoe crab</button></li>
-            <li><label><input type="checkbox" id="showFlightPaths"> Show animal trails</label></li>
+            <li id="sandboxTrails"><label id="animalTrailsControl"><input type="checkbox" id="showFlightPaths"> Show animal trails</label></li>
             <li><button id="watchFirefly" disabled>Watch eastern firefly</button></li>
           </ul>
           <p id="wildlifeAssetStatus" role="status" hidden></p>
@@ -1474,6 +1476,7 @@
     if(missionOpen){$('closeMission').click();return;}
     missionOpen=true;
     inspectorWasOpen=!inspector.hidden;
+    $('missionTrails').append($('animalTrailsControl'));
     showInspector(false);
     document.querySelector('button[data-panel="lighting"]').click();
     if(activeView!=='model')showView('model');
@@ -1483,6 +1486,7 @@
   };
   $('closeMission').onclick=()=>{
     missionOpen=false;
+    $('sandboxTrails').append($('animalTrailsControl'));
     before=false;
     resetMission();
     showInspector(inspectorWasOpen);
@@ -1517,6 +1521,19 @@
     $('missionStep').textContent='2 of 3 · Plan';
     update();
     $('missionBrightness').focus();
+  };
+  function invalidateMissionPlacement(){
+    if(!missionOpen||$('missionPlan').hidden)return;
+    missionRun++;
+    showMissionGoalResults();
+    $('missionReview').hidden=true;
+    $('missionStep').textContent='2 of 3 · Plan';
+    $('missionStatus').textContent='Lighting changed. Test your plan to update the results.';
+  }
+  $('missionPlacement').onclick=()=>{
+    if(activeView!=='model')showView('model');
+    $('fixturePlacement').open=true;
+    $('poleType').focus();
   };
   $('compareMission').onclick=()=>void runMission(true);
   function labelMissionReplay(originalLighting){
@@ -4350,12 +4367,12 @@
           if(valid&&placingPole==='move'){
             lights[selected].x=hit.point.x;
             lights[selected].y=hit.point.z;
-            lights[selected].yaw=placementYaw;
+            lights[selected].yaw=placementYaw;invalidateMissionPlacement();
             placingPole=false;updateObserverControls();update();
           }else if(valid){
             const kind=$('poleType').value;
             lights.push({name:`${poleNames[kind]} ${lights.length-original.length+1}`,kind,x:hit.point.x,y:hit.point.z,yaw:placementYaw,power:70,on:true,shield:kind==='globe'?'open':'full',spectrum:'warm',direction:kind==='globe'?'all':'down'});
-            selected=lights.length-1;placingPole=false;renderFixtureChoices();updateObserverControls();update();
+            selected=lights.length-1;invalidateMissionPlacement();placingPole=false;renderFixtureChoices();updateObserverControls();update();
           }
         } else {
           aimPointerRay(event.clientX,event.clientY);
@@ -4766,7 +4783,7 @@
       });
       if(elapsed>=nextAnimalTrailSample){
         nextAnimalTrailSample=elapsed+.12;
-        const showTrails=$('showFlightPaths').checked&&!fieldTrial&&activeActivity==='wildlife';
+        const showTrails=$('showFlightPaths').checked&&!fieldTrial&&(activeActivity==='wildlife'||missionOpen&&!$('missionReplays').hidden&&!$('missionReview').hidden);
         for(const animal of [...coastalWildlife.moths,...coastalWildlife.bats,...coastalWildlife.plovers,coastalWildlife.firefly,coastalWildlife.crab]){
           if(!animal)continue;
           if(!showTrails){
