@@ -1755,7 +1755,7 @@
     preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
-    badge.textContent='💡 '+percent+'%';
+    badge.textContent='💡 '+percent+'% uplight';
     button.append(preview,badge,name);
     button.onclick=()=>{
       if(placingPole==='new'&&placementPreset!==kind)placingPole=false;
@@ -3150,8 +3150,14 @@
         }
       });
     }
+    const visitorFrustum=new T.Frustum();
+    const visitorViewProjection=new T.Matrix4();
+    const visitorBounds=new T.Sphere(new T.Vector3(),2);
     function updateBoardwalkVisitors(dt){
       if(!boardwalkVisitors.length)return;
+      camera.updateMatrixWorld();
+      visitorViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      visitorFrustum.setFromProjectionMatrix(visitorViewProjection);
       if(!fieldTrial)visitorDistance=(visitorDistance+dt*1.02)%loopLength;
       for(const visitor of boardwalkVisitors){
         const {actor,mixer,slot}=visitor;
@@ -3180,6 +3186,9 @@
         actor.visible=cameraDistance<120**2;
         if(!actor.visible)continue;
         visitor.animationDelta+=dt;
+        visitorBounds.center.copy(actor.position);
+        visitorBounds.center.y+=1;
+        if(!visitorFrustum.intersectsSphere(visitorBounds))continue;
         if(cameraDistance<25**2||visitor.animationDelta>=1/12){
           mixer.update(visitor.animationDelta);
           visitor.animationDelta=0;
@@ -5042,7 +5051,12 @@
           fixture.lamp.target.position.y=direction==='up'?2*fixture.height:0;
           fixture.lamp.color.set(spectrum.color);
           fixture.spill.color.copy(fixture.lamp.color);
-                }
+          fixture.pool.material.color.copy(fixture.lamp.color);
+          fixture.bulb.material.emissive.copy(fixture.lamp.color);
+          fixture.lensGlow.material.color.copy(fixture.lamp.color);
+          fixture.cap.visible=light.kind!=='flood'&&(light.shield==='full'||light.kind!=='globe');
+          if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
+        }
         fixture.power=T.MathUtils.lerp(fixture.power,fixture.targetPower,smoothing);
         if(Math.abs(fixture.power-fixture.targetPower)<.00001)fixture.power=fixture.targetPower;
         fixture.openness=T.MathUtils.lerp(fixture.openness,fixture.targetOpenness,smoothing);
@@ -5066,20 +5080,15 @@
         fixture.spill.visible=renderLight&&fixture.spill.intensity>0;
         // Distant pools approximate the ground contribution without adding WebGL lights.
         fixture.pool.visible=!renderLight&&lampPower>0&&beamDirection(light)!=='up';
-        if(fixture.pool.visible){
-          fixture.pool.material.color.copy(fixture.lamp.color);
-          fixture.pool.material.opacity=.23*lampPower;
-        }
-        fixture.cap.visible=light.kind!=='flood'&&(light.shield==='full'||light.kind!=='globe');
-        if(fixture.shieldHood)fixture.shieldHood.visible=light.shield==='full';
-        fixture.bulb.material.emissive.copy(fixture.lamp.color);
+        if(fixture.pool.visible)fixture.pool.material.opacity=.23*lampPower;
         const lensPower=Math.sqrt(lampPower);
         fixture.bulb.material.emissiveIntensity=lensPower*(1.1+2.6*fixtureNight);
-        const glowSize=T.MathUtils.clamp(camera.position.distanceTo(fixture.group.position)*.012,.34,.76);
-        fixture.lensGlow.scale.set(glowSize,glowSize,1);
-        fixture.lensGlow.material.color.copy(fixture.lamp.color);
         fixture.lensGlow.material.opacity=.28*lensPower*fixtureNight;
         fixture.lensGlow.visible=fixture.lensGlow.material.opacity>.01;
+        if(fixture.lensGlow.visible){
+          const glowSize=T.MathUtils.clamp(camera.position.distanceTo(fixture.group.position)*.012,.34,.76);
+          fixture.lensGlow.scale.set(glowSize,glowSize,1);
+        }
         const distance=Math.hypot(camera.position.x-light.x,camera.position.z-light.y);
         if(!fieldTrial)glow+=fixtureSkyGlow(light,lampPower,fixture.openness,distance);
       });
