@@ -321,14 +321,12 @@
   #missionPanel .mission-heading{justify-content:center;position:relative;gap:10px;padding:1px 34px}
   #missionPanel .mission-heading>div{display:flex;align-items:baseline;justify-content:center;gap:9px}
   #missionPanel .mission-heading h2{font:700 16px/1.15 Georgia,serif;white-space:nowrap}
-  #missionPanel #missionStep{margin:0;font-size:11px;opacity:.9}
-  #missionPanel #closeMission{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:3px 7px;background:transparent;border:0;color:#fff;font-size:11px}
+  #missionPanel #missionStep{display:none!important}
+  #missionPanel #closeMission{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:1px 5px;background:transparent;border:0;color:#fff;font-size:16px;line-height:1}
   #missionPanel #nightGuide{max-width:100%;margin:3px auto 0;color:#f5dfaa;font-size:12px;font-weight:650;line-height:1.25}
   #missionPanel #missionStatus{max-width:100%;margin:4px auto 0;font-size:11px}
   #missionPanel[data-phase="live"]>*:not(.mission-heading):not(#nightGuide),
   #missionPanel[data-phase="results"]>*:not(.mission-heading):not(#nightGuide):not(#missionReview):not(#missionPlan){display:none!important}
-  #missionPanel[data-phase="live"] #missionStep{display:none}
-  #missionPanel[data-phase="results"] #missionStep{display:inline}
   #missionPanel #shiftGoals{display:none}
   #missionPanel .mission-row{justify-content:center;margin-top:5px}
   #missionPanel .mission-row button{padding:5px 9px;font-size:11px;text-shadow:none}
@@ -380,7 +378,7 @@
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
       <div class="mission-heading">
         <div><h2 id="missionTitle" tabindex="-1">Day 1</h2><p id="missionStep">1 of 3 · Observe</p></div>
-        <button id="closeMission" type="button">Exit</button>
+        <button id="closeMission" type="button" aria-label="Exit challenge" title="Exit challenge">×</button>
       </div>
       <p id="nightGuide" hidden></p>
       <details id="shiftGoals"><summary>Shift goals</summary>
