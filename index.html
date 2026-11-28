@@ -274,13 +274,14 @@
   #sceneSettings h2{font-size:17px;margin:0 0 12px}
   #sceneSettings details{margin-top:10px}
   #sceneSettings p{font-size:13px}
-  #faceNorth{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:center;gap:3px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--edge)}
-  .compass-dial{position:relative;display:block;width:54px;height:54px;border:1px solid var(--edge);border-radius:50%;font:700 9px system-ui}
+  #faceNorth{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:center;gap:3px;padding:5px;background:transparent;color:white;border:0;text-shadow:0 1px 3px #000,0 0 4px #000}
+  .compass-dial{position:relative;display:block;width:78px;height:78px;border:1px solid #ffffffa0;box-shadow:0 0 3px #0008;border-radius:50%;font:700 9px system-ui}
+  .compass-dial::before{content:"";position:absolute;inset:2px;border-radius:50%;background:repeating-conic-gradient(from -1deg,#fff 0deg 2deg,transparent 2deg 15deg);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));filter:drop-shadow(0 1px 1px #000)}
   .compass-dial span{position:absolute}
   .compass-n,.compass-s{left:50%;translate:-50% 0}
   .compass-e,.compass-w{top:50%;translate:0 -50%}
-  .compass-n{top:2px;color:var(--collar-dark)}.compass-s{bottom:2px}.compass-e{right:3px}.compass-w{left:3px}
-  .compass-dial .compass-needle{inset:12px 21px;background:linear-gradient(var(--collar-dark) 50%,#56616d 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .compass-n{top:9px;color:#ffaba3}.compass-s{bottom:9px}.compass-e{right:9px}.compass-w{left:9px}
+  .compass-dial .compass-needle{inset:20px 32px;background:linear-gradient(#ff6761 50%,#e5eaf0 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
 </style>
 <div class="intro" id="intro" role="status">
@@ -302,7 +303,7 @@
 <div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
   <span class="compass-dial" aria-hidden="true"><span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span><span class="compass-needle"></span></span>
   <span class="compass-heading" aria-hidden="true">—</span>
-</button><div class="toolbar"><button id="orbit">↻ Overview</button><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
+</button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
@@ -494,9 +495,10 @@
 <dialog id="sceneSettings" aria-labelledby="sceneSettingsTitle">
   <form method="dialog"><button aria-label="Close settings">Close</button></form>
   <h2 id="sceneSettingsTitle">Settings</h2>
+  <button type="button" id="orbit">Reset camera</button>
   <button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button>
   <details><summary>Camera controls</summary>
-    <p>Drag to look around. Scroll or pinch to zoom. Use W, A, S, D to move and Q or E to descend or ascend. Press Q or choose Overview to leave an animal close-up.</p>
+    <p>Drag to look around. Scroll or pinch to zoom. Use W, A, S, D to move and Q or E to descend or ascend. Press Q or choose Reset camera in Settings to leave an animal close-up.</p>
   </details>
 </dialog>
 <script>
@@ -1702,7 +1704,10 @@
   $('storefrontLights').onchange=e=>{storefrontMode=e.target.value;before=false;invalidateMissionLighting();update();};
   $('before').onclick=()=>{before=!before;placingPole=false;updateObserverControls();update();};
   $('reset').onclick=()=>{lights=structuredClone(original);selected=1;windowMode='all';storefrontMode='district';before=false;placingPole=false;resetMission();renderFixtureChoices();updateObserverControls();update();};
-  $('orbit').onclick=()=>{if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
+  $('orbit').onclick=()=>{
+    $('sceneSettings').close();
+    if(activeView!=='model')showView('model');
+    if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
   function updateObserverControls() {
     $('placementRotation').hidden=!placingPole;
     $('cancelPlacement').hidden=!placingPole;
@@ -4224,8 +4229,8 @@
       focusMinDistance=focusOffset.length()*.55;
       focusOrbit.setFromVector3(focusOffset);
       $('viewHint').textContent=matchMedia('(pointer:coarse)').matches
-        ?'Drag to orbit · Pinch to zoom · Overview to leave close-up'
-        :'Drag to orbit · Scroll to zoom · Q or Overview to leave close-up';
+        ?'Drag to orbit · Pinch to zoom · Settings → Reset camera to leave close-up'
+        :'Drag to orbit · Scroll to zoom · Q or Settings → Reset camera to leave close-up';
       renderer.domElement.focus({preventScroll:true});
       previousFocusPosition.copy(animal.position);
       followingTracks=showTracks;followAnimalHeading=followHeading;
