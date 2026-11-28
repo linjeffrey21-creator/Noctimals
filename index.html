@@ -3309,11 +3309,15 @@
           if(!glass?.isMesh||!glass.material.emissiveMap)throw new Error('Cityscape window group missing');
           glass.material.emissive.setRGB(1,1,1);
           glass.material.emissiveIntensity=0;
+          glass.material.polygonOffset=true;
+          glass.material.polygonOffsetFactor=-2;
+          glass.material.polygonOffsetUnits=-2;
         }
         model.traverse(node=>{
           if(!node.isMesh)return;
-          node.receiveShadow=true;
-          node.castShadow=!/^WindowGlass_|^BalconyGlass_/.test(node.name);
+          const isGlass=/^WindowGlass_|^BalconyGlass_/.test(node.name);
+          node.receiveShadow=!isGlass;
+          node.castShadow=!isGlass;
         });
         model.updateMatrixWorld(true);
         if(birdWindow){
