@@ -267,6 +267,13 @@
   #nightLightPlaces{display:grid;gap:4px}
   #nightLightResults{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
   #nightLightResults dd{margin:0;text-align:right;font-weight:bold}
+  #openSettings{min-width:38px;font-size:20px;line-height:1}
+  #sceneSettings{position:fixed;inset:56px 12px auto auto;margin:0;width:min(290px,calc(100% - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--edge);padding:12px}
+  #sceneSettings::backdrop{background:#08111a30}
+  #sceneSettings form{float:right}
+  #sceneSettings h2{font-size:17px;margin:0 0 12px}
+  #sceneSettings details{margin-top:10px}
+  #sceneSettings p{font-size:13px}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -275,7 +282,7 @@
 </div>
 <noscript><style>.intro{display:none}</style></noscript>
 <main>
-  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button></div></header>
+  <header><div class="brand"><span class="brand-orbit" aria-hidden="true"></span><div><h1>Noctimals</h1><p class="location">Rockaway Beach · Beach 97th Street, Queens</p></div></div><div class="header-actions"><button id="openNightLight" type="button">Night Light Report</button><button id="openMission" type="button" aria-controls="missionPanel" aria-expanded="false">Boardwalk challenge</button><button id="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true">Controls</button><button id="openSettings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button></div></header>
   <div class="layout">
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <nav class="map-tabs" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></nav>
@@ -473,6 +480,17 @@
     </aside>
   </div>
 </main>
+<dialog id="sceneSettings" aria-labelledby="sceneSettingsTitle">
+  <form method="dialog"><button aria-label="Close settings">Close</button></form>
+  <h2 id="sceneSettingsTitle">Settings</h2>
+  <button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button>
+  <details><summary>Camera controls</summary>
+    <p>Drag to look around. Scroll or pinch to zoom. Use W, A, S, D to move and Q or E to descend or ascend. Press Q or choose Overview to leave an animal close-up.</p>
+  </details>
+</dialog>
+<script>
+  document.getElementById('openSettings').onclick=()=>document.getElementById('sceneSettings').showModal();
+</script>
 <dialog id="nightLightReport" aria-labelledby="nightLightTitle">
   <button type="button" id="closeNightLight">Close report</button>
   <h2 id="nightLightTitle">Night Light Report</h2>
