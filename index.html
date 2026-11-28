@@ -308,12 +308,16 @@
   .nl-section-label{font:600 13px/1.35 system-ui;color:#111827;margin:0 0 2px}
   .nl-section-sub{font:400 12px/1.35 system-ui;color:#6b7280;margin:0 0 6px}
   .nl-sources-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
-  .nl-source-card{display:grid;gap:6px;padding:10px 12px;background:#ffffff;border:1px solid #e2e6ec;border-radius:6px;align-content:space-between}
+  .nl-source-card{position:relative;display:grid;gap:6px;padding:10px 12px;background:#ffffff;border:1px solid #e2e6ec;border-radius:6px;align-content:space-between}
   .nl-source-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .nl-source-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:#f3f4f6;color:#4b5563;flex:none}
   .nl-source-icon svg{width:16px;height:16px}
   .nl-source-card strong{font:700 20px/1 system-ui;color:#111827;font-variant-numeric:tabular-nums}
-  .nl-source-card-label{font:500 12.5px/1.25 system-ui;color:#4b5563}
+  .nl-source-card-label{font:500 12.5px/1.25 system-ui;color:#4b5563;display:flex;align-items:center;gap:4px}
+  .nl-source-hint{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#eef0f4;color:#5f6672;font:700 10px/1 system-ui;cursor:help}
+  .nl-source-card[data-tip]{cursor:help}
+  .nl-source-card[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:220px;padding:8px 10px;border-radius:6px;background:#111827;color:#f9fafb;font:500 11.5px/1.4 system-ui;box-shadow:0 8px 20px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .12s ease;z-index:10}
+  .nl-source-card[data-tip]:hover::after,.nl-source-card[data-tip]:focus-within::after{opacity:1}
   .nl-source-card[data-nonzero="true"]{background:#f4f8ff;border-color:#a5c2f7}
   .nl-source-card[data-nonzero="true"] .nl-source-icon{background:#dce9fe;color:#1865f2}
   .nl-source-card[data-nonzero="true"] strong{color:#1865f2}
@@ -347,12 +351,31 @@
   #openNightLight,#openSettings{min-width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
   #openSettings{font-size:20px;line-height:1}
   .header-moon-icon{width:18px;height:18px;display:block}
-  #sceneSettings{position:fixed;inset:56px 12px auto auto;margin:0;width:min(290px,calc(100% - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--edge);padding:12px}
-  #sceneSettings::backdrop{background:#08111a30}
-  #sceneSettings form{float:right}
-  #sceneSettings h2{font-size:17px;margin:0 0 12px}
-  #sceneSettings details{margin-top:10px}
-  #sceneSettings p{font-size:13px}
+  #sceneSettings{position:fixed;inset:56px 12px auto auto;margin:0;width:min(330px,calc(100% - 24px));background:#ffffff;color:#1f2429;border:1px solid #d1d5db;border-radius:6px;padding:0;box-shadow:0 14px 36px rgba(15,23,42,.24);font-family:system-ui,-apple-system,sans-serif}
+  #sceneSettings::backdrop{background:rgba(15,23,42,.38)}
+  .settings-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e5e7eb}
+  .settings-head h2{font:700 16px/1.2 system-ui;margin:0;color:#111827}
+  .settings-head form{margin:0}
+  .settings-head button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:4px;background:transparent;color:#4b5563;font-size:19px;line-height:1}
+  .settings-head button:hover{background:#f3f4f6;color:#111827}
+  .settings-body{padding:14px 16px 16px;display:grid;gap:14px}
+  .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .settings-row-stack{display:grid;gap:7px}
+  .settings-label{font:600 13px/1.3 system-ui;color:#111827}
+  .settings-desc{font:400 11.5px/1.35 system-ui;color:#6b7280;margin:2px 0 0}
+  .settings-divider{height:1px;background:#eceef2}
+  .settings-segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:5px}
+  .settings-segmented button{padding:6px 8px;border:0;border-radius:4px;background:transparent;color:#4b5563;font:600 12px/1.2 system-ui}
+  .settings-segmented button[aria-pressed="true"]{background:#ffffff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  #soundToggle{position:relative;min-width:68px;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#475569;font:700 11.5px/1.2 system-ui;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  #soundToggle::before{content:"";width:8px;height:8px;border-radius:50%;background:#94a3b8}
+  #soundToggle[aria-pressed="true"]{background:#e8f1ff;border-color:#93b4f5;color:#1865f2}
+  #soundToggle[aria-pressed="true"]::before{background:#1865f2}
+  #orbit{padding:6px 12px;border-radius:4px;border:1px solid #cbd5e1;background:#ffffff;color:#1f2937;font:600 12px/1.2 system-ui}
+  #orbit:hover{background:#f3f4f6;border-color:#94a3b8}
+  .settings-keys{display:grid;gap:6px;padding:10px 12px;background:#f8f9fb;border:1px solid #e5e7eb;border-radius:5px;font:12px/1.4 system-ui;color:#4b5563}
+  .settings-keys div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .settings-keys kbd{padding:1px 6px;background:#ffffff;border:1px solid #d1d5db;border-radius:3px;font:600 11px/1.3 system-ui;color:#111827}
   #faceNorth{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:center;gap:3px;padding:5px;background:transparent;color:white;border:0;text-shadow:0 1px 3px #000,0 0 4px #000}
   .compass-dial{position:relative;display:block;width:78px;height:78px;border:1px solid #ffffffa0;box-shadow:0 0 3px #0008;border-radius:50%;font:700 9px system-ui}
   .compass-dial::before{content:"";position:absolute;inset:2px;border-radius:50%;background:repeating-conic-gradient(from -1deg,#fff 0deg 2deg,transparent 2deg 15deg);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));filter:drop-shadow(0 1px 1px #000)}
@@ -450,6 +473,14 @@
   #panel-fixtures .lighting-intro{margin-bottom:10px}
   #panel-fixtures .lighting-intro h2{font:700 18px/1.2 Georgia,serif;margin:0 0 2px;color:#1b2024}
   #panel-fixtures .lighting-intro p{font:12px/1.4 system-ui;margin:0;color:#5a605a}
+  #panel-fixtures .light-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  #panel-fixtures .light-presets button{padding:7px 4px;background:#fffdf7;border:1px solid #cfc8b8;border-radius:0;color:#272c2b;font:600 11px/1.2 system-ui;text-align:center}
+  #panel-fixtures .light-presets button:hover{background:#efe9da;border-color:#7d2028;color:#7d2028}
+  #panel-fixtures .light-scope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;margin:0 0 10px;background:#ebe6d9;border:1px solid #d4cebf}
+  #panel-fixtures .light-scope button{padding:6px 4px;border:0;border-radius:0;background:transparent;color:#4f544e;font:600 11px/1.2 system-ui;text-align:center}
+  #panel-fixtures .light-scope button[aria-pressed="true"]{background:#fffdf7;color:#7d2028;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  #panel-fixtures .light-scope-note{font:600 11.5px/1.35 system-ui;color:#7d2028;background:#f7ece9;border:1px solid #e2c5be;padding:6px 8px;margin:0 0 8px}
+  #panel-fixtures .light-scope-note[hidden]{display:none}
   #panel-fixtures .light-card{position:relative;padding:12px;margin-bottom:10px;background:#fffdf7;border:1px solid #d6d0c2;box-shadow:0 1px 3px rgba(20,24,30,.05)}
   #panel-fixtures .light-card-primary{border-left:3px solid #7d2028}
   #panel-fixtures label{font:600 11.5px/1.35 system-ui;color:#393f3b;margin:9px 0 0;display:block}
@@ -603,10 +634,23 @@
       <button id="editRouteLighting" type="button">Edit beach lighting</button>
       </section>
       <section class="control-panel" id="panel-fixtures" aria-label="Lighting" hidden>
-        <div class="lighting-intro"><h2>Lighting</h2><p>Choose a lamp here, or click one in the scene.</p></div>
-        <section class="light-card light-card-primary" aria-label="Selected lamp">
-          <label for="fixtureSelect" class="light-eyebrow">SELECTED LAMP</label>
-          <select id="fixtureSelect" aria-label="Selected lamp"></select>
+        <div class="lighting-intro"><h2>Lighting</h2><p>Apply a quick preset, edit a group at once, or click any lamp in the scene.</p></div>
+        <div class="light-presets" role="group" aria-label="Quick lighting presets">
+          <button type="button" id="presetDarkSky" title="Switch all lamps to 590 nm amber, full-cutoff, 55% brightness, and darken beach-facing windows">Dark-sky amber</button>
+          <button type="button" id="presetShielded" title="Add full-cutoff shields and aim all lamps downward">Shield all</button>
+          <button type="button" id="presetOriginal" title="Restore the starting Rockaway Beach lighting">Starting setup</button>
+        </div>
+        <section class="light-card light-card-primary" aria-label="Lamp controls">
+          <div class="light-scope" id="lampScope" role="group" aria-label="Edit scope">
+            <button type="button" data-scope="one" aria-pressed="true">One lamp</button>
+            <button type="button" data-scope="boardwalk" aria-pressed="false">Boardwalk</button>
+            <button type="button" data-scope="all" aria-pressed="false">All lamps</button>
+          </div>
+          <p id="lampScopeNote" class="light-scope-note" hidden></p>
+          <div id="singleLampPicker">
+            <label for="fixtureSelect" class="light-eyebrow">SELECTED LAMP</label>
+            <select id="fixtureSelect" aria-label="Selected lamp"></select>
+          </div>
           <div id="choices" hidden></div>
           <div class="light-power-row"><label><input id="enabled" type="checkbox"> Power</label><output id="percent"></output></div>
           <label class="light-brightness">Brightness<input id="brightness" type="range" min="0" max="100"></label>
@@ -722,14 +766,41 @@
   </div>
 </main>
 <dialog id="sceneSettings" aria-labelledby="sceneSettingsTitle">
-  <form method="dialog"><button aria-label="Close settings">Close</button></form>
-  <h2 id="sceneSettingsTitle">Settings</h2>
-  <button type="button" id="orbit">Reset camera</button>
-  <div role="group" aria-label="Map view"><button id="modelTab" aria-pressed="true">Lighting model</button><button id="satelliteTab" aria-pressed="false">Real location</button></div>
-  <button id="soundToggle" type="button" aria-pressed="false" disabled>Sound off</button>
-  <details><summary>Camera controls</summary>
-    <p>Drag to look around. Scroll or pinch to zoom. Use W, A, S, D to move and Q or E to descend or ascend. Press Q or choose Reset camera in Settings to leave an animal close-up.</p>
-  </details>
+  <div class="settings-head">
+    <h2 id="sceneSettingsTitle">Settings</h2>
+    <form method="dialog"><button aria-label="Close settings" title="Close">×</button></form>
+  </div>
+  <div class="settings-body">
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Ambient &amp; wildlife sound</div>
+        <p class="settings-desc">Ocean surf and nearby animal audio</p>
+      </div>
+      <button id="soundToggle" type="button" role="switch" aria-pressed="true" disabled>On</button>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-row-stack">
+      <div class="settings-label">Map view</div>
+      <div class="settings-segmented" role="group" aria-label="Map view">
+        <button id="modelTab" type="button" aria-pressed="true">Lighting model</button>
+        <button id="satelliteTab" type="button" aria-pressed="false">Real location</button>
+      </div>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Camera viewpoint</div>
+        <p class="settings-desc">Return to the boardwalk overview</p>
+      </div>
+      <button type="button" id="orbit">Reset</button>
+    </div>
+    <div class="settings-keys" aria-label="Camera controls">
+      <div><span>Look / orbit</span><span><kbd>Drag</kbd></span></div>
+      <div><span>Move camera</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div><span>Height / zoom</span><span><kbd>Q</kbd> <kbd>E</kbd> · <kbd>Scroll</kbd></span></div>
+      <div><span>Exit close-up / cancel</span><span><kbd>Esc</kbd></span></div>
+    </div>
+  </div>
 </dialog>
 <script>
   document.getElementById('openSettings').onclick=()=>document.getElementById('sceneSettings').showModal();
@@ -777,7 +848,7 @@
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=7"></script>
+<script defer src="assets/night-light.js?v=8"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];
@@ -2047,11 +2118,47 @@
     $('spillValue').textContent=`${Math.round(spill)}%`;$('spillChange').textContent='of starting uplight';
     draw();
   }
+  let lampScope='one';
+  function isBoardwalkLamp(light){
+    return /boardwalk|entrance|approach|promenade/i.test(light.name||'');
+  }
+  function scopedLights(){
+    if(lampScope==='all')return lights;
+    if(lampScope==='boardwalk'){
+      const group=lights.filter(isBoardwalkLamp);
+      return group.length?group:[lights[selected]];
+    }
+    return [lights[selected]];
+  }
+  function setLampScope(nextScope){
+    lampScope=nextScope;
+    for(const button of $('lampScope').children)button.setAttribute('aria-pressed',String(button.dataset.scope===lampScope));
+    $('singleLampPicker').hidden=lampScope!=='one';
+    const count=scopedLights().length;
+    $('lampScopeNote').hidden=lampScope==='one';
+    $('lampScopeNote').textContent=lampScope==='boardwalk'?`Editing ${count} boardwalk lamps together`:lampScope==='all'?`Editing all ${count} district lamps together`:'';
+    if(lampScope==='boardwalk'&&!isBoardwalkLamp(lights[selected])){
+      const first=lights.findIndex(isBoardwalkLamp);
+      if(first>=0)selected=first;
+    }
+    update();
+  }
+  for(const button of $('lampScope').children)button.onclick=()=>setLampScope(button.dataset.scope);
+  $('presetDarkSky').onclick=()=>{
+    for(const light of lights){light.on=true;light.power=55;light.spectrum='amber';light.shield='full';light.direction='down';}
+    windowMode='inland';before=false;invalidateMissionLighting();update();
+  };
+  $('presetShielded').onclick=()=>{
+    for(const light of lights){light.shield='full';light.direction='down';}
+    before=false;invalidateMissionLighting();update();
+  };
+  $('presetOriginal').onclick=()=>$('reset').click();
   function edit(field,value) {
-    const light=lights[selected];
-    light[field]=value;
-    if(field==='shield'&&value==='full')light.direction='down';
-    if(field==='direction'&&value!=='down')light.shield='open';
+    for(const light of scopedLights()){
+      light[field]=value;
+      if(field==='shield'&&value==='full')light.direction='down';
+      if(field==='direction'&&value!=='down')light.shield='open';
+    }
     before=false;
     invalidateMissionLighting();
     if(field!=='power'){update();return;}
@@ -2175,7 +2282,7 @@
 <script src="assets/rockaway-skyglow.js"></script>
 <script src="assets/rockaway-atlas-sample.js"></script>
 <script src="assets/rockaway-sand.js"></script>
-<script src="assets/noctimals-audio.js"></script>
+<script src="assets/noctimals-audio.js?v=2"></script>
 <script type="module">
   // Paint the opening shot before starting the synchronous 3D scene setup.
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));

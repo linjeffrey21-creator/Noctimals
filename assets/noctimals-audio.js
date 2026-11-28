@@ -1,7 +1,7 @@
 window.createNoctimalsSound = function createNoctimalsSound(button) {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   let context, master, surf, foam, buzz, wings, wingbeat, sand, footfall;
-  let enabled = false, inScene = true, nextUpdate = 0, nextCall = 0;
+  let enabled = Boolean(AudioContext), inScene = true, nextUpdate = 0, nextCall = 0;
   let closeBird = null;
   let nextBatCall = 0;
 
@@ -66,7 +66,32 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
     wingbeat.start();
   }
 
+  function syncButton() {
+    button.setAttribute('aria-pressed', String(enabled));
+    button.textContent = enabled ? 'On' : 'Off';
+  }
+  async function ensureStarted() {
+    if (!enabled || !AudioContext) return;
+    try {
+      if (!context) initialize();
+      if (context.state === 'suspended') await context.resume();
+      refreshVolume();
+    } catch {}
+  }
   button.disabled = !AudioContext;
+  syncButton();
+  if (AudioContext) {
+    ensureStarted();
+    const unlock = () => {
+      ensureStarted();
+      if (context && context.state === 'running') {
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+      }
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
   button.addEventListener('click', async () => {
     if (enabled) {
       enabled = false;
@@ -77,13 +102,12 @@ window.createNoctimalsSound = function createNoctimalsSound(button) {
         enabled = true;
       } catch (error) {
         console.warn('Noctimals sound could not start', error);
-        button.textContent = 'Sound unavailable';
+        button.textContent = 'Unavailable';
         button.disabled = true;
         return;
       }
     }
-    button.setAttribute('aria-pressed', String(enabled));
-    button.textContent = enabled ? 'Sound on' : 'Sound off';
+    syncButton();
     refreshVolume();
   });
   document.addEventListener('visibilitychange', refreshVolume);

@@ -41,7 +41,16 @@ function radiancePosition(radiance) {
 function renderAnswer(text, modelLabel) {
   explanation.replaceChildren();
   const body = document.createElement('div');
-  body.textContent = text;
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      body.append(strong);
+    } else if (part) {
+      body.append(document.createTextNode(part));
+    }
+  }
   explanation.append(body);
   if (modelLabel) {
     const tag = document.createElement('span');
@@ -126,17 +135,22 @@ async function showReport(place) {
       lamp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6M12 21V5a2 2 0 0 1 2-2h4"/><path d="M16 7h4l-1-3h-2z"/></svg>',
     };
     const items = [
-      ['Buildings', data.sources?.buildings, icons.building],
-      ['Shops & commercial', data.sources?.shopsAndStorefronts, icons.shop],
-      ['Parking areas', data.sources?.parking, icons.parking],
-      ['Parks & beaches', data.sources?.parksAndRecreation, icons.park],
-      ['Lit roads & paths', data.sources?.litPathsOrRoads, icons.road],
-      ['Mapped lamps', data.sources?.mappedLamps, icons.lamp],
+      ['Buildings', data.sources?.buildings, icons.building, null],
+      ['Shops & commercial', data.sources?.shopsAndStorefronts, icons.shop, null],
+      ['Parking areas', data.sources?.parking, icons.parking, null],
+      ['Parks & beaches', data.sources?.parksAndRecreation, icons.park, null],
+      ['Lit roads & paths', data.sources?.litPathsOrRoads, icons.road, null],
+      ['Mapped lamps', data.sources?.mappedLamps, icons.lamp, "0 means volunteers haven't tagged individual streetlights in OpenStreetMap here yet — not that there are no streetlights."],
     ];
-    for (const [label, count, svg] of items) {
+    for (const [label, count, svg, tip] of items) {
       const card = document.createElement('div');
       card.className = 'nl-source-card';
       if (typeof count === 'number' && count > 0) card.dataset.nonzero = 'true';
+      if (tip) {
+        card.dataset.tip = tip;
+        card.title = tip;
+        card.tabIndex = 0;
+      }
       const top = document.createElement('div');
       top.className = 'nl-source-card-top';
       const iconWrap = document.createElement('span');
@@ -148,7 +162,14 @@ async function showReport(place) {
       top.append(iconWrap, num);
       const name = document.createElement('span');
       name.className = 'nl-source-card-label';
-      name.textContent = label;
+      name.append(label);
+      if (tip) {
+        const hint = document.createElement('span');
+        hint.className = 'nl-source-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = '?';
+        name.append(hint);
+      }
       card.append(top, name);
       cards.append(card);
     }
