@@ -182,7 +182,7 @@
     .map-tabs button,.toolbar button{font-size:11px}
   }
   @container (max-width:620px){.toolbar{bottom:31px}}
-  .layout{grid-template-columns:clamp(226px,24vw,320px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"controls scene" "controls results"}
+  .layout{grid-template-columns:clamp(276px,30vw,360px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"controls scene" "controls results"}
   .layout:has(#inspector[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "results"}
   .stage{grid-area:scene}
   #inspector{grid-area:controls;width:auto;max-height:none;border:0;border-right:1px solid var(--edge)}
@@ -353,8 +353,8 @@
   #animalContextMenu[hidden]{display:none}
   #animalContextMenu button{width:100%;padding:7px 9px;text-align:left;background:#202b39;color:#f4f6fa;border:1px solid #ffffff20;border-radius:3px;font-size:11px}
   #animalContextMenu button:hover,#animalContextMenu button:focus-visible{background:#35465a;outline:2px solid #f3d38b;outline-offset:1px}
-  .environment-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.environment-card{padding:10px;border:1px solid var(--edge);background:#fff9}.environment-card h2{display:flex;align-items:center;justify-content:space-between}.environment-card .scene-time{display:block!important;margin:4px 0}.environment-card .scene-time[hidden]{display:none!important}
-  #skyCountCard{position:absolute;right:12px;top:calc(50% + 118px);display:flex;align-items:center;gap:6px;padding:5px 8px;color:#fff;background:#10172270;border-radius:4px;font:11px system-ui;text-shadow:0 1px 3px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font-size:16px;color:#ffe5a2}#skyCountCard small{font-size:10px}
+  .environment-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.environment-card{padding:9px;border:1px solid var(--edge);background:#fff9}.environment-card h2{display:flex;align-items:center;justify-content:space-between}.environment-card .scene-time{display:block!important;margin:4px 0}.environment-card .scene-time[hidden]{display:none!important}.environment-card h2>span{display:flex;align-items:center;gap:7px}.environment-card h2>span>span{font-size:17px;color:var(--collar-dark)}
+  #skyCountCard{position:absolute;z-index:3;right:12px;top:calc(50% + 118px);display:flex;align-items:center;gap:6px;padding:5px 8px;color:#f8fafc;background:#101722ed;border:1px solid #ffffff45;border-radius:4px;font:11px system-ui;text-shadow:0 1px 3px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font-size:16px;color:#ffe5a2}#skyCountCard small{font-size:10px}
   #wildlifePlayback{position:absolute;z-index:3;right:12px;top:calc(50% + 158px);font-size:10px;padding:4px 7px}
   .stage:has(#missionPanel:not([hidden])):not([data-game-placement="true"]) #fixturePlacement{display:none}
   @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:50%;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 17px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
@@ -484,7 +484,6 @@
       <label>Building windows<select id="buildingLights"><option value="all">All sides lit</option><option value="inland">Beach-facing windows dark</option><option value="off">All windows dark</option></select></label>
       <label>Beach 97th Street storefront<select id="storefrontLights"><option value="district">Follow building settings</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
       <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
-      <button id="viewRouteResults" type="button">Compare hatchling routes</button>
       <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
       </section>
       <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
@@ -662,11 +661,13 @@
   const environmentPanel=document.createElement('section');
   environmentPanel.id='panel-environment';environmentPanel.className='control-panel';environmentPanel.setAttribute('aria-label','Environment');environmentPanel.hidden=true;
   const environmentGrid=document.createElement('div');environmentGrid.className='environment-grid';
-  const skyCard=document.createElement('article'),oceanCard=document.createElement('article');skyCard.className=oceanCard.className='environment-card';skyCard.append(Object.assign(document.createElement('h2'),{textContent:'Time & sky'}));oceanCard.append(Object.assign(document.createElement('h2'),{textContent:'Ocean'}));
-  const addEnvironmentInfo=(card,label,message)=>{const details=document.createElement('details');details.className='wildlife-info';const summary=document.createElement('summary');summary.textContent='i';summary.setAttribute('aria-label',label);const copy=document.createElement('div');copy.className='wildlife-info-content';copy.textContent=message;details.append(summary,copy);card.querySelector('h2').append(details)};
-  addEnvironmentInfo(skyCard,'About time and sky','Sky position follows local time. Star counts estimate visibility from this camera view.');addEnvironmentInfo(oceanCard,'About ocean conditions','Tide predictions use NOAA East Rockaway Inlet data. Wave samples are illustrative.');
+  const skyCard=document.createElement('article'),oceanCard=document.createElement('article');skyCard.className=oceanCard.className='environment-card';skyCard.append(Object.assign(document.createElement('h2'),{innerHTML:'<span><span aria-hidden="true">☾</span>Time &amp; sky</span>'}));oceanCard.append(Object.assign(document.createElement('h2'),{innerHTML:'<span><span aria-hidden="true">≈</span>Ocean</span>'}));
+  const addEnvironmentInfo=(card,label,message)=>{const details=document.createElement('details');details.className='wildlife-info';const summary=document.createElement('summary');summary.textContent='i';summary.setAttribute('aria-label',label);const copy=document.createElement('div');copy.className='wildlife-info-content';copy.textContent=message;details.append(summary,copy);card.querySelector('h2').append(details);return copy};
+  const skyInfo=addEnvironmentInfo(skyCard,'About time and sky','Star positions follow local time. Visibility changes with daylight, the Moon, and modeled light pollution.');
+  addEnvironmentInfo(oceanCard,'About ocean conditions','Tide predictions use NOAA East Rockaway Inlet data. Wave samples are illustrative.');
   const timeControl=document.getElementById('sceneTimeControl'),skyPanel=document.getElementById('panel-sky'),oceanPanel=document.getElementById('panel-ocean');
   skyCard.append(timeControl,skyPanel);oceanCard.append(oceanPanel);environmentGrid.append(skyCard,oceanCard);environmentPanel.append(environmentGrid);topicNav.after(environmentPanel);
+  for(const id of ['skyStatus','visibleStars','atlasStatus','constellationsAbove']){const note=document.getElementById(id);if(note)skyInfo.append(note)}
   timeControl.hidden=false;skyPanel.hidden=false;oceanPanel.hidden=false;topicNav.hidden=true;
   topicNav.setAttribute('aria-hidden','true');
   document.getElementById('panel-lighting').hidden=true;
@@ -674,7 +675,6 @@
   document.getElementById('panel-fixtures').hidden=false;
   document.getElementById('lightingTab').setAttribute('aria-pressed','true');
   document.getElementById('editRouteLighting').onclick=()=>document.getElementById('lightingTab').click();
-  document.getElementById("viewRouteResults").onclick=()=>window.nightShift3D?.replayHatchlingOverview();
   const isEnvironmentTopic=topic=>topic==='environment'||topic==='ocean'||topic==='sky';
   inspector.addEventListener('click',event=>{
     const button=event.target.closest('button[data-panel]');
@@ -4599,7 +4599,7 @@
       const {cutoff}=starThreshold(glow);
       return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
     }
-    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,toggleWildlife(){hatchlingPlaying=!hatchlingPlaying;return hatchlingPlaying},watchAnimal(species){if(species==='hatchling')return replayHatchlingCloseup(false);if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035);if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004)}};
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,toggleWildlife(){hatchlingPlaying=!hatchlingPlaying;return hatchlingPlaying},watchAnimal(species){if(species==='hatchling')return watch(hatchlings[0]?.turtle,.092,.105,-.17,.008,true);if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035);if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004)}};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
