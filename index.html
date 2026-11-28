@@ -358,6 +358,35 @@
   #skyCountCard{position:absolute;z-index:3;right:12px;top:calc(50% + 96px);display:flex;align-items:center;gap:7px;padding:4px 8px;color:#fff;background:transparent;border:0;font:600 13px/1.35 system-ui;text-shadow:0 2px 3px #000,0 0 5px #000}#skyCountCard[hidden]{display:none}#skyCountCard strong{font:700 16px/1.2 system-ui;color:#ffe5a2}#skyCountCard small{font:600 12px/1.35 system-ui;color:#fff}
   .stage:has(#missionPanel:not([hidden])):not([data-game-placement="true"]) #fixturePlacement{display:none}
   @media(max-width:620px){.stage:has(#missionPanel:not([hidden])) #faceNorth{display:none}#missionPanel{top:7px;max-width:calc(100% - 150px)}#missionPanel .mission-heading{padding:1px 24px 1px 0}#missionPanel .mission-heading h2{font-size:14px}#missionPanel #nightGuide{font-size:10px}#wildlifeCounts{top:50%;right:7px;gap:2px;font-size:9px}#wildlifeCounts li{grid-template-columns:13px auto 40px;gap:3px;min-height:14px}#wildlifeCounts li>span,#wildlifeCounts strong{font-size:10px}}
+  #panel-fixtures{padding:12px;overflow-x:hidden;background:#f5f2e9;color:#262a2c}
+  #panel-fixtures .lighting-intro h2{font:700 20px/1.2 Georgia,serif;margin:0 0 4px}
+  #panel-fixtures .lighting-intro p{font:12px/1.45 system-ui;margin:0 0 12px;color:#535953}
+  #panel-fixtures .light-card{position:relative;padding:12px;margin-bottom:10px;background:#fffdf7;border:1px solid #d6d1c4}
+  #panel-fixtures label{font:600 12px/1.4 system-ui;margin:9px 0 0;display:block}
+  #panel-fixtures select{display:block;width:100%;min-width:0;max-width:100%;margin:4px 0 0;background:#fffdf7;border:1px solid #bfbbae;color:#262a2c;font:13px system-ui;padding:7px;min-height:35px}
+  #panel-fixtures #fixtureSelect{font-weight:700;margin-bottom:11px}
+  #panel-fixtures .light-eyebrow{font-size:10px;letter-spacing:.09em;color:#696b61;margin:0}
+  #panel-fixtures .light-power-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #ddd8cb}
+  #panel-fixtures .light-power-row label{margin:0;display:flex;align-items:center;gap:7px}
+  #panel-fixtures #percent{font:600 11px system-ui;color:#50574f;text-align:right}
+  #panel-fixtures .light-brightness{margin-top:0}
+  #panel-fixtures input[type=range]{display:block;width:100%;margin:8px 0 13px}
+  #panel-fixtures .light-section-heading{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+  #panel-fixtures .light-section-heading:first-child{margin-top:0}
+  #panel-fixtures h3{font:700 13px/1.4 system-ui;margin:0}
+  #panel-fixtures .wildlife-info summary{width:20px;height:20px;font-size:11px;color:#5e6259}
+  #panel-fixtures .wildlife-info-content{font:12px/1.5 system-ui;color:#262a2c;box-shadow:0 4px 15px #0002;background:#fffdf7;z-index:5}
+  #panel-fixtures #choices[hidden]{display:none!important}
+  #panel-fixtures .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;margin:10px 0;padding:0}
+  #panel-fixtures .metrics>div{min-width:0;padding:8px;background:#eeeade}
+  #panel-fixtures .metrics strong{font:700 21px/1.4 system-ui;color:#333c32}
+  #panel-fixtures .metrics small{display:block;font:10px/1.5 system-ui;color:#555c52}
+  #panel-fixtures .light-compare button{width:100%;font-size:12px;border:1px solid #bfbbae;background:transparent;color:#7d2028}
+  #panel-fixtures .light-compare button[aria-pressed=true]{background:#7d2028;color:white}
+  #panel-fixtures #lightingPreviewNote{font:12px/1.5 system-ui;color:#7d2028}
+  #panel-fixtures .light-reset{font:12px/1.5 system-ui;padding:4px 0;color:#5c5d55}
+  #panel-fixtures .light-reset summary{cursor:pointer}
+  #panel-fixtures .light-reset button{color:#7d2028;background:transparent;border:1px solid #cfc8bc;font-size:12px}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -474,17 +503,31 @@
       <button id="editRouteLighting" type="button">Edit beach lighting</button>
       </section>
       <section class="control-panel" id="panel-fixtures" aria-label="Lighting" hidden>
-      <div class="choices" id="choices" aria-label="Select a fixture"></div>
-      <p id="solarEstimate" hidden></p>
-      <label><input id="enabled" type="checkbox"> Light on</label>
-      <label>Brightness <output id="percent"></output><input id="brightness" type="range" min="0" max="100"></label>
-      <label>Fixture style<select id="shield"><option value="open">Unshielded</option><option value="full">Full cutoff shield</option></select></label>
-      <label>Light source<select id="spectrum"><option value="warm">Warm white LED · 3000 K</option><option value="cool">Cool white LED · 4000 K</option><option value="amber">Narrow-band amber LED · 590 nm</option></select></label>
-      <label>Direction<select id="direction"><option value="down">Downward</option><option value="all">All directions</option><option value="up">Upward</option></select></label>
-      <label>Building windows<select id="buildingLights"><option value="all">All sides lit</option><option value="inland">Beach-facing windows dark</option><option value="off">All windows dark</option></select></label>
-      <label>Beach 97th Street storefront<select id="storefrontLights"><option value="district">Follow building settings</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
-      <button id="before" aria-pressed="false">Original lighting</button> <button id="reset">Reset edits</button>
-      <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Estimated lux at path marker</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Direct uplight</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
+        <div class="lighting-intro"><h2>Lighting</h2><p>Choose a lamp here, or click one in the scene.</p></div>
+        <section class="light-card" aria-label="Selected lamp">
+          <label for="fixtureSelect" class="light-eyebrow">SELECTED LAMP</label>
+          <select id="fixtureSelect" aria-label="Selected lamp"></select>
+          <div id="choices" hidden></div>
+          <div class="light-power-row"><label><input id="enabled" type="checkbox"> Power</label><output id="percent"></output></div>
+          <label class="light-brightness">Brightness<input id="brightness" type="range" min="0" max="100"></label>
+          <label>Light color<select id="spectrum"><option value="warm">Warm white · 3000 K</option><option value="cool">Cool white · 4000 K</option><option value="amber">Amber · 590 nm</option></select></label>
+          <div class="light-section-heading"><h3>Keep light on the ground</h3><details class="wildlife-info"><summary aria-label="About shielding and aiming">i</summary><div class="wildlife-info-content">A shield blocks upward spill. Aiming downward directs light toward the path. These controls change the selected lamp only.</div></details></div>
+          <label>Shielding<select id="shield"><option value="open">Unshielded</option><option value="full">Full cutoff shield</option></select></label>
+          <label>Aim<select id="direction"><option value="down">Toward the ground</option><option value="all">In every direction</option><option value="up">Toward the sky</option></select></label>
+          <p id="solarEstimate" hidden></p>
+        </section>
+        <section class="light-card" aria-label="Buildings and storefronts">
+          <div class="light-section-heading"><h3>Buildings &amp; storefronts</h3><details class="wildlife-info"><summary aria-label="About building lighting">i</summary><div class="wildlife-info-content">These settings apply across the district, independently of the selected lamp. Storefront lighting can override the building setting.</div></details></div>
+          <label>Windows<select id="buildingLights"><option value="all">All sides lit</option><option value="inland">Beach-facing windows dark</option><option value="off">All windows dark</option></select></label>
+          <label>Beach 97th Street shops<select id="storefrontLights"><option value="district">Use building setting</option><option value="on">Lights on</option><option value="off">Lights off</option></select></label>
+        </section>
+        <section class="light-card" aria-label="Lighting impact">
+          <div class="light-section-heading"><h3>Lighting impact</h3><details class="wildlife-info"><summary aria-label="About lighting measurements">i</summary><div class="wildlife-info-content">Path light is estimated at the fixed path marker. Uplight is the district total relative to the starting setup; 50% means half as much upward light, not half of all light.</div></details></div>
+          <div id="lightingReadings" class="metrics" aria-live="polite"><div><small>Path light</small><strong id="pathValue"></strong><small id="pathChange"></small></div><div><small>Uplight vs. start</small><strong id="spillValue"></strong><small id="spillChange"></small></div></div>
+          <div class="light-compare"><button id="before" aria-pressed="false">Preview starting setup</button></div>
+          <p id="lightingPreviewNote" hidden>Viewing the starting setup. Return to your plan to edit lights.</p>
+        </section>
+        <details class="light-reset"><summary>Reset lighting</summary><p>Restore all lamps, windows, and storefronts to their starting settings.</p><button id="reset">Reset all lighting</button></details>
       </section>
       <section class="control-panel" id="panel-ocean" aria-label="Ocean" hidden>      <details class="footer" open><summary>Ocean tide</summary>
         <button id="loadTide" hidden>Load NOAA predictions</button>
@@ -1861,12 +1904,14 @@
     const active=before?original:lights;
     const displaySelection=selected<active.length?selected:1;
     const light=active[displaySelection];
+    $('fixtureSelect').value=String(displaySelection);
+    $('lightingPreviewNote').hidden=!before;
     updateSolarEstimate(light);
     $('enabled').checked=light.on;$('brightness').value=light.power;$('shield').value=light.shield;$('percent').value=`${light.power}% · ${Math.round(flux(light)).toLocaleString()} lm`;
     $('spectrum').value=light.spectrum||'warm';$('direction').value=beamDirection(light);$('buildingLights').value=before?'all':windowMode;
     $('storefrontLights').value=before?'district':storefrontMode;
     for(const id of ['enabled','brightness','shield','spectrum','direction','buildingLights','storefrontLights'])$(id).disabled=before;
-    $('before').setAttribute('aria-pressed',before);$('before').textContent=before?'Back to edits':'Original lighting';
+    $('before').setAttribute('aria-pressed',before);$('before').textContent=before?'Return to your plan':'Preview starting setup';
     [...$('choices').children].forEach((button,i)=>{
       button.hidden=i>=active.length;
       button.setAttribute('aria-pressed',i===displaySelection);
@@ -1875,7 +1920,7 @@
     const lux=before?referenceLux:illumination(meter.x,meter.y,active);
     const spill=before?100:100*uplight(active)/referenceSpill;
     $('pathValue').textContent=`${formatLux(lux)} lx`;$('pathChange').textContent=`${formatLux(lux-referenceLux)} lx vs. original`;
-    $('spillValue').textContent=`${Math.round(spill)}%`;$('spillChange').textContent='of original';
+    $('spillValue').textContent=`${Math.round(spill)}%`;$('spillChange').textContent='of starting uplight';
     draw();
   }
   function edit(field,value) {
@@ -1895,12 +1940,15 @@
   }
   function renderFixtureChoices(){
     $('choices').replaceChildren();
+    $('fixtureSelect').replaceChildren();
     lights.forEach(({name},i)=>{
+      const option=new Option(name,String(i));$('fixtureSelect').append(option);
       const button=document.createElement('button');button.textContent=name;
       button.onclick=()=>{selected=i;if(i>=original.length)before=false;update();};$('choices').append(button);
     });
   }
   renderFixtureChoices();
+  $('fixtureSelect').onchange=e=>{selected=Number(e.target.value);before=false;update();};
   $('enabled').onchange=e=>edit('on',e.target.checked);
   $('brightness').oninput=e=>edit('power',Number(e.target.value));
   $('shield').onchange=e=>edit('shield',e.target.value);
