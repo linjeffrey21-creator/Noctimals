@@ -274,6 +274,14 @@
   #sceneSettings h2{font-size:17px;margin:0 0 12px}
   #sceneSettings details{margin-top:10px}
   #sceneSettings p{font-size:13px}
+  #faceNorth{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:center;gap:3px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--edge)}
+  .compass-dial{position:relative;display:block;width:54px;height:54px;border:1px solid var(--edge);border-radius:50%;font:700 9px system-ui}
+  .compass-dial span{position:absolute}
+  .compass-n,.compass-s{left:50%;translate:-50% 0}
+  .compass-e,.compass-w{top:50%;translate:0 -50%}
+  .compass-n{top:2px;color:var(--collar-dark)}.compass-s{bottom:2px}.compass-e{right:3px}.compass-w{left:3px}
+  .compass-dial .compass-needle{inset:12px 21px;background:linear-gradient(var(--collar-dark) 50%,#56616d 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
 </style>
 <div class="intro" id="intro" role="status">
   <img src="assets/noctimals-intro.jpg" fetchpriority="high" alt="">
@@ -291,7 +299,10 @@
         <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><details class="placement-tools" id="fixturePlacement"><summary>Placement</summary>      <label>Fixture type<select id="poleType"><option value="cobra">NYC cobrahead</option><option value="globe">Globe pole</option><option value="solar">Solar-panel pole</option><option value="flood">Floodlight</option></select></label>
       <button id="placePole" aria-pressed="false" disabled>Place light</button>
       <button id="movePole" aria-pressed="false" disabled>Move selected light</button>
-<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><div class="toolbar"><button class="compass" id="faceNorth" aria-label="Face true north" title="Face true north" disabled><span aria-hidden="true" class="compass-needle">↑</span><span aria-hidden="true">N</span></button><button id="orbit">↻ Overview</button><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
+<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></details><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
+  <span class="compass-dial" aria-hidden="true"><span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span><span class="compass-needle"></span></span>
+  <span class="compass-heading" aria-hidden="true">—</span>
+</button><div class="toolbar"><button id="orbit">↻ Overview</button><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
@@ -4457,6 +4468,7 @@
     const [eastX,eastZ]=window.rockawayGeography.eastSouthToWorld(1,0);
     const compass=$('faceNorth');
     const compassNeedle=compass.querySelector('.compass-needle');
+    const compassHeading=compass.querySelector('.compass-heading');
     let compassBearing;
     compass.disabled=false;
     compass.onclick=()=>{
@@ -4553,6 +4565,10 @@
         const bearing=Math.round(T.MathUtils.radToDeg(Math.atan2(direction.x*eastX+direction.z*eastZ,direction.x*northX+direction.z*northZ)));
         if(compassBearing!==bearing){
           compassBearing=bearing;
+          const degrees=(bearing+360)%360;
+          const cardinal=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8];
+          compassHeading.textContent=degrees+'° '+cardinal;
+          compass.title='Heading '+degrees+'° '+cardinal+' · Face true north';
           compassNeedle.style.transform=`rotate(${-bearing}deg)`;
         }
       }
