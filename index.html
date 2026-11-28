@@ -283,17 +283,22 @@
   .compass-n{top:9px;color:#ffaba3}.compass-s{bottom:9px}.compass-e{right:9px}.compass-w{left:9px}
   .compass-dial .compass-needle{inset:20px 32px;background:linear-gradient(#ff6761 50%,#e5eaf0 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
-  #fixturePlacement{top:auto;bottom:12px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 16px));padding:5px;z-index:2;background:#121820ec;color:#eef2f7;border:1px solid #ffffff30;border-radius:8px;box-shadow:0 4px 20px #0005}
-  #fixtureHotbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;min-width:0;min-height:88px;padding:4px;margin:0;text-align:center;border:1px solid #62708066;border-radius:5px;background:#212a36;color:#f1f4f8;font-size:11px}
-  #fixtureHotbar button:hover{background:#2c3948}
-  #fixtureHotbar button[aria-pressed="true"]{border-color:#f5c675;background:#34343a}
-  .fixture-uplight{position:absolute;top:4px;right:4px;font-size:9px;color:#f9d799}
-  .fixture-preview{display:block;width:100%;height:62px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+  #fixturePlacement{top:auto;bottom:14px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 16px));padding:7px;z-index:2;background:rgba(13,19,29,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#eef2f7;border:1px solid rgba(255,255,255,.15);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.08)}
+  #fixtureHotbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #fixtureHotbar button{position:relative;display:grid;justify-items:center;align-content:end;gap:2px;min-width:0;min-height:84px;padding:6px 4px 6px;margin:0;text-align:center;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:linear-gradient(180deg,rgba(40,51,68,.62),rgba(21,29,41,.86));color:#eef2f7;font:600 11px/1.15 system-ui;letter-spacing:.01em;transition:transform .14s ease,border-color .14s ease,background .14s ease,box-shadow .14s ease}
+  #fixtureHotbar button:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(245,198,117,.5);background:linear-gradient(180deg,rgba(52,67,89,.8),rgba(27,37,51,.94));box-shadow:0 6px 14px rgba(0,0,0,.3)}
+  #fixtureHotbar button[aria-pressed="true"]{border-color:#f5c675;background:linear-gradient(180deg,rgba(78,66,44,.8),rgba(38,34,27,.94));color:#fff5dd;box-shadow:0 0 0 1px rgba(245,198,117,.35),0 6px 16px rgba(245,198,117,.18)}
+  .fixture-uplight{position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:999px;background:rgba(10,16,24,.76);border:1px solid rgba(249,215,153,.26);font:600 9px/1.35 system-ui;color:#f9d799;font-variant-numeric:tabular-nums}
+  .fixture-preview{display:block;width:100%;height:56px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+  .hotbar-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(22,31,44,.88);border:1px solid rgba(255,255,255,.12)}
+  .hotbar-actions[hidden]{display:none}
+  .placement-status{font:600 11px/1.2 system-ui;color:#f9e4b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  #fixturePlacement .placement-rotation{margin:0;gap:3px;flex:none}
   #fixturePlacement .hotbar-actions button,#fixturePlacement output{color:#f1f4f8}
-  #fixturePlacement .hotbar-actions button:hover{background:#2c3948}
-  .hotbar-actions{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
-  #fixturePlacement .hotbar-actions button{width:auto;text-align:center}
+  #fixturePlacement .hotbar-actions button{width:auto;min-width:26px;height:26px;padding:0 7px;margin:0;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);text-align:center;font:600 12px/1 system-ui;display:inline-flex;align-items:center;justify-content:center}
+  #fixturePlacement .hotbar-actions button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.26)}
+  #fixturePlacement .hotbar-actions .cancel-placement{width:26px;padding:0;font-size:16px;background:rgba(225,82,78,.2);border-color:rgba(255,138,132,.38);color:#ffd8d4}
+  #fixturePlacement .hotbar-actions .cancel-placement:hover{background:rgba(225,82,78,.42);border-color:rgba(255,158,152,.7);color:#fff}
   .stage:has(#modelView:not([hidden])) .hint{bottom:145px}
   #nightCash{position:absolute;z-index:3;padding:7px 10px;background:#121820ee;color:white;font-size:12px}
   #missionPanel{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);width:min(590px,calc(100% - 190px));max-height:48%;border:1px solid var(--edge);box-shadow:0 4px 16px #0004}
@@ -401,8 +406,7 @@
     <section class="stage" aria-label="Rockaway Beach map and lighting model">
       <div class="viewport">
         <div class="map-surface" id="satelliteView" hidden><iframe title="Google Maps satellite view of Beach 97th Street" data-src="https://maps.google.com/maps?q=40.582806%2C-73.817611&t=k&z=17&output=embed" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><div class="placement-tools" id="fixturePlacement"><div id="fixtureHotbar" role="group" aria-label="Place a light"></div><div class="hotbar-actions"><button id="movePole" aria-pressed="false" disabled>Move selected light</button>
-<div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" aria-label="Rotate pole 15 degrees counterclockwise">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" aria-label="Rotate pole 15 degrees clockwise">↷</button></div><button id="cancelPlacement" hidden>Cancel placement</button></div></div><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
+        <div id="modelView"><canvas id="scene" aria-label="Rockaway Beach lighting simulation"></canvas><div class="placement-tools" id="fixturePlacement"><div id="hotbarActions" class="hotbar-actions" hidden><span id="placementStatus" class="placement-status"></span><div id="placementRotation" class="placement-rotation" hidden><button id="rotatePoleLeft" type="button" aria-label="Rotate pole 15 degrees counterclockwise" title="Rotate left">↶</button><output id="poleAngle" aria-label="Pole rotation">0°</output><button id="rotatePoleRight" type="button" aria-label="Rotate pole 15 degrees clockwise" title="Rotate right">↷</button></div><button id="cancelPlacement" class="cancel-placement" type="button" aria-label="Cancel placement" title="Cancel (Right-click or Esc)" hidden>×</button></div><div id="fixtureHotbar" role="group" aria-label="Place a light"></div></div><button class="compass" id="faceNorth" type="button" aria-label="Face true north" title="Face true north" disabled>
   <span class="compass-dial" aria-hidden="true"><span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span><span class="compass-needle"></span></span>
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
@@ -1966,13 +1970,14 @@
     if(activeView!=='model')showView('model');
     if(window.nightShift3D){window.nightShift3D.overview();return;}azimuth+=Math.PI/4;draw();};
   function updateObserverControls() {
+    $('hotbarActions').hidden=!placingPole;
     $('placementRotation').hidden=!placingPole;
     $('cancelPlacement').hidden=!placingPole;
+    $('placementStatus').textContent=placingPole==='move'?`Moving ${lights[selected]?.name||'light'}`:placingPole?`Placing ${poleNames[placementPreset]||'light'}`:'';
     for(const button of $('fixtureHotbar').children)button.setAttribute('aria-pressed',String(placingPole==='new'&&button.dataset.kind===placementPreset));
-    $('movePole').setAttribute('aria-pressed',placingPole==='move');
     $('groundView').setAttribute('aria-pressed',ground);
     $('groundView').textContent=ground?'Back to map':'Look from ground';
-    $('viewHint').textContent=placingPole?'Move pointer to preview · R to rotate · Click dry ground or the boardwalk to confirm · Esc to cancel':window.nightShift3D?'Drag to look · W A S D to move · Q / E to descend / ascend · Scroll to fly forward or back':ground?'Drag to look around and up. Stars are illustrative · Toggle Original lighting to compare.':views.model;
+    $('viewHint').textContent=placingPole?'Click dry ground or the boardwalk to place · R to rotate · Right-click, ×, or Esc to cancel':window.nightShift3D?'Drag to look · Click any light to move · W A S D to move · Scroll to zoom':ground?'Drag to look around and up. Stars are illustrative · Toggle Original lighting to compare.':views.model;
   }
   function cancelPlacement(){
     placingPole=false;delete document.querySelector('.stage').dataset.gamePlacement;updateObserverControls();draw();
@@ -2008,7 +2013,7 @@
     preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
-    badge.textContent='💡 '+percent+'% glow';
+    badge.textContent=percent+'% glow';
     button.append(preview,badge,name);
     button.onclick=()=>{
       if(placingPole==='new'&&placementPreset!==kind)placingPole=false;
@@ -2017,7 +2022,6 @@
     };
     $('fixtureHotbar').append(button);
   }
-  $('movePole').onclick=()=>choosePolePlacement('move');
   $('groundView').onclick=()=>{ground=!ground;if(window.nightShift3D)window.nightShift3D.reposition();updateObserverControls();draw();};
   for(const view of Object.keys(views)) $(view+'Tab').onclick=()=>{ $('sceneSettings').close(); showView(view); };
   canvas.onpointerdown=e=>{pointer={x:e.clientX,moved:false};canvas.setPointerCapture(e.pointerId);};
@@ -3954,6 +3958,7 @@
       pool.geometry.computeBoundingSphere();
     }
     const fixtureHeads=[];
+    const fixtureHitMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
     const fixtures=[];
     const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
     let renderedPoles=new Set(),shadowPole,poleBudgetRevision=-1,nextPoleBudget=0;
@@ -3999,7 +4004,13 @@
       }));
       if(style==='cobra'&&preview)bulb.scale.set(1.48,.37,.8);
       bulb.position.set(extension,height,0);bulb.userData.index=i;group.add(bulb);
-      if(!preview)fixtureHeads.push(bulb);
+      if(!preview){
+        const hitTarget=new T.Mesh(new T.CylinderGeometry(.65,.75,height+.65,8),fixtureHitMaterial);
+        hitTarget.position.set(extension*.3,(height+.65)/2,0);
+        hitTarget.userData.index=i;
+        group.add(hitTarget);
+        fixtureHeads.push(hitTarget);
+      }
       const cap=new T.Mesh(new T.SphereGeometry(.28,20,12),finish);
       cap.castShadow=!preview;
       cap.scale.set(style==='cobra'?1.45:1,.34,.72);cap.position.set(extension,height+.10,0);group.add(cap);
@@ -4106,7 +4117,7 @@
       while(fixtures.length>lights.length){
         const fixture=fixtures.pop();fixtureHeads.pop();scene.remove(fixture.group);
         fixture.lamp.shadow.dispose();
-        fixture.group.traverse(object=>{if(object.isMesh)object.geometry?.dispose();if(object.material&&![steel,poleHardware,solarCells].includes(object.material))object.material.dispose();});
+        fixture.group.traverse(object=>{if(object.isMesh)object.geometry?.dispose();if(object.material&&![steel,poleHardware,solarCells,fixtureHitMaterial].includes(object.material))object.material.dispose();});
       }
       for(let i=fixtures.length;i<lights.length;i++)fixtures.push(createFixture(lights[i],i));
       fixtures.forEach((fixture,i)=>{
@@ -4128,7 +4139,6 @@
       });
       if(moved&&sunlight.castShadow)sunlight.shadow.needsUpdate=true;
       for(const button of $('fixtureHotbar').children)button.disabled=false;
-      $('movePole').disabled=false;
     }
 
     const {anchors,figures,starProjection,solarDirection}=window.rockawaySky;
@@ -4676,7 +4686,12 @@
       const [first,second]=touches.values();
       return Math.hypot(first.x-second.x,first.y-second.y);
     }
+    view.oncontextmenu=event=>{
+      if(placingPole){event.preventDefault();cancelPlacement();}
+    };
     view.onpointerdown=event=>{
+      if(event.button===2&&placingPole){event.preventDefault();cancelPlacement();return;}
+      if(event.pointerType==='mouse'&&event.button!==0)return;
       view.focus();view.setPointerCapture(event.pointerId);
       previewPointer=null;
       if(poleGhost)poleGhost.visible=false;
@@ -4737,7 +4752,11 @@
         } else {
           aimPointerRay(event.clientX,event.clientY);
           const hit=ray.intersectObjects(fixtureHeads.filter(head=>head.parent.visible))[0];
-          if(hit){selected=hit.object.userData.index;update();}
+          if(hit){
+            selected=hit.object.userData.index;
+            choosePolePlacement('move');
+            if(event.pointerType!=='touch')previewPointer=[event.clientX,event.clientY];
+          }
         }
       }
       drag=null;
