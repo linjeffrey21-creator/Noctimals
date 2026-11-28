@@ -295,8 +295,10 @@
   .hotbar-actions{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
   #fixturePlacement .hotbar-actions button{width:auto;text-align:center}
   .stage:has(#modelView:not([hidden])) .hint{bottom:145px}
-  #nightGuide,#nightCash{position:absolute;z-index:3;padding:7px 10px;background:#121820ee;color:white;font-size:12px}
-  #nightGuide{top:8px;left:8px;max-width:calc(100% - 110px)}
+  #nightCash{position:absolute;z-index:3;padding:7px 10px;background:#121820ee;color:white;font-size:12px}
+  #missionPanel{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);width:min(590px,calc(100% - 190px));max-height:48%;border:1px solid var(--edge);box-shadow:0 4px 16px #0004}
+  #missionPanel #nightGuide{margin:6px 0;font-size:13px;font-weight:700}
+  @media(max-width:620px){#missionPanel{width:calc(100% - 16px);max-height:50%}.stage:has(#missionPanel:not([hidden])) #faceNorth{top:auto;bottom:122px}}
   #nightCash{bottom:8px;left:8px;color:#f9d799;font-weight:bold}
   @media(max-width:650px){#nightCash{bottom:114px}}
 </style>
@@ -318,14 +320,13 @@
   <span class="compass-heading" aria-hidden="true">—</span>
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
-      <div id="nightGuide" hidden></div><output id="nightCash" hidden aria-label="Night earnings"></output>
-      <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
-    </section>
+      <output id="nightCash" hidden aria-label="Night earnings"></output>
     <section id="missionPanel" class="mission-panel" aria-labelledby="missionTitle" hidden>
       <div class="mission-heading">
         <div><h2 id="missionTitle" tabindex="-1">One Night at Beach 97th</h2><p id="missionStep">1 of 3 · Observe</p></div>
         <button id="closeMission" type="button">Back to sandbox</button>
       </div>
+      <p id="nightGuide" hidden></p>
       <ul class="mission-goals">
         <li>Keep at least two storefront counters open.<strong class="mission-goal-result" hidden></strong></li>
         <li>Keep at least 75% of the original light at the path marker.<strong class="mission-goal-result" hidden></strong></li>
@@ -366,6 +367,8 @@
         <ul id="missionResults"></ul>
 
       </div>
+    </section>
+      <p class="hint" id="viewHint">Explore Rockaway Beach and compare nearby lighting.</p>
     </section>
     <section class="comparison" id="birdComparison" aria-label="Bird window demo" hidden>
       <div class="wildlife-heading"><h2>Window strikes</h2><details class="wildlife-info"><summary aria-label="About the bird collision demo">i</summary><div class="wildlife-info-content"><p>This replay illustrates a possible window strike. Glass, weather, and migration activity also affect risk. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8214683/" target="_blank" rel="noopener">Collision study</a></p></div></details></div>
