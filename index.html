@@ -2901,10 +2901,10 @@
           const cx=ax+ux*segLen*frac,cz=az+uz*segLen*frac;
           if(Math.abs(cx)>96)continue;
           for(const side of [-1,1]){
-            // Center the 1.44 m planter neatly in the sidewalk (2.1 m outside the asphalt edge!)
-            const tx=cx+nx*side*(half+2.15),tz=cz+nz*side*(half+2.15);
-            if(onAnyRoad(tx,tz,1.15)||nearBuildingFootprint(tx,tz,2.5,cityBuildings))continue;
-            if(plannedStreetTrees.some(p=>Math.hypot(p.x-tx,p.y-tz)<14))continue;
+            // Center the 1.48 m planter dead-center in the light-gray sidewalk (well clear of dark road asphalt!)
+            const tx=cx+nx*side*(half+3.55),tz=cz+nz*side*(half+3.55);
+            if(onAnyRoad(tx,tz,2.65)||nearBuildingFootprint(tx,tz,2.4,cityBuildings))continue;
+            if(plannedStreetTrees.some(p=>Math.hypot(p.x-tx,p.y-tz)<15))continue;
             plannedStreetTrees.push({x:tx,y:tz,h:heightsCycle[stIdx%4],shade:stIdx%3,species:speciesCycle[stIdx%4],yaw});
             stIdx++;
           }
