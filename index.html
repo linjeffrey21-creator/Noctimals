@@ -2862,8 +2862,44 @@
       }
       return false;
     }
-    const plantedTrees=trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,window.rockawayBuildings||[]));
+    const cityBuildings=window.rockawayBuildings||[];
+    // Minimal, intentional NYC street & plaza trees with 4 distinct coastal species (0 shrubs, 0 random scatter)
+    const plannedStreetTrees=[
+      // Shore Front Parkway south curb planters (midway between curbside streetlights)
+      {x:-76,y:-58.6,h:5.6,shade:0,species:'plane'},
+      {x:-40,y:-58.4,h:4.3,shade:1,species:'maple'},
+      {x:-3,y:-58.2,h:5.0,shade:2,species:'locust'},
+      {x:38,y:-58.1,h:4.1,shade:0,species:'pine'},
+      {x:76,y:-58.2,h:5.8,shade:1,species:'plane'},
+      // Shore Front Parkway north curb planters
+      {x:-76,y:-71.8,h:4.7,shade:2,species:'locust'},
+      {x:-40,y:-71.6,h:5.5,shade:0,species:'plane'},
+      {x:0,y:-71.4,h:4.4,shade:1,species:'maple'},
+      {x:38,y:-71.4,h:4.9,shade:2,species:'locust'},
+      {x:76,y:-71.4,h:4.2,shade:0,species:'pine'},
+      // Beach 97th Street entrance plaza framing planters (between boardwalk ramp & Shore Front Pkwy)
+      {x:-8.2,y:-35.5,h:4.0,shade:0,species:'pine'},
+      {x:8.2,y:-35.5,h:4.5,shade:1,species:'maple'},
+      {x:-8.2,y:-47.5,h:5.1,shade:2,species:'locust'},
+      {x:8.2,y:-47.5,h:5.4,shade:0,species:'plane'},
+    ].filter(t=>!nearBuildingFootprint(t.x,t.y,2.8,cityBuildings));
+    const plantedTrees=[
+      ...trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,cityBuildings)),
+      ...plannedStreetTrees,
+    ];
     const leaves=['#c5c998','#91aa84','#b0af7a','#a6bb9c'].map(color=>new T.Color(color));
+    const speciesPalettes={
+      plane:['#9eb078','#b5bf84','#899f6d','#aeb67c'].map(c=>new T.Color(c)),
+      pine:['#45644c','#547558','#3a5743','#5c7c5e'].map(c=>new T.Color(c)),
+      locust:['#d1b568','#c4a459','#dbc37a','#b89c56'].map(c=>new T.Color(c)),
+      maple:['#b46148','#9e4d3c','#c67b52','#8f4438'].map(c=>new T.Color(c)),
+    };
+    const speciesForm={
+      plane:{spread:1.18,lean:.75,trunk:1.18,spray:1.12},
+      pine:{spread:.88,lean:1.35,trunk:1.12,spray:.92},
+      locust:{spread:.95,lean:.65,trunk:.86,spray:.88},
+      maple:{spread:1.06,lean:.8,trunk:1.0,spray:1.05},
+    };
     function treeVariation(seed){
       return ((Math.imul(seed,1597334677)^Math.imul(seed>>>3,668265263))>>>0)/4294967296;
     }
@@ -2924,15 +2960,17 @@
       canopy.setColorAt(leafIndex++,tint);
     }
     plantedTrees.forEach((tree,index)=>{
-      const {x,y:z,h}=tree;
-      const grade=sandElevation(z,x),bearing=index*2.39996;
-      const spread=h*(.32+.20*treeVariation(index+11));
-      const lean=spread*(.16+.25*treeVariation(index+23));
+      const {x,y:z,h,species}=tree;
+      const palette=species&&speciesPalettes[species]?speciesPalettes[species]:leaves;
+      const form=species&&speciesForm[species]?speciesForm[species]:{spread:1,lean:1,trunk:1,spray:1};
+      const grade=species?walkingElevation(z,x):sandElevation(z,x),bearing=index*2.39996;
+      const spread=h*(.32+.20*treeVariation(index+11))*form.spread;
+      const lean=spread*(.16+.25*treeVariation(index+23))*form.lean;
       const leanX=Math.cos(bearing)*lean,leanZ=Math.sin(bearing)*lean;
       trunkFoot.set(x,grade-.035,z);
       trunkFork.set(x+leanX*.45,grade+h*.51,z+leanZ*.45);
       trunkTip.set(x+leanX,grade+h*1.03,z+leanZ);
-      const trunkRadius=.095+.014*h;
+      const trunkRadius=(.095+.014*h)*form.trunk;
       addTreeLimb(trunkFoot,trunkFork,trunkRadius);
       addTreeLimb(trunkFork,trunkTip,trunkRadius*.53);
       for(let branch=0;branch<4;branch++){
@@ -2952,7 +2990,7 @@
             x+leanX+dx*reach*along-dz*side,
             branchTip.y+(treeVariation(key+73)-.36)*h*.37,
             z+leanZ+dz*reach*along+dx*side,
-            key,spread*(.83+.64*treeVariation(key+1)),leaves[(tree.shade+branch+spray)%leaves.length]
+            key,spread*(.83+.64*treeVariation(key+1))*form.spray,palette[(tree.shade+branch+spray)%palette.length]
           );
         }
       }
@@ -2961,7 +2999,7 @@
         const angle=spray*2.39996+bearing;
         const distance=spread*(.14+.52*treeVariation(seed+137));
         addLeafSpray(trunkTip.x+Math.cos(angle)*distance,trunkTip.y+(treeVariation(seed)-.35)*h*.32,
-          trunkTip.z+Math.sin(angle)*distance,seed,spread*(1+.51*treeVariation(seed+91)),leaves[(tree.shade+spray)%leaves.length]);
+          trunkTip.z+Math.sin(angle)*distance,seed,spread*(1+.51*treeVariation(seed+91))*form.spray,palette[(tree.shade+spray)%palette.length]);
       }
     });
     scene.add(wood,canopy);
