@@ -2350,7 +2350,7 @@
   try {
     const {THREE:T,GLTFLoader}=window.nightShiftThree;
     const renderer=new T.WebGLRenderer({antialias:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.toneMapping=T.NeutralToneMapping;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -5478,6 +5478,10 @@
     const outlinedRoots=new WeakMap();
     const outlineViewport={value:new T.Vector2(1,1)};
     let nextWildlifeCount=0;
+    let nextDetourSample=0;
+    let lastDetourLightingRevision=-1;
+    let nextPrintFade=0;
+    const opSlopeFwd=new T.Vector3(),opSlopeRight=new T.Vector3(),opSlopeUp=new T.Vector3(),opOrthoRight=new T.Vector3();
     function markWildlife(root,color,thickness=3.0){
       if(outlinedRoots.get(root)===root.children[0])return;
       outlinedRoots.set(root,root.children[0]);
@@ -5720,6 +5724,8 @@
         root.quaternion.slerp(mothOrientation,1-Math.exp(-wildlifeDt*9));
         mixer.update(wildlifeDt*2.65);
       });
+      const sampleDetours=elapsed>=nextDetourSample||lastDetourLightingRevision!==lightingRevision;
+      if(sampleDetours){nextDetourSample=elapsed+.25;lastDetourLightingRevision=lightingRevision;}
       coastalWildlife.bats.forEach((bat,i)=>{
         const {root,mixer}=bat;
         const phase=wildlifeTime*.19+i*2.1;
@@ -5727,7 +5733,10 @@
         const x=centerX+14*Math.sin(phase);
         const corridorZ=-19-i*3;
         const lookAheadX=centerX+14*Math.sin(phase+.16);
-        const desiredDetour=chooseBatDetour(lookAheadX,corridorZ,phase+.16,active);
+        if(sampleDetours||bat.desiredDetour===undefined){
+          bat.desiredDetour=chooseBatDetour(lookAheadX,corridorZ,phase+.16,active);
+        }
+        const desiredDetour=bat.desiredDetour;
         const previousDetour=bat.detour||0;
         const batDetour=bat.detour=T.MathUtils.lerp(previousDetour,desiredDetour,1-Math.exp(-wildlifeDt*2.2));
         const crossTrack=.95*Math.cos(phase);
@@ -5844,7 +5853,10 @@
         const phase=ploverTime*.22+i*Math.PI;
         const baseX=-4+18*Math.sin(phase*.45);
         const baseZ=2.6+1.1*Math.cos(phase*.9)+i*1.3;
-        const desired=mountedNight>0?chooseOpossumDetour(baseX,baseZ,active):0;
+        if(sampleDetours||opossum.desiredDetour===undefined){
+          opossum.desiredDetour=mountedNight>0?chooseOpossumDetour(baseX,baseZ,active):0;
+        }
+        const desired=opossum.desiredDetour;
         const prevDetour=opossum.detour||0;
         const detour=opossum.detour=T.MathUtils.lerp(prevDetour,desired,1-Math.exp(-wildlifeDt*1.8));
         const ox=baseX,oz=baseZ+detour;
@@ -5863,16 +5875,18 @@
         animalTarget.set(ox,oy,oz);
         if(opossum.positioned)moveWildlife(opossum.root,animalTarget,.32,true);
         else{opossum.root.position.copy(animalTarget);opossum.positioned=true;}
-        // Align opossum body pitch & roll to the actual dune slope!
-        const slopeFwd=new T.Vector3(fx*.28,yFront-yBack,fz*.28).normalize();
-        const slopeRight=new T.Vector3(rx*.16,yRight-yLeft,rz*.16).normalize();
-        const slopeUp=new T.Vector3().crossVectors(slopeFwd,slopeRight).normalize();
-        if(slopeUp.y<0)slopeUp.negate();
-        const orthoRight=new T.Vector3().crossVectors(slopeUp,slopeFwd).normalize();
-        mothBasis.makeBasis(orthoRight,slopeUp,slopeFwd);
+        // Align opossum body pitch & roll to the actual dune slope (zero per-frame heap allocations!)
+        opSlopeFwd.set(fx*.28,yFront-yBack,fz*.28).normalize();
+        opSlopeRight.set(rx*.16,yRight-yLeft,rz*.16).normalize();
+        opSlopeUp.crossVectors(opSlopeFwd,opSlopeRight).normalize();
+        if(opSlopeUp.y<0)opSlopeUp.negate();
+        opOrthoRight.crossVectors(opSlopeUp,opSlopeFwd).normalize();
+        mothBasis.makeBasis(opOrthoRight,opSlopeUp,opSlopeFwd);
         mothOrientation.setFromRotationMatrix(mothBasis);
         opossum.root.quaternion.slerp(mothOrientation,1-Math.exp(-wildlifeDt*10));
-        if(opossum.mixer)opossum.mixer.update(wildlifeDt*1.35);
+        if(opossum.mixer&&(followingWildlife===opossum.root||opossum.root.position.distanceToSquared(camera.position)<7225)){
+          opossum.mixer.update(wildlifeDt*1.35);
+        }
         // Stamp visible 5-toed alternating paw prints & subtle sand puffs in the dune sand as it walks!
         const stepIdx=Math.floor(ploverTime*3.6+i*1.7);
         if(opossum.root.visible&&stepIdx!==opossum.stepIndex){
@@ -5880,17 +5894,18 @@
           const side=stepIdx%2===0?-1:1;
           const pawX=opossum.root.position.x+rx*(side*.072)-fx*.04;
           const pawZ=opossum.root.position.z+rz*(side*.072)-fz*.04;
-          const pawY=disturbedSandElevation(pawX,pawZ);
+          const pawY=sandElevation(pawZ,pawX);
           if(pawY>level){
             stampOpossumPrint(pawX,pawZ,heading,mothOrientation);
-            movingSand.stamp(pawX,pawZ,heading+side*.22,.052);
-            for(let j=0;j<5;j++){
-              const n=nextGrain++%grainLife.length,k=n*3;
-              const spread=j*1.256;
-              grainPositions.set([pawX+Math.cos(spread)*.012,pawY+.005,pawZ+Math.sin(spread)*.012],k);
-              grainVelocity.set([rx*(side*.04)+Math.cos(spread)*.04-fx*.08,.18+.08*(j/5),rz*(side*.04)+Math.sin(spread)*.04-fz*.08],k);
-              grainGrounded[n]=0;
-              grainLife[n]=.20;
+            if(followingWildlife===opossum.root||opossum.root.position.distanceToSquared(camera.position)<900){
+              for(let j=0;j<5;j++){
+                const n=nextGrain++%grainLife.length,k=n*3;
+                const spread=j*1.256,cs=Math.cos(spread),sn=Math.sin(spread);
+                grainPositions[k]=pawX+cs*.012;grainPositions[k+1]=pawY+.005;grainPositions[k+2]=pawZ+sn*.012;
+                grainVelocity[k]=rx*(side*.04)+cs*.04-fx*.08;grainVelocity[k+1]=.18+.08*(j/5);grainVelocity[k+2]=rz*(side*.04)+sn*.04-fz*.08;
+                grainGrounded[n]=0;
+                grainLife[n]=.20;
+              }
             }
           }
         }
@@ -5899,11 +5914,15 @@
           if($('opossumStatus').textContent!==msg)$('opossumStatus').textContent=msg;
         }
       });
-      for(const slot of opossumPrintPool){
-        if(!slot.mesh.visible)continue;
-        slot.age+=wildlifeDt;
-        if(slot.age>14){slot.mesh.visible=false;slot.mat.opacity=0;}
-        else slot.mat.opacity=.82*(1-T.MathUtils.smoothstep(slot.age,8,14));
+      if(elapsed>=nextPrintFade){
+        const fadeDt=Math.max(.15,elapsed-nextPrintFade+.15);
+        nextPrintFade=elapsed+.15;
+        for(const slot of opossumPrintPool){
+          if(!slot.mesh.visible)continue;
+          slot.age+=fadeDt;
+          if(slot.age>14){slot.mesh.visible=false;slot.mat.opacity=0;}
+          else slot.mat.opacity=.82*(1-T.MathUtils.smoothstep(slot.age,8,14));
+        }
       }
       if(elapsed>=nextAnimalTrailSample){
         nextAnimalTrailSample=elapsed+.12;
