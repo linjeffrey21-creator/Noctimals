@@ -2353,7 +2353,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
     renderer.toneMapping=T.NeutralToneMapping;
     renderer.shadowMap.enabled=true;
-    renderer.shadowMap.type=T.PCFSoftShadowMap;
+    renderer.shadowMap.type=T.PCFShadowMap;
     renderer.domElement.tabIndex=0;
     renderer.domElement.setAttribute('aria-label','Free-moving Rockaway Beach lighting simulation');
     const scene=new T.Scene();
@@ -2540,7 +2540,7 @@
       const surface=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.94}));
       surface.receiveShadow=true;scene.add(surface);
     }
-    const waterWidth=470,waterLength=218,waterColumns=128,waterRows=120;
+    const waterWidth=470,waterLength=218,waterColumns=84,waterRows=76;
     const waterGeometry=new T.PlaneGeometry(waterWidth,waterLength,waterColumns,waterRows);
     waterGeometry.rotateX(-Math.PI/2);waterGeometry.translate(0,0,96);
     const waterPositions=waterGeometry.attributes.position;
@@ -2879,42 +2879,47 @@
       }
       return false;
     }
-    // Place minimal, curb-aligned NYC street trees strictly on real sidewalks (centered away from asphalt & buildings!)
+    // Compute exact Shore Front Pkwy north & south carriageway centerlines at any X so median planters are dead-center to the millimeter!
+    const parkwaySegments=[];
+    for(const road of cityRoads.filter(r=>/SHORE FRONT/i.test(r.name||''))){
+      const pts=road.points||[];
+      for(let i=1;i<pts.length;i++){
+        const [ax,az]=pts[i-1],[bx,bz]=pts[i];
+        parkwaySegments.push({ax,az,bx,bz,minX:Math.min(ax,bx),maxX:Math.max(ax,bx)});
+      }
+    }
+    function sampleParkwayBand(x,zMin,zMax){
+      for(const s of parkwaySegments){
+        if(x<s.minX||x>s.maxX||Math.abs(s.bx-s.ax)<1e-3)continue;
+        const u=(x-s.ax)/(s.bx-s.ax);
+        const z=s.az+u*(s.bz-s.az);
+        if(z>=zMin&&z<=zMax)return {z,slope:(s.bz-s.az)/(s.bx-s.ax)};
+      }
+      return null;
+    }
     const plannedStreetTrees=[];
-    const parkwayRoads=cityRoads.filter(r=>/SHORE FRONT/i.test(r.name||''));
     const speciesCycle=['plane','maple','locust','pine'];
     const heightsCycle=[5.5,4.4,5.0,4.1];
     let stIdx=0;
-    for(const road of parkwayRoads){
-      const pts=road.points||[];
-      const half=(road.width||10)/2;
-      for(let i=1;i<pts.length;i++){
-        const [ax,az]=pts[i-1],[bx,bz]=pts[i];
-        const segLen=Math.hypot(bx-ax,bz-az);
-        if(segLen<12)continue;
-        const ux=(bx-ax)/segLen,uz=(bz-az)/segLen;
-        const nx=-uz,nz=ux; // perpendicular to curb
-        const yaw=Math.atan2(ux,uz);
-        const steps=Math.max(1,Math.floor(segLen/28));
-        for(let s=0;s<steps;s++){
-          const frac=(s+.5)/steps;
-          const cx=ax+ux*segLen*frac,cz=az+uz*segLen*frac;
-          if(Math.abs(cx)>96)continue;
-          for(const side of [-1,1]){
-            // Center the 1.48 m planter dead-center in the light-gray sidewalk (well clear of dark road asphalt!)
-            const tx=cx+nx*side*(half+3.55),tz=cz+nz*side*(half+3.55);
-            if(onAnyRoad(tx,tz,2.65)||nearBuildingFootprint(tx,tz,2.4,cityBuildings))continue;
-            if(plannedStreetTrees.some(p=>Math.hypot(p.x-tx,p.y-tz)<15))continue;
-            plannedStreetTrees.push({x:tx,y:tz,h:heightsCycle[stIdx%4],shade:stIdx%3,species:speciesCycle[stIdx%4],yaw});
-            stIdx++;
-          }
+    // Dead-center planters along the Shore Front Parkway center median + clean north residential sidewalk
+    for(const x of [-82,-54,-22,22,56,82]){
+      const southLane=sampleParkwayBand(x,-56,-47);
+      const northLane=sampleParkwayBand(x,-69,-60);
+      if(southLane&&northLane){
+        const midZ=(southLane.z+northLane.z)*.5;
+        const midYaw=Math.atan2(1,(southLane.slope+northLane.slope)*.5);
+        if(!onAnyRoad(x,midZ,.85)&&!nearBuildingFootprint(x,midZ,2.4,cityBuildings)){
+          plannedStreetTrees.push({x,y:midZ,h:heightsCycle[stIdx%4],shade:stIdx%3,species:speciesCycle[stIdx%4],yaw:midYaw});
+          stIdx++;
         }
       }
-    }
-    // Plus 2 clean pairs framing the Beach 97th St pedestrian plaza (verified off all roads & clear of buildings)
-    for(const [tx,tz,h,species] of [[-9.5,-36,4.1,'pine'],[9.5,-36,4.5,'maple'],[-9.5,-48,5.0,'locust'],[9.5,-48,5.4,'plane']]){
-      if(!onAnyRoad(tx,tz,1.35)&&!nearBuildingFootprint(tx,tz,2.5,cityBuildings)){
-        plannedStreetTrees.push({x:tx,y:tz,h,shade:stIdx++%3,species,yaw:0});
+      if(northLane){
+        const northSidewalkZ=northLane.z-7.4;
+        const northYaw=Math.atan2(1,northLane.slope);
+        if(!onAnyRoad(x,northSidewalkZ,1.4)&&!nearBuildingFootprint(x,northSidewalkZ,2.4,cityBuildings)){
+          plannedStreetTrees.push({x,y:northSidewalkZ,h:heightsCycle[stIdx%4],shade:stIdx%3,species:speciesCycle[stIdx%4],yaw:northYaw});
+          stIdx++;
+        }
       }
     }
     const plantedTrees=[
@@ -2970,7 +2975,7 @@
     foliageTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
     const foliageMaterial=new T.MeshStandardMaterial({map:foliageTexture,alphaTest:.35,side:T.DoubleSide,roughness:.95,alphaToCoverage:true});
     const canopy=new T.InstancedMesh(new T.PlaneGeometry(1,1),foliageMaterial,plantedTrees.length*32);
-    canopy.castShadow=canopy.receiveShadow=true;
+    canopy.castShadow=false;canopy.receiveShadow=true;
     const wood=new T.InstancedMesh(new T.CylinderGeometry(.48,1,1,7),bark,plantedTrees.length*10);
     wood.castShadow=wood.receiveShadow=true;
     const treePose=new T.Object3D(),treeUp=new T.Vector3(0,1,0),branchAxis=new T.Vector3();
@@ -4555,7 +4560,7 @@
     const fixtureHeads=[];
     const fixtureHitMaterial=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
     const fixtures=[];
-    const renderedPoleBudget=Math.max(1,Math.min(6,Math.floor((renderer.capabilities.maxTextures-4)/2)));
+    const renderedPoleBudget=Math.max(1,Math.min(4,Math.floor((renderer.capabilities.maxTextures-4)/2)));
     let renderedPoles=new Set(),shadowPole,poleBudgetRevision=-1,nextPoleBudget=0;
     function rankRenderedPoles(active,cameraX,cameraZ,previous){
       return new Set(active
@@ -5732,7 +5737,7 @@
       const timePhase=waveState.frequency*elapsed+waveState.phaseOffset;
       if(elapsed>=nextWaterFrame||waterWaveState!==waveState||waterLevelChanged){
         // The ocean mesh and its normals can update independently of camera rendering.
-        nextWaterFrame=elapsed+1/30-.002;
+        nextWaterFrame=elapsed+1/20-.002;
         for(let i=0;i<washShore.length;i++){
           const x=washVertices.getX(i);
           const pulse=.5+.5*Math.sin(swellPhase(x,washShore[i],elapsed));
