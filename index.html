@@ -3003,6 +3003,22 @@
       }
     });
     scene.add(wood,canopy);
+    // NYC granite curb tree-pit beds with dark soil/mulch under every planned street & plaza tree
+    if(plannedStreetTrees.length){
+      const curbFrame=new T.InstancedMesh(new T.BoxGeometry(1.62,.14,1.62),new T.MeshStandardMaterial({color:'#8b8882',roughness:.92,metalness:0}),plannedStreetTrees.length);
+      const soilBed=new T.InstancedMesh(new T.BoxGeometry(1.38,.155,1.38),new T.MeshStandardMaterial({color:'#3c3024',roughness:.98,metalness:0}),plannedStreetTrees.length);
+      const pm=new T.Matrix4();
+      plannedStreetTrees.forEach((t,idx)=>{
+        const gy=walkingElevation(t.y,t.x);
+        pm.makeTranslation(t.x,gy+.055,t.y);
+        curbFrame.setMatrixAt(idx,pm);
+        pm.makeTranslation(t.x,gy+.06,t.y);
+        soilBed.setMatrixAt(idx,pm);
+      });
+      curbFrame.instanceMatrix.needsUpdate=soilBed.instanceMatrix.needsUpdate=true;
+      curbFrame.receiveShadow=soilBed.receiveShadow=true;
+      scene.add(curbFrame,soilBed);
+    }
     const planking=new T.MeshStandardMaterial({color:'#49392f'});
     const fence=new T.MeshStandardMaterial({color:'#837469'});
     for(let x=-216;x<=216;x+=3.6) {
