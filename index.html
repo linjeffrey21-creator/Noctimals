@@ -418,13 +418,13 @@
   .compass-heading{font:700 10px system-ui;font-variant-numeric:tabular-nums}
   #fixturePlacement{top:auto;bottom:14px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 16px);padding:0;z-index:2;background:transparent;color:#eef2f7;border:0;border-radius:0;box-shadow:none}
   #fixtureHotbar{display:flex;align-items:stretch;justify-content:center;gap:4px}
-  #fixtureHotbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:86px;height:86px;padding:6px 5px 7px;margin:0;text-align:center;border:1.5px solid rgba(255,255,255,.32);border-radius:0;background:rgba(16,18,22,.56);color:#fff;font:700 11px/1.15 system-ui;text-shadow:0 1px 2px #000,0 0 4px #000;box-shadow:0 0 0 1px rgba(0,0,0,.78),inset 0 0 14px rgba(0,0,0,.28);transition:border-color .12s ease,background .12s ease}
-  #fixtureHotbar button:hover:not(:disabled){border-color:rgba(255,255,255,.68);background:rgba(26,30,38,.66)}
-  #fixtureHotbar button[aria-pressed="true"]{border-color:#ffe08a;background:linear-gradient(180deg,rgba(24,26,30,.58),rgba(138,104,40,.46));color:#fff7dc;box-shadow:0 0 0 1px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,224,138,.45)}
-  .fixture-slot{position:absolute;top:4px;left:5px;font:700 10px/1 system-ui;color:rgba(255,255,255,.8);text-shadow:0 1px 2px #000;pointer-events:none}
+  #fixtureHotbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:86px;height:86px;padding:6px 5px 7px;margin:0;text-align:center;border:1.5px solid rgba(255,255,255,.38);border-radius:0;background:rgba(13,16,22,.78);backdrop-filter:blur(4px);color:#fff;font:700 11px/1.15 system-ui;text-shadow:0 1px 2px #000,0 0 4px #000;box-shadow:0 0 0 1px rgba(0,0,0,.85),inset 0 0 16px rgba(0,0,0,.38);transition:border-color .12s ease,background .12s ease}
+  #fixtureHotbar button:hover:not(:disabled){border-color:rgba(255,255,255,.78);background:rgba(22,26,34,.86)}
+  #fixtureHotbar button[aria-pressed="true"]{border-color:#ffe08a;background:linear-gradient(180deg,rgba(22,24,30,.82),rgba(138,104,40,.62));color:#fff7dc;box-shadow:0 0 0 1px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,224,138,.52)}
+  .fixture-slot{position:absolute;top:4px;left:5px;font:700 10px/1 system-ui;color:rgba(255,255,255,.88);text-shadow:0 1px 2px #000;pointer-events:none}
   .fixture-uplight{position:absolute;top:4px;right:5px;padding:0;border:0;border-radius:0;background:transparent;font:600 9px/1 system-ui;color:#ffe29d;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;pointer-events:none}
-  .fixture-preview{position:absolute;inset:14px 10px 24px;width:calc(100% - 20px);height:calc(100% - 38px);object-fit:contain;opacity:.82;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));pointer-events:none}
-  #fixtureHotbar button:hover .fixture-preview,#fixtureHotbar button[aria-pressed="true"] .fixture-preview{opacity:1}
+  .fixture-preview{position:absolute;inset:14px 10px 24px;width:calc(100% - 20px);height:calc(100% - 38px);object-fit:contain;opacity:1;filter:brightness(1.38) contrast(1.12) drop-shadow(0 0 2px rgba(255,255,255,.45)) drop-shadow(0 2px 4px rgba(0,0,0,.92));pointer-events:none}
+  #fixtureHotbar button:hover .fixture-preview,#fixtureHotbar button[aria-pressed="true"] .fixture-preview{filter:brightness(1.52) contrast(1.15) drop-shadow(0 0 3px rgba(255,232,165,.6)) drop-shadow(0 2px 4px rgba(0,0,0,.95))}
   .fixture-name{position:relative;z-index:1}
   .hotbar-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;padding:4px 6px 4px 8px;border-radius:0;background:rgba(16,18,22,.72);border:1.5px solid rgba(255,255,255,.32);box-shadow:0 0 0 1px rgba(0,0,0,.78)}
   .hotbar-actions[hidden]{display:none}
