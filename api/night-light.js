@@ -106,7 +106,7 @@ async function callGemini(key, prompt) {
             data = await invoke(route, model, body, Math.min(capMs, expressRemaining));
           } catch (expressError) {
             lastError = expressError;
-            if (expressError.name === 'TimeoutError' || [404, 500, 502, 503, 504].includes(expressError.providerStatus)) continue;
+            if (expressError.name === 'TimeoutError' || [404, 429, 500, 502, 503, 504].includes(expressError.providerStatus)) continue;
             expressError.attempts = attempts;
             throw expressError;
           }
@@ -116,7 +116,7 @@ async function callGemini(key, prompt) {
         }
       } else {
         lastError = error;
-        if (error.name === 'TimeoutError' || [404, 500, 502, 503, 504].includes(error.providerStatus)) continue;
+        if (error.name === 'TimeoutError' || [404, 429, 500, 502, 503, 504].includes(error.providerStatus)) continue;
         error.attempts = attempts;
         throw error;
       }
