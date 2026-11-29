@@ -4178,13 +4178,6 @@
         for(const track of walk.tracks)track.times=track.times.map(time=>time-firstFrame);
         walk.resetDuration();
         coastalWildlife.plovers=spawnAnimals(gltf,3);
-        for(const bird of coastalWildlife.plovers){
-          bird.bones={};
-          for(const bname of ['Wing_L','Wing_R','Thigh_L','Thigh_R','Shin_L','Shin_R','Tail']){
-            const b=bird.root.getObjectByName(bname);
-            if(b)bird.bones[bname]={node:b,rest:b.quaternion.clone()};
-          }
-        }
         $('watchPlover').disabled=false;
       });
       loadAnimal('sphinx moth',wildlifeScript('coastal-wildlife').then(()=>window.nightShiftCoastalWildlife?.moth),gltf=>{
@@ -5591,12 +5584,7 @@
       ploverTime+=wildlifeDt;
       coastalWildlife.plovers.forEach((bird,i)=>{
         const {root,mixer}=bird;
-        // Natural Piping Plover "scurry -> brief foraging pause -> scurry" shoreline rhythm (grounded, zero uncanny bone twisting!)
-        const forageCycle=(ploverTime+i*3.7)%7.5;
-        const moving=forageCycle<5.2;
-        const speedMult=moving?(forageCycle<2.4?1.35:.95):0;
-        bird.routePhase=(bird.routePhase??i*2.12)+wildlifeDt*.085*speedMult;
-        const phase=bird.routePhase;
+        const phase=ploverTime*.085+i*2.12;
         const [x,z]=ploverRoute(level,i,phase);
         const [nextX,nextZ]=ploverRoute(level,i,phase+.001);
         const [lastX,lastZ]=ploverRoute(level,i,phase-.001);
@@ -5607,8 +5595,8 @@
         animalTarget.set(x,sandElevation(z,x),z);
         if(bird.positioned)moveWildlife(root,animalTarget,.12,true);
         else{root.position.copy(animalTarget);bird.positioned=true;}
-        // Advance the authored Blender walking gait smoothly when scurrying along the sand.
-        if(moving)mixer.update(distance/(.11*24/20));
+        // The authored gait advances 11 cm every 20 frames at 24 fps.
+        mixer.update(distance/(.11*24/20));
       });
       mothPhase+=wildlifeDt*1.6;
       const bankingMoths=coastalWildlife.moths.filter(moth=>moth.lamp&&mountedNight>0&&!fieldTrial).length;
