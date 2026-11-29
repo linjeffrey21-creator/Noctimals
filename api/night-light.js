@@ -29,6 +29,26 @@ async function search(query) {
   }));
 }
 
+async function fetchInatGroup(lat, lon, taxa, perPage) {
+  const data = await json('https://api.inaturalist.org/v1/observations/species_counts', {
+    lat, lng: lon, radius: 5, quality_grade: 'research', iconic_taxa: taxa, per_page: perPage,
+  }, {}, 6500);
+  const total = typeof data?.total_results === 'number' ? data.total_results : 0;
+  const list = Array.isArray(data?.results) ? data.results.map(item => {
+    const t = item.taxon || {};
+    return {
+      id: t.id,
+      name: t.preferred_common_name || t.name || 'Unknown species',
+      scientificName: t.name || '',
+      group: t.iconic_taxon_name || '',
+      count: typeof item.count === 'number' ? item.count : 0,
+      photo: t.default_photo?.square_url || null,
+      url: t.id ? `https://www.inaturalist.org/taxa/${t.id}` : 'https://www.inaturalist.org/',
+    };
+  }).filter(x => x.id && x.name) : [];
+  return { total, list };
+}
+
 async function report(lat, lon) {
   const halfLat = 650/111320;
   const halfLon = halfLat/Math.max(.1,Math.cos(lat*Math.PI/180));
@@ -41,8 +61,11 @@ async function report(lat, lon) {
     json(satellite, {f:'json',geometry:JSON.stringify({x:lon,y:lat,spatialReference:{wkid:4326}}),geometryType:'esriGeometryPoint',returnCatalogItems:'false',time:period}),
     json('https://api.openstreetmap.org/api/0.6/map.json',{bbox}),
     json('https://api.open-meteo.com/v1/elevation',{latitude:latitudes.join(","),longitude:longitudes.join(",")}),
+    fetchInatGroup(lat, lon, 'Aves', 2),
+    fetchInatGroup(lat, lon, 'Mammalia', 2),
+    fetchInatGroup(lat, lon, 'Insecta,Amphibia,Reptilia', 2),
   ]);
-  const [pixel, map, terrain] = results.map(result => result.status === 'fulfilled' ? result.value : null);
+  const [pixel, map, terrain, birds, mammals, insectsAndHerps] = results.map(result => result.status === 'fulfilled' ? result.value : null);
   const radiance = pixel?.value && Number.isFinite(Number(pixel.value)) && Number(pixel.value) >= 0 ? Number(pixel.value) : null;
   const sources = Array.isArray(map?.elements)&&!map.remark ? {buildings:0,shopsAndStorefronts:0,parking:0,parksAndRecreation:0,litPathsOrRoads:0,mappedLamps:0} : null;
   for (const {tags} of sources ? map.elements : []) {
@@ -56,7 +79,16 @@ async function report(lat, lon) {
   }
   const samples = terrain?.elevation;
   const relief = samples?.length === 5 && samples.every(Number.isFinite) ? Math.max(...samples)-Math.min(...samples) : null;
-  return {radiance, sources, elevation:samples?.[0] ?? null, relief, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
+  const seen = new Set();
+  const species = [];
+  for (const bucket of [birds, mammals, insectsAndHerps]) {
+    for (const item of bucket?.list || []) {
+      if (!seen.has(item.id)) { seen.add(item.id); species.push(item); }
+    }
+  }
+  const wildlifeTotal = [birds, mammals, insectsAndHerps].reduce((sum, b) => sum + (b?.total || 0), 0);
+  const wildlife = species.length ? { totalSpecies: wildlifeTotal, radiusKm: 5, species } : null;
+  return {radiance, sources, wildlife, elevation:samples?.[0] ?? null, relief, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
 }
 
 async function callGemini(key, prompt) {
@@ -133,14 +165,24 @@ async function callGemini(key, prompt) {
 function buildEvidence(input) {
   const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
   const sources = input.sources && Object.fromEntries(['buildings','shopsAndStorefronts','parking','parksAndRecreation','litPathsOrRoads','mappedLamps'].map(name => [name,numeric(input.sources[name])]));
-  return {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
+  const wildlife = input.wildlife && Array.isArray(input.wildlife.species) ? {
+    totalSpecies: numeric(input.wildlife.totalSpecies),
+    radiusKm: numeric(input.wildlife.radiusKm) || 5,
+    species: input.wildlife.species.slice(0, 6).map(s => ({
+      name: String(s.name || '').slice(0, 60),
+      scientificName: String(s.scientificName || '').slice(0, 60),
+      group: String(s.group || '').slice(0, 24),
+      observations: numeric(s.count),
+    })),
+  } : null;
+  return {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources,wildlife};
 }
 
 async function explain(input) {
   const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!key) return null;
   const evidence = buildEvidence(input);
-  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or darkening beach-facing windows). Evidence: ' + JSON.stringify(evidence);
+  const prompt = 'Explain this nighttime lighting and local wildlife evidence to a student in at most 115 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale). Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within ~300 m. Source counts are incomplete OpenStreetMap tags within ~1.3 km. If wildlife is present, it comes from real iNaturalist Research-Grade observations within 5 km; mention 1–2 specific locally observed species from that exact list (never invent species) and briefly note how nighttime light can affect their group (e.g., nocturnal migration, foraging, or insect attraction). Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or placing a low Path bollard). Evidence: ' + JSON.stringify(evidence);
   const { text, model } = await callGemini(key, prompt);
   return { explanation: text, model };
 }
@@ -151,7 +193,7 @@ async function draftCommunityNote(input) {
   const recipient = String(input.recipient || '').trim().slice(0, 120);
   const placeLabel = String(input.placeLabel || 'our neighborhood').trim().slice(0, 120);
   const evidence = buildEvidence(input);
-  const prompt = 'Write a warm, respectful, ready-to-paste outreach note (100 to 145 words) from a local student or resident to the following recipient about protecting the night sky and local wildlife together. Recipient: ' + JSON.stringify(recipient) + '. Location: ' + JSON.stringify(placeLabel) + '. Use ONLY the numeric readings in Evidence below—never invent statistics, percentages, or claims. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale); OpenStreetMap counts are incomplete tags within ~1.3 km; null means unavailable. Suggest one practical dark-sky step suited to that recipient (such as fully shielded downward fixtures, warm/amber bulbs, timers, or a neighborhood night-sky walk) and invite them to explore the interactive 3D simulator at https://noctimals-csc.vercel.app/. Output plain text only with short paragraphs and no markdown asterisks or headings. Evidence: ' + JSON.stringify(evidence);
+  const prompt = 'Write a warm, respectful, ready-to-paste outreach note (110 to 155 words) from a local student or resident to the following recipient about protecting the night sky and local wildlife together. Recipient: ' + JSON.stringify(recipient) + '. Location: ' + JSON.stringify(placeLabel) + '. Use ONLY the readings and species in Evidence below—never invent statistics, percentages, or species. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale); OpenStreetMap counts are incomplete tags within ~1.3 km; wildlife comes from real iNaturalist Research-Grade observations within 5 km (name 2–3 real species from that list if present). Suggest one practical dark-sky step suited to that recipient (such as fully shielded downward fixtures, low path bollards, warm/amber bulbs, timers, or a neighborhood night-sky walk) and invite them to explore the interactive 3D simulator at https://noctimals-csc.vercel.app/. Output plain text only with short paragraphs and no markdown asterisks or headings. Evidence: ' + JSON.stringify(evidence);
   const { text, model } = await callGemini(key, prompt);
   return { note: text, model };
 }

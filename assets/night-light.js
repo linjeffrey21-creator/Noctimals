@@ -44,13 +44,18 @@ function buildFallbackNote(data, label, recipient) {
   const mapLine = mapBits.length
     ? `OpenStreetMap shows ${listText} within about 1.3 km. Those are the places where lighting choices matter most.`
     : '';
+  const localNames = (data.wildlife?.species || []).slice(0, 3).map(sp => sp.name).filter(Boolean);
+  const wildlifeLine = localNames.length
+    ? `iNaturalist Research-Grade records also document ${data.wildlife.totalSpecies ? data.wildlife.totalSpecies.toLocaleString() + ' wildlife species' : 'local wildlife'} within 5 km — including ${localNames.join(', ')} — that rely on darker night skies for migration, foraging, or navigation.`
+    : '';
   return [
     `Hello (${recipient}),`,
     '',
     `I looked up the night-light readings for ${label} using Noctimals. ${radianceLine}`,
     mapLine,
+    wildlifeLine,
     '',
-    'Small changes add up: aiming outdoor lights downward, adding full-cutoff shields, choosing warm or amber bulbs, and using timers keep paths safe while bringing back the stars and protecting local nocturnal wildlife.',
+    'Small changes add up: aiming outdoor lights downward, adding full-cutoff shields or low path bollards, choosing warm or amber bulbs, and using timers keep paths safe while bringing back the stars and protecting local nocturnal wildlife.',
     '',
     'You can explore the data and test dark-sky changes in 3D at https://noctimals-csc.vercel.app/',
     '',
@@ -235,6 +240,50 @@ async function showReport(place) {
     sourcesWrap.append(sourcesTitle, sourcesSub, cards);
     results.append(radBlock, sourcesWrap);
 
+    if (data.wildlife?.species?.length) {
+      const groupLabels = { Aves: 'Bird', Mammalia: 'Mammal', Insecta: 'Insect', Reptilia: 'Reptile', Amphibia: 'Amphibian' };
+      const wildWrap = document.createElement('div');
+      wildWrap.className = 'nl-wildlife-wrap';
+      const wildTitle = document.createElement('p');
+      wildTitle.className = 'nl-section-label';
+      wildTitle.textContent = 'Local wildlife observed nearby';
+      const wildSub = document.createElement('p');
+      wildSub.className = 'nl-section-sub';
+      wildSub.textContent = `${data.wildlife.totalSpecies.toLocaleString()} bird, mammal, insect, reptile & amphibian species recorded within ${data.wildlife.radiusKm} km (iNaturalist Research-Grade).`;
+      const wildGrid = document.createElement('div');
+      wildGrid.className = 'nl-wildlife-grid';
+      for (const sp of data.wildlife.species) {
+        const card = document.createElement('a');
+        card.className = 'nl-wildlife-card';
+        card.href = sp.url;
+        card.target = '_blank';
+        card.rel = 'noopener';
+        if (sp.photo) {
+          const img = document.createElement('img');
+          img.src = sp.photo;
+          img.alt = sp.name;
+          img.loading = 'lazy';
+          card.append(img);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'nl-wildlife-meta';
+        const nm = document.createElement('strong');
+        nm.textContent = sp.name;
+        const sci = document.createElement('span');
+        sci.className = 'nl-wildlife-sci';
+        sci.textContent = sp.scientificName;
+        const stats = document.createElement('span');
+        stats.className = 'nl-wildlife-count';
+        const grp = groupLabels[sp.group] || sp.group || 'Wildlife';
+        stats.textContent = `${grp} · ${sp.count.toLocaleString()} obs.`;
+        meta.append(nm, sci, stats);
+        card.append(meta);
+        wildGrid.append(card);
+      }
+      wildWrap.append(wildTitle, wildSub, wildGrid);
+      results.append(wildWrap);
+    }
+
     sharePanel.hidden = false;
     const runDraft = async () => {
       const recipient = (recipientField.value || '').trim() || 'my neighbors';
@@ -253,6 +302,7 @@ async function showReport(place) {
           elevation: data.elevation,
           relief: data.relief,
           sources: data.sources,
+          wildlife: data.wildlife,
         });
         if (revision !== current) return;
         noteField.value = note || buildFallbackNote(data, place.label, recipient);
@@ -313,7 +363,7 @@ async function showReport(place) {
         if (revision === current) explanation.textContent = 'Gemini is taking longer than usual. Your readings are ready above.';
       }, 5000);
       try {
-        const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources});
+        const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources,wildlife:data.wildlife});
         if (revision === current) {
           const modelLabel = model ? model.replace(/^gemini-/, 'Gemini ').replace(/-flash-lite$/, ' Flash-Lite').replace(/-flash$/, ' Flash') : '';
           if (answer) {
