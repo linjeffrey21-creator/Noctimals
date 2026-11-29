@@ -4067,10 +4067,10 @@
         coastalWildlife.moths=spawnAnimals(gltf,mothRoutes.length);
         wildlifeLightingRevision=-1;$('watchMoth').disabled=false;
       });
-      loader.load('assets/virginia-opossum.glb?v=1',gltf=>{
+      loader.load('assets/virginia-opossum.glb?v=2',gltf=>{
         gltf.scene.rotation.y=Math.PI;
         coastalWildlife.opossums=spawnAnimals(gltf,2);
-        for(const o of coastalWildlife.opossums){o.detour=0;o.positioned=false;}
+        for(const o of coastalWildlife.opossums){o.detour=0;o.positioned=false;o.stepIndex=-1;}
         $('watchOpossum').disabled=false;
       });
       function bindWildlifeCloseup(id,name,kind,offset,height){
@@ -5553,15 +5553,51 @@
         const prevDetour=opossum.detour||0;
         const detour=opossum.detour=T.MathUtils.lerp(prevDetour,desired,1-Math.exp(-wildlifeDt*1.8));
         const ox=baseX,oz=baseZ+detour;
-        const oy=sandElevation(oz,ox)+.005;
         const nextPhase=phase+.04;
         const nx=-4+18*Math.sin(nextPhase*.45);
         const nz=2.6+1.1*Math.cos(nextPhase*.9)+i*1.3+detour;
+        const heading=Math.atan2(nx-ox,nz-oz);
+        const fx=Math.sin(heading),fz=Math.cos(heading);
+        const rx=Math.cos(heading),rz=-Math.sin(heading);
+        // Sample sand height at all 4 paw contact zones so feet never float on sloped dunes!
+        const yFront=sandElevation(oz+fz*.14,ox+fx*.14);
+        const yBack=sandElevation(oz-fz*.14,ox-fx*.14);
+        const yRight=sandElevation(oz+rz*.08,ox+rx*.08);
+        const yLeft=sandElevation(oz-rz*.08,ox-rx*.08);
+        const oy=Math.min(sandElevation(oz,ox),(yFront+yBack+yRight+yLeft)*.25)-.008;
         animalTarget.set(ox,oy,oz);
         if(opossum.positioned)moveWildlife(opossum.root,animalTarget,.32,true);
         else{opossum.root.position.copy(animalTarget);opossum.positioned=true;}
-        opossum.root.rotation.y=Math.atan2(nx-ox,nz-oz);
+        // Align opossum body pitch & roll to the actual dune slope!
+        const slopeFwd=new T.Vector3(fx*.28,yFront-yBack,fz*.28).normalize();
+        const slopeRight=new T.Vector3(rx*.16,yRight-yLeft,rz*.16).normalize();
+        const slopeUp=new T.Vector3().crossVectors(slopeFwd,slopeRight).normalize();
+        if(slopeUp.y<0)slopeUp.negate();
+        const orthoRight=new T.Vector3().crossVectors(slopeUp,slopeFwd).normalize();
+        mothBasis.makeBasis(orthoRight,slopeUp,slopeFwd);
+        mothOrientation.setFromRotationMatrix(mothBasis);
+        opossum.root.quaternion.slerp(mothOrientation,1-Math.exp(-wildlifeDt*10));
         if(opossum.mixer)opossum.mixer.update(wildlifeDt*1.35);
+        // Stamp alternating paw prints & subtle sand puffs in the dune sand as it walks!
+        const stepIdx=Math.floor(ploverTime*3.6+i*1.7);
+        if(opossum.root.visible&&stepIdx!==opossum.stepIndex){
+          opossum.stepIndex=stepIdx;
+          const side=stepIdx%2===0?-1:1;
+          const pawX=opossum.root.position.x+rx*(side*.072)-fx*.04;
+          const pawZ=opossum.root.position.z+rz*(side*.072)-fz*.04;
+          const pawY=disturbedSandElevation(pawX,pawZ);
+          if(pawY>level){
+            movingSand.stamp(pawX,pawZ,heading+side*.22,.052);
+            for(let j=0;j<5;j++){
+              const n=nextGrain++%grainLife.length,k=n*3;
+              const spread=j*1.256;
+              grainPositions.set([pawX+Math.cos(spread)*.012,pawY+.005,pawZ+Math.sin(spread)*.012],k);
+              grainVelocity.set([rx*(side*.04)+Math.cos(spread)*.04-fx*.08,.18+.08*(j/5),rz*(side*.04)+Math.sin(spread)*.04-fz*.08],k);
+              grainGrounded[n]=0;
+              grainLife[n]=.20;
+            }
+          }
+        }
         if(i===0){
           const msg=Math.abs(detour)>.9?'Opossum foraging · Detouring around bright boardwalk spill.':'Opossum foraging · Moving calmly along dark dune edge.';
           if($('opossumStatus').textContent!==msg)$('opossumStatus').textContent=msg;
