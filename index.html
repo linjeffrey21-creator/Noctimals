@@ -3475,11 +3475,70 @@
       }
       return false;
     };
-    const nestGeometry=new T.RingGeometry(.54,.69,48);
-    nestGeometry.rotateX(-Math.PI/2);nestGeometry.translate(6,0,7);
-    const nestVertices=nestGeometry.attributes.position;
-    for(let i=0;i<nestVertices.count;i++)nestVertices.setY(i,sandElevation(nestVertices.getZ(i),nestVertices.getX(i))+.024);
-    const nest=new T.Mesh(nestGeometry,new T.MeshBasicMaterial({color:'#b59a73',side:T.DoubleSide}));
+    // Proper 3D sculpted sea turtle nest crater (sand berm, damp depression, pearly eggs, and wooden conservation stakes + rope)
+    const nest=new T.Group();
+    {
+      const nx=6,nz=7;
+      const bermMat=new T.MeshStandardMaterial({color:'#c4ab85',roughness:.96,metalness:0});
+      const pitMat=new T.MeshStandardMaterial({color:'#7c6950',roughness:.98,metalness:0});
+      const eggMat=new T.MeshStandardMaterial({color:'#f4efe2',roughness:.52,metalness:0});
+      const stakeMat=new T.MeshStandardMaterial({color:'#8b6a47',roughness:.9,metalness:0});
+      const ropeMat=new T.MeshStandardMaterial({color:'#d8c59e',roughness:.92,metalness:0});
+      // Sculpted raised sandy crater rim conforming to the beach slope
+      const rimGeo=new T.TorusGeometry(.62,.14,12,40);
+      rimGeo.rotateX(Math.PI/2);
+      rimGeo.scale(1,.42,1);
+      const rimPos=rimGeo.attributes.position;
+      for(let i=0;i<rimPos.count;i++){
+        const vx=nx+rimPos.getX(i),vz=nz+rimPos.getZ(i);
+        rimPos.setY(i,sandElevation(vz,vx)+rimPos.getY(i)+.028);
+        rimPos.setX(i,vx);rimPos.setZ(i,vz);
+      }
+      rimGeo.computeVertexNormals();
+      nest.add(new T.Mesh(rimGeo,bermMat));
+      // Damp darkened inner sand pit
+      const pitGeo=new T.CircleGeometry(.58,32);
+      pitGeo.rotateX(-Math.PI/2);
+      const pitPos=pitGeo.attributes.position;
+      for(let i=0;i<pitPos.count;i++){
+        const vx=nx+pitPos.getX(i),vz=nz+pitPos.getZ(i);
+        const r=Math.hypot(pitPos.getX(i),pitPos.getZ(i));
+        pitPos.setY(i,sandElevation(vz,vx)+.014-.045*(1-Math.min(1,r/.58)));
+        pitPos.setX(i,vx);pitPos.setZ(i,vz);
+      }
+      pitGeo.computeVertexNormals();
+      nest.add(new T.Mesh(pitGeo,pitMat));
+      // 12 pearly white leathery sea turtle eggs nestled in the sandy crater
+      const eggGeo=new T.SphereGeometry(.044,12,10);
+      const eggOffsets=[
+        [-.14,-.10],[.02,-.16],[.17,-.09],[-.21,.05],[-.06,.02],[.10,.06],[.23,.08],
+        [-.12,.17],[.04,.19],[.16,.18],[-.02,-.04],[.09,-.04]
+      ];
+      for(const [ex,ez] of eggOffsets){
+        const egg=new T.Mesh(eggGeo,eggMat);
+        const wx=nx+ex,wz=nz+ez;
+        egg.position.set(wx,sandElevation(wz,wx)+.018,wz);
+        egg.scale.set(1,.88,1.05);
+        nest.add(egg);
+      }
+      // 4 rustic beach-conservation wooden stakes + protective rope (open on the ocean side)
+      const corners=[[nx-1.15,nz-1.05],[nx+1.15,nz-1.05],[nx+1.15,nz+1.05],[nx-1.15,nz+1.05]];
+      const stakeTops=[];
+      for(const [sx,sz] of corners){
+        const sy=sandElevation(sz,sx);
+        const post=new T.Mesh(new T.CylinderGeometry(.026,.032,.72,7),stakeMat);
+        post.position.set(sx,sy+.33,sz);
+        nest.add(post);
+        stakeTops.push(new T.Vector3(sx,sy+.58,sz));
+      }
+      // Rope along inland & side edges (leaving ocean side open for hatchlings!)
+      for(const [a,b] of [[3,0],[0,1],[1,2]]){
+        const p0=stakeTops[a],p1=stakeTops[b];
+        const mid=p0.clone().add(p1).multiplyScalar(.5);mid.y-=.06;
+        const curve=new T.QuadraticBezierCurve3(p0,mid,p1);
+        nest.add(new T.Mesh(new T.TubeGeometry(curve,12,.009,6,false),ropeMat));
+      }
+    }
     const trialX=14,trialZ=7;
     const trialArenaGeometry=new T.RingGeometry(4.94,5,120);
     trialArenaGeometry.rotateX(-Math.PI/2);trialArenaGeometry.translate(trialX,0,trialZ);
@@ -4006,6 +4065,7 @@
     let wildlifeMode='';
     let fieldTrial=false;
     const coastalWildlife={plovers:[],moths:[],bats:[],opossums:[],crab:null,firefly:null};
+    let motherTurtle=null;
     // Visible 5-toed opossum paw-print decals pressed into the dune sand (ring buffer of 48 prints)
     const opossumPrintPool=[];
     let opossumPrintCursor=0;
@@ -4144,6 +4204,19 @@
             hatchling.mixer=new T.AnimationMixer(model);
             hatchling.actions=gltf.animations.map(clip=>hatchling.mixer.clipAction(clip).play());
           }
+          // Adult Mother Loggerhead Sea Turtle resting right beside the sculpted egg nest!
+          const momRoot=new T.Group();
+          const momModel=gltf.scene.clone(true);
+          momRoot.scale.setScalar(1.38);
+          momRoot.add(momModel);
+          const mx=5.05,mz=6.45;
+          const my=sandElevation(mz,mx)-.012;
+          momRoot.position.set(mx,my,mz);
+          momRoot.rotation.set(.08,.52,-.04);
+          scene.add(momRoot);
+          const momMixer=new T.AnimationMixer(momModel);
+          gltf.animations.forEach(clip=>momMixer.clipAction(clip).play());
+          motherTurtle={root:momRoot,mixer:momMixer};
       });
       function spawnAnimals(gltf,count){
         return Array.from({length:count},(_,i)=>{
@@ -5887,6 +5960,11 @@
       }
       {
         for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',3.2);
+        if(motherTurtle){
+          motherTurtle.root.visible=!fieldTrial;
+          motherTurtle.mixer.update(wildlifeDt*.14);
+          markWildlife(motherTurtle.root,'#5de7ee',4.2);
+        }
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#dfbfff',6.2);
         for(const {root} of coastalWildlife.opossums)markWildlife(root,'#f7b4c8',4.0);
         for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',3.2);
@@ -5895,7 +5973,7 @@
         if(coastalWildlife.crab)markWildlife(coastalWildlife.crab.root,'#ff9a85',4.4);
       }
       movingSand.flush();
-      nest.visible=!followingWildlife&&!fieldTrial;
+      nest.visible=!fieldTrial;
       trialArena.visible=fieldTrial;
       if(closeupBanner.hidden===Boolean(followingWildlife))closeupBanner.hidden=!followingWildlife;
       wildlifeFill.intensity=followingWildlife?1.2:0;
