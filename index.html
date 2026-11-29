@@ -1831,7 +1831,7 @@
     $('shiftGoals').open=false;
     $('nightCash').hidden=false;
     $('nightCash').value='$0';
-    window.nightShift3D?.replayHatchlingOverview();
+    window.nightShift3D?.replayHatchlingOverview(true);
     setSceneTime(start);
       $('nightGuide').textContent='7:00 p.m. · '+(completedNights?'Beat yesterday':'Beat the baseline')+': earn more, disturb fewer animals.';
     let step=0,cash=0,inland=0,moths=0;
@@ -1992,7 +1992,7 @@
     before=!edited;
     if(Number.isFinite(time)&&time!==sceneTime())setSceneTime(time);
     update();
-    window.nightShift3D?.replayHatchlingOverview();
+    window.nightShift3D?.replayHatchlingOverview(true);
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
     if(run!==missionRun)return;
     reportMission(edited);
@@ -2095,7 +2095,7 @@
   function replayMissionLighting(originalLighting){
     before=originalLighting;
     update();
-    window.nightShift3D?.replayHatchlingOverview();
+    window.nightShift3D?.replayHatchlingOverview(true);
     labelMissionReplay(originalLighting);
   }
   $('replayMissionOriginal').onclick=()=>replayMissionLighting(true);
@@ -4169,6 +4169,13 @@
         for(const track of walk.tracks)track.times=track.times.map(time=>time-firstFrame);
         walk.resetDuration();
         coastalWildlife.plovers=spawnAnimals(gltf,3);
+        for(const bird of coastalWildlife.plovers){
+          bird.bones={};
+          for(const bname of ['Wing_L','Wing_R','Thigh_L','Thigh_R','Shin_L','Shin_R','Tail']){
+            const b=bird.root.getObjectByName(bname);
+            if(b)bird.bones[bname]={node:b,rest:b.quaternion.clone()};
+          }
+        }
         $('watchPlover').disabled=false;
       });
       loadAnimal('sphinx moth',wildlifeScript('coastal-wildlife').then(()=>window.nightShiftCoastalWildlife?.moth),gltf=>{
@@ -4927,25 +4934,29 @@
         if(leavingCloseup)overview();
       }
     }
-    function replay(useFieldTrial){
+    function replay(useFieldTrial,preserveCloseup=false){
+      const keepAnimal=Boolean(preserveCloseup&&followingWildlife&&!useFieldTrial);
       clearBirdDemo();
       hatchlingPlaying=true;
       wildlifeTime=0;
       hatchlingTime=0;
       const skyChanged=fieldTrial!==useFieldTrial;
-      followingWildlife=null;naturalCrawl=false;fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
+      if(!keepAnimal){followingWildlife=null;naturalCrawl=false;}
+      fieldTrial=useFieldTrial;trialFixture.group.visible=fieldTrial;
       $('lightingReadings').hidden=$('visibleStars').hidden=fieldTrial;
       $('trialLightingNote').hidden=$('trialSkyNote').hidden=!fieldTrial;
       if(skyChanged){rebuildSky();syncFixtures();}
       if(activeView!=='model')showView('model');
       // Restart routes and clear tracks together on the next simulation frame.
       wildlifeMode='';
-      if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
-      else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
+      if(!keepAnimal){
+        if(fieldTrial){camera.position.set(trialX+12,25,36);camera.lookAt(trialX+12,0,trialZ+1);}
+        else{camera.position.set(11,27,29);camera.lookAt(2,0,5);}
+      }
     }
-    function replayHatchlingOverview(){
+    function replayHatchlingOverview(preserveCloseup=false){
       showHatchlingPaths.checked=true;
-      replay(false);
+      replay(false,preserveCloseup);
       updateObserverControls();
     }
     function replayHatchlingCloseup(useFieldTrial){
@@ -5500,8 +5511,30 @@
         animalTarget.set(x,sandElevation(z,x)+lift,z);
         if(bird.positioned)moveWildlife(root,animalTarget,.12,true);
         else{root.position.copy(animalTarget);bird.positioned=true;}
-        // The authored gait advances 11 cm every 20 frames at 24 fps.
-        mixer.update(inFlight?wildlifeDt*1.8:distance/(.11*24/20));
+        // When walking, advance the authored gait; when in flight, freeze gait & animate real wing-flapping + tucked legs!
+        if(!inFlight){
+          mixer.update(distance/(.11*24/20));
+        }else{
+          mixer.update(0);
+          const blend=Math.min(1,Math.sin(u*Math.PI)*2.6);
+          const flap=Math.sin(ploverTime*21+i*2.1);
+          const b=bird.bones||{};
+          if(b.Wing_L){
+            b.Wing_L.node.quaternion.copy(b.Wing_L.rest);
+            b.Wing_L.node.rotation.z+=blend*(-1.05+flap*.78);
+            b.Wing_L.node.rotation.y+=blend*.32;
+          }
+          if(b.Wing_R){
+            b.Wing_R.node.quaternion.copy(b.Wing_R.rest);
+            b.Wing_R.node.rotation.z+=blend*(1.05-flap*.78);
+            b.Wing_R.node.rotation.y-=blend*.32;
+          }
+          if(b.Thigh_L){b.Thigh_L.node.quaternion.copy(b.Thigh_L.rest);b.Thigh_L.node.rotation.x+=blend*.75;}
+          if(b.Thigh_R){b.Thigh_R.node.quaternion.copy(b.Thigh_R.rest);b.Thigh_R.node.rotation.x+=blend*.75;}
+          if(b.Shin_L){b.Shin_L.node.quaternion.copy(b.Shin_L.rest);b.Shin_L.node.rotation.x-=blend*.65;}
+          if(b.Shin_R){b.Shin_R.node.quaternion.copy(b.Shin_R.rest);b.Shin_R.node.rotation.x-=blend*.65;}
+          if(b.Tail){b.Tail.node.quaternion.copy(b.Tail.rest);b.Tail.node.rotation.x+=blend*(.16+flap*.08);}
+        }
       });
       mothPhase+=wildlifeDt*1.6;
       const bankingMoths=coastalWildlife.moths.filter(moth=>moth.lamp&&mountedNight>0&&!fieldTrial).length;
