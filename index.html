@@ -4928,7 +4928,7 @@
     }
     function changeActivity(activity){
       if(activity!=='lighting'&&fieldTrial)replay(false);
-      if(activity!=='wildlife'){
+      if(activity!=='wildlife'&&!missionOpen){
         const leavingCloseup=Boolean(followingWildlife)||Boolean(birdDemo);
         clearBirdDemo();
         if(leavingCloseup)overview();
@@ -5491,50 +5491,24 @@
       ploverTime+=wildlifeDt;
       coastalWildlife.plovers.forEach((bird,i)=>{
         const {root,mixer}=bird;
-        // Periodic short low coastal flight arcs every 16s (staggered per plover) so they visibly take flight!
-        const flightCycle=(ploverTime+i*5.2)%16;
-        const inFlight=flightCycle<4.2;
-        const u=inFlight?flightCycle/4.2:0;
-        const lift=inFlight?Math.pow(Math.sin(u*Math.PI),1.2)*(1.35+i*.28):0;
-        const speedMult=inFlight?2.2:1;
+        // Natural Piping Plover "scurry -> brief foraging pause -> scurry" shoreline rhythm (grounded, zero uncanny bone twisting!)
+        const forageCycle=(ploverTime+i*3.7)%7.5;
+        const moving=forageCycle<5.2;
+        const speedMult=moving?(forageCycle<2.4?1.35:.95):0;
         bird.routePhase=(bird.routePhase??i*2.12)+wildlifeDt*.085*speedMult;
         const phase=bird.routePhase;
         const [x,z]=ploverRoute(level,i,phase);
         const [nextX,nextZ]=ploverRoute(level,i,phase+.001);
         const [lastX,lastZ]=ploverRoute(level,i,phase-.001);
         // Blender's +Y forward exports to glTF's -Z.
-        root.rotation.y=Math.atan2(lastX-nextX,lastZ-nextZ);
-        root.rotation.x=inFlight?-Math.cos(u*Math.PI)*.24:0;
-        root.rotation.z=inFlight?Math.sin(u*Math.PI)*.14:0;
+        root.rotation.set(0,Math.atan2(lastX-nextX,lastZ-nextZ),0);
         const distance=bird.level===level?Math.hypot(x-root.position.x,z-root.position.z):0;
         bird.level=level;
-        animalTarget.set(x,sandElevation(z,x)+lift,z);
+        animalTarget.set(x,sandElevation(z,x),z);
         if(bird.positioned)moveWildlife(root,animalTarget,.12,true);
         else{root.position.copy(animalTarget);bird.positioned=true;}
-        // When walking, advance the authored gait; when in flight, freeze gait & animate real wing-flapping + tucked legs!
-        if(!inFlight){
-          mixer.update(distance/(.11*24/20));
-        }else{
-          mixer.update(0);
-          const blend=Math.min(1,Math.sin(u*Math.PI)*2.6);
-          const flap=Math.sin(ploverTime*21+i*2.1);
-          const b=bird.bones||{};
-          if(b.Wing_L){
-            b.Wing_L.node.quaternion.copy(b.Wing_L.rest);
-            b.Wing_L.node.rotation.z+=blend*(-1.05+flap*.78);
-            b.Wing_L.node.rotation.y+=blend*.32;
-          }
-          if(b.Wing_R){
-            b.Wing_R.node.quaternion.copy(b.Wing_R.rest);
-            b.Wing_R.node.rotation.z+=blend*(1.05-flap*.78);
-            b.Wing_R.node.rotation.y-=blend*.32;
-          }
-          if(b.Thigh_L){b.Thigh_L.node.quaternion.copy(b.Thigh_L.rest);b.Thigh_L.node.rotation.x+=blend*.75;}
-          if(b.Thigh_R){b.Thigh_R.node.quaternion.copy(b.Thigh_R.rest);b.Thigh_R.node.rotation.x+=blend*.75;}
-          if(b.Shin_L){b.Shin_L.node.quaternion.copy(b.Shin_L.rest);b.Shin_L.node.rotation.x-=blend*.65;}
-          if(b.Shin_R){b.Shin_R.node.quaternion.copy(b.Shin_R.rest);b.Shin_R.node.rotation.x-=blend*.65;}
-          if(b.Tail){b.Tail.node.quaternion.copy(b.Tail.rest);b.Tail.node.rotation.x+=blend*(.16+flap*.08);}
-        }
+        // Advance the authored Blender walking gait smoothly when scurrying along the sand.
+        if(moving)mixer.update(distance/(.11*24/20));
       });
       mothPhase+=wildlifeDt*1.6;
       const bankingMoths=coastalWildlife.moths.filter(moth=>moth.lamp&&mountedNight>0&&!fieldTrial).length;
