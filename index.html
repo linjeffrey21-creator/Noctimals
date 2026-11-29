@@ -4204,19 +4204,19 @@
             hatchling.mixer=new T.AnimationMixer(model);
             hatchling.actions=gltf.animations.map(clip=>hatchling.mixer.clipAction(clip).play());
           }
-          // Adult Mother Loggerhead Sea Turtle resting right beside the sculpted egg nest!
+          // Adult Mother Loggerhead Sea Turtle gently paddling in a protective circle around the egg nest!
           const momRoot=new T.Group();
           const momModel=gltf.scene.clone(true);
-          momRoot.scale.setScalar(1.38);
+          momModel.scale.setScalar(1.22);
+          momModel.updateMatrixWorld(true);
+          const momBox=new T.Box3().setFromObject(momModel);
+          // Seat plastron/flippers snugly on the sand (zero floating!)
+          momModel.position.y=-momBox.min.y-.025;
           momRoot.add(momModel);
-          const mx=5.05,mz=6.45;
-          const my=sandElevation(mz,mx)-.012;
-          momRoot.position.set(mx,my,mz);
-          momRoot.rotation.set(.08,.52,-.04);
           scene.add(momRoot);
           const momMixer=new T.AnimationMixer(momModel);
           gltf.animations.forEach(clip=>momMixer.clipAction(clip).play());
-          motherTurtle={root:momRoot,mixer:momMixer};
+          motherTurtle={root:momRoot,mixer:momMixer,positioned:false};
       });
       function spawnAnimals(gltf,count){
         return Array.from({length:count},(_,i)=>{
@@ -5981,8 +5981,34 @@
         for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',3.2);
         if(motherTurtle){
           motherTurtle.root.visible=!fieldTrial;
-          motherTurtle.mixer.update(wildlifeDt*.14);
-          markWildlife(motherTurtle.root,'#5de7ee',4.2);
+          if(!fieldTrial){
+            const momAngle=ploverTime*.15;
+            const momR=1.72;
+            const mx=6+Math.cos(momAngle)*momR;
+            const mz=7+Math.sin(momAngle)*momR;
+            const heading=Math.atan2(-Math.sin(momAngle),Math.cos(momAngle));
+            const fx=Math.sin(heading),fz=Math.cos(heading);
+            const rx=Math.cos(heading),rz=-Math.sin(heading);
+            const yF=sandElevation(mz+fz*.38,mx+fx*.38);
+            const yB=sandElevation(mz-fz*.38,mx-fx*.38);
+            const yR=sandElevation(mz+rz*.28,mx+rx*.28);
+            const yL=sandElevation(mz-rz*.28,mx-rx*.28);
+            const my=Math.min(sandElevation(mz,mx),(yF+yB+yR+yL)*.25)-.015;
+            motherTurtle.root.position.set(mx,my,mz);
+            opSlopeFwd.set(fx*.76,yF-yB,fz*.76).normalize();
+            opSlopeRight.set(rx*.56,yR-yL,rz*.56).normalize();
+            opSlopeUp.crossVectors(opSlopeFwd,opSlopeRight).normalize();
+            if(opSlopeUp.y<0)opSlopeUp.negate();
+            opOrthoRight.crossVectors(opSlopeUp,opSlopeFwd).normalize();
+            mothBasis.makeBasis(opOrthoRight,opSlopeUp,opSlopeFwd);
+            mothOrientation.setFromRotationMatrix(mothBasis);
+            if(motherTurtle.positioned)motherTurtle.root.quaternion.slerp(mothOrientation,1-Math.exp(-wildlifeDt*8));
+            else{motherTurtle.root.quaternion.copy(mothOrientation);motherTurtle.positioned=true;}
+            if(followingWildlife===motherTurtle.root||motherTurtle.root.position.distanceToSquared(camera.position)<7225){
+              motherTurtle.mixer.update(wildlifeDt*.55);
+            }
+          }
+          markWildlife(motherTurtle.root,'#5de7ee',4.0);
         }
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#dfbfff',6.2);
         for(const {root} of coastalWildlife.opossums)markWildlife(root,'#f7b4c8',4.0);
