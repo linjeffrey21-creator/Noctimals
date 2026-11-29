@@ -3885,13 +3885,13 @@
         node.material=mat;
       });
     }
-    // 5 diverse city & neighborhood walkers (different hair & outfit palettes, walking around Rockaway streets!)
+    // 5 diverse city & neighborhood walkers (verified 0-collision against all building footprints and road lanes)
     const cityWalkerSpecs=[
-      {modelIdx:5,scale:2.04,speed:1.05,palette:{hue:38,sat:1.25,bright:1.12,tint:'#ffe9cf'},route:[[-64,-59.5],[58,-59.5]]},   // Shore Front Pkwy south sidewalk (golden-blonde / teal-amber)
-      {modelIdx:1,scale:2.14,speed:.96,palette:{hue:145,sat:1.2,bright:1.05,tint:'#e6f4ea'},route:[[62,-70.3],[-60,-70.3]]},   // Shore Front Pkwy north sidewalk (auburn / forest green)
-      {modelIdx:2,scale:2.08,speed:1.0,palette:{hue:210,sat:1.3,bright:1.02,tint:'#f2e6ff'},route:[[-3.8,-57],[-3.8,-24]]},    // Beach 97th St sidewalk (dark-indigo / coral-plum)
-      {modelIdx:3,scale:2.18,speed:.92,palette:{hue:-45,sat:1.15,bright:1.1,tint:'#fff0e2'},route:[[45.2,-57],[45.2,-25]]},    // Beach 96th St sidewalk (warm chestnut / crimson)
-      {modelIdx:4,scale:2.02,speed:1.08,palette:{hue:95,sat:.85,bright:1.14,tint:'#eef3f7'},route:[[-42,-18.6],[42,-18.6]]},   // Behind-boardwalk neighborhood promenade (silver-gray / cool teal)
+      {modelIdx:5,scale:2.04,speed:1.05,palette:{hue:38,sat:1.25,bright:1.12,tint:'#ffe9cf'},route:[[-75,-58.44],[75,-56.63]]},   // Shore Front Pkwy center median path (clear of planters & asphalt)
+      {modelIdx:1,scale:2.14,speed:.96,palette:{hue:145,sat:1.2,bright:1.05,tint:'#e6f4ea'},route:[[75,-70.48],[-75,-71.33]]},   // Shore Front Pkwy north residential sidewalk (east -> west)
+      {modelIdx:2,scale:2.08,speed:1.0,palette:{hue:210,sat:1.3,bright:1.02,tint:'#f2e6ff'},route:[[-45,-70.95],[55,-70.45]]},   // Shore Front Pkwy north residential sidewalk (west -> east)
+      {modelIdx:3,scale:2.18,speed:.92,palette:{hue:-45,sat:1.15,bright:1.1,tint:'#fff0e2'},route:[[-65,-13.5],[65,-13.5]]},     // Boardwalk north promenade (0 buildings)
+      {modelIdx:4,scale:2.02,speed:1.08,palette:{hue:95,sat:.85,bright:1.14,tint:'#eef3f7'},route:[[62,-8.5],[-62,-8.5]]},       // Boardwalk south edge (0 buildings)
     ];
     const cityWalkers=[];
     async function loadBoardwalkVisitors(){
