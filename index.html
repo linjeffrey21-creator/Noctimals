@@ -1050,7 +1050,7 @@
   function storefrontOn(baseline=before){
     return baseline||storefrontMode==='on'||storefrontMode==='district'&&windowsOn(windowMode,true);
   }
-  const poles={cobra:{height:5.4864,reach:1.2192,lumens:4000},globe:{height:3.5,reach:0,lumens:2400},solar:{height:4.5,reach:0,lumens:3000},flood:{height:1.6,reach:0,lumens:6000}};
+  const poles={cobra:{height:5.4864,reach:1.2192,lumens:4000},globe:{height:3.5,reach:0,lumens:2400},solar:{height:4.5,reach:0,lumens:3000},flood:{height:1.6,reach:0,lumens:6000},bollard:{height:1.05,reach:0,lumens:900}};
   const poleProfile=light=>poles[light.kind||'cobra'];
   const poleYaw=light=>light.yaw||0;
   function opticPosition(light){
@@ -1109,7 +1109,7 @@
     const coverage=hours===null?'lamp off':shortfall>=.05?`about ${shortfall.toFixed(1)} h short of all-night coverage`:'enough for the modeled night';
     panel.textContent=`Panel faces ${solarPanelBearing(yaw)}° true · ${name} average · about ${Math.round(wattHours)} Wh available · ${hours===null?coverage:`${hours.toFixed(1)} h runtime / ${nightHours.toFixed(1)} h night · ${coverage}`}`;
   }
-  const beamAngle=light=>light.kind==='flood'?.82:light.shield==='full'?.64:1.04;
+  const beamAngle=light=>light.kind==='flood'?.82:light.kind==='bollard'?.92:light.shield==='full'?.64:1.04;
   const cobraBeamAngle=shield=>shield==='full'?1.29:1.46;
   const fixturePenumbra=.88;
   const spotRange=28,globeRange=16;
@@ -1138,7 +1138,7 @@
     const escaped=upward+.07*(1-upward);
     return 3.7*relativeOutput*nominalOutput*spectrum.skyglow*escaped*Math.exp(-distance/42);
   }
-  const poleNames={cobra:'Cobrahead',globe:'Globe pole',solar:'Solar pole',flood:'Floodlight'};
+  const poleNames={cobra:'Cobrahead',globe:'Globe pole',solar:'Solar pole',flood:'Floodlight',bollard:'Path bollard'};
   const beamDirection=light=>light.direction||'down';
   const coast={breakZ:12,grade:.09,crestMLLW:1.9};
   const elevationProfile=window.rockawayElevation;
@@ -2288,7 +2288,7 @@
     slot.textContent=String(slotIndex+1);
     const preview=document.createElement('img');
     preview.className='fixture-preview';
-    preview.src='assets/fixture-'+kind+'.webp';
+    preview.src='assets/fixture-'+kind+'.webp?v=2';
     preview.alt='';
     const badge=document.createElement('span');
     badge.className='fixture-uplight';
@@ -4407,19 +4407,46 @@
       const {height:profileHeight,reach:extension}=poleProfile(fixture);
       const height=fixture.mountHeight??profileHeight;
       const finish=preview?ghostMaterial:steel,hardware=preview?ghostMaterial:poleHardware;
-      const pole=new T.Mesh(new T.CylinderGeometry(.052,.10,height,8),finish);
-      pole.castShadow=!preview;
-      pole.position.set(0,height/2,0);group.add(pole);
-      const base=new T.Mesh(new T.CylinderGeometry(.12,.19,.25,8),finish);base.position.y=.125;group.add(base);
-      const flange=new T.Mesh(new T.CylinderGeometry(.205,.205,.044,8),hardware);
-      flange.position.y=.022;group.add(flange);
-      for(let n=0;n<4;n++){
-        const angle=Math.PI/4+n*Math.PI/2;
-        const bolt=new T.Mesh(new T.CylinderGeometry(.016,.016,.024,6),hardware);
-        bolt.position.set(.173*Math.cos(angle),.052,.173*Math.sin(angle));group.add(bolt);
+      const isBollard=style==='bollard';
+      if(isBollard){
+        const post=new T.Mesh(new T.CylinderGeometry(.088,.094,height-.30,16),finish);
+        post.castShadow=!preview;
+        post.position.set(0,(height-.30)/2+.035,0);group.add(post);
+        const flange=new T.Mesh(new T.CylinderGeometry(.138,.145,.036,16),hardware);
+        flange.position.y=.018;group.add(flange);
+        for(let n=0;n<4;n++){
+          const angle=Math.PI/4+n*Math.PI/2;
+          const bolt=new T.Mesh(new T.CylinderGeometry(.012,.012,.018,6),hardware);
+          bolt.position.set(.114*Math.cos(angle),.042,.114*Math.sin(angle));group.add(bolt);
+        }
+        const neckRing=new T.Mesh(new T.CylinderGeometry(.096,.092,.032,16),hardware);
+        neckRing.position.y=height-.26;group.add(neckRing);
+        // 4 stacked dark-sky louver baffle rings directing light strictly downward
+        for(let r=0;r<4;r++){
+          const louver=new T.Mesh(new T.CylinderGeometry(.095,.082,.014,16),hardware);
+          louver.position.y=height-.22+r*.048;group.add(louver);
+        }
+        // Vertical strut rods supporting the top cutoff cap
+        for(let s=0;s<3;s++){
+          const a=s*Math.PI*2/3;
+          const rod=new T.Mesh(new T.CylinderGeometry(.009,.009,.22,6),hardware);
+          rod.position.set(.078*Math.cos(a),height-.15,.078*Math.sin(a));group.add(rod);
+        }
+      }else{
+        const pole=new T.Mesh(new T.CylinderGeometry(.052,.10,height,8),finish);
+        pole.castShadow=!preview;
+        pole.position.set(0,height/2,0);group.add(pole);
+        const base=new T.Mesh(new T.CylinderGeometry(.12,.19,.25,8),finish);base.position.y=.125;group.add(base);
+        const flange=new T.Mesh(new T.CylinderGeometry(.205,.205,.044,8),hardware);
+        flange.position.y=.022;group.add(flange);
+        for(let n=0;n<4;n++){
+          const angle=Math.PI/4+n*Math.PI/2;
+          const bolt=new T.Mesh(new T.CylinderGeometry(.016,.016,.024,6),hardware);
+          bolt.position.set(.173*Math.cos(angle),.052,.173*Math.sin(angle));group.add(bolt);
+        }
+        const plate=new T.Mesh(new T.BoxGeometry(.079,.23,.017),hardware);
+        plate.position.set(0,.63,.091);group.add(plate);
       }
-      const plate=new T.Mesh(new T.BoxGeometry(.079,.23,.017),hardware);
-      plate.position.set(0,.63,.091);group.add(plate);
       if(extension){
         const arm=new T.Mesh(new T.CylinderGeometry(.043,.043,extension,8),finish);
         arm.castShadow=!preview;
@@ -4476,16 +4503,80 @@
           end.position.x=x;shieldHood.add(end);
         }
       }
+      if(style==='bollard'){
+        bulb.scale.set(.38,.52,.38);
+        bulb.position.set(0,height-.155,0);
+        cap.geometry.dispose();
+        cap.geometry=new T.CylinderGeometry(.094,.106,.058,18);
+        cap.scale.set(1,1,1);
+        cap.position.set(0,height-.025,0);
+      }
+      if(style==='globe'){
+        const capital=new T.Mesh(new T.CylinderGeometry(.125,.072,.14,14),hardware);
+        capital.position.set(0,height-.19,0);group.add(capital);
+        const neckLip=new T.Mesh(new T.TorusGeometry(.115,.016,8,20),hardware);
+        neckLip.rotation.x=Math.PI/2;neckLip.position.set(0,height-.125,0);group.add(neckLip);
+        const finial=new T.Mesh(new T.ConeGeometry(.045,.09,12),hardware);
+        finial.position.set(0,.22,0);cap.add(finial);
+      }
       if(style==='flood'){
-        const housing=new T.Mesh(new T.BoxGeometry(.56,.22,.37),finish);
-        housing.position.set(0,height+.055,0);
-        group.add(housing);
+        // Slip-fitter knuckle + U-shaped trunnion mounting yoke
+        const knuckle=new T.Mesh(new T.CylinderGeometry(.078,.066,.16,12),hardware);
+        knuckle.position.set(0,height-.04,0);group.add(knuckle);
+        const yokeBar=new T.Mesh(new T.BoxGeometry(.055,.042,.48),hardware);
+        yokeBar.position.set(0,height+.055,0);group.add(yokeBar);
+        for(const side of [-1,1]){
+          const arm=new T.Mesh(new T.BoxGeometry(.055,.19,.036),hardware);
+          arm.position.set(0,height+.145,side*.225);group.add(arm);
+          const pivotBolt=new T.Mesh(new T.CylinderGeometry(.024,.024,.045,8),finish);
+          pivotBolt.rotation.x=Math.PI/2;pivotBolt.position.set(0,height+.215,side*.245);group.add(pivotBolt);
+        }
+        // Die-cast ribbed aluminum floodlight head tilted cleanly downward
+        const head=new T.Group();
+        head.position.set(0,height+.215,0);
+        head.rotation.z=-.24;
+        const body=new T.Mesh(new T.BoxGeometry(.44,.14,.38),finish);
+        body.castShadow=!preview;head.add(body);
+        // 7 rear cooling heatsink fins
+        for(let f=-3;f<=3;f++){
+          const fin=new T.Mesh(new T.BoxGeometry(.38,.055,.016),hardware);
+          fin.position.set(-.01,.088,f*.052);head.add(fin);
+        }
+        // Beveled front bezel frame around recessed LED lens
+        for(const z of [-.185,.185]){
+          const rail=new T.Mesh(new T.BoxGeometry(.46,.042,.024),hardware);
+          rail.position.set(0,-.075,z);head.add(rail);
+        }
+        for(const x of [-.218,.218]){
+          const rail=new T.Mesh(new T.BoxGeometry(.024,.042,.39),hardware);
+          rail.position.set(x,-.075,0);head.add(rail);
+        }
+        // Glare-control visor hood (toggles with Shield: Full vs None!)
+        if(!preview){
+          shieldHood=new T.Group();
+          shieldHood.position.set(0,-.115,0);
+          shieldHood.visible=fixture.shield==='full';
+          for(const z of [-.19,.19]){
+            const sideV=new T.Mesh(new T.BoxGeometry(.47,.09,.016),hardware);
+            sideV.position.z=z;shieldHood.add(sideV);
+          }
+          const frontV=new T.Mesh(new T.BoxGeometry(.016,.11,.39),hardware);
+          frontV.position.set(.228,-.01,0);shieldHood.add(frontV);
+          head.add(shieldHood);
+        }
+        group.add(head);
         cap.visible=false;
-        bulb.scale.set(1.35,.24,.87);
+        bulb.scale.set(1.12,.14,.92);
+        bulb.position.set(.018,height+.142,0);
+        bulb.rotation.z=-.24;
       }
       if(style==='solar'){
         const collar=new T.Mesh(new T.CylinderGeometry(.088,.072,.27,12),hardware);
         collar.position.y=height+.02;group.add(collar);
+        const battery=new T.Mesh(new T.BoxGeometry(.26,.16,.20),hardware);
+        battery.position.set(0,height-.28,-.12);group.add(battery);
+        const strut=new T.Mesh(new T.CylinderGeometry(.02,.02,.46,8),hardware);
+        strut.rotation.x=.55;strut.position.set(0,height-.02,-.14);group.add(strut);
         const housing=new T.Mesh(new T.BoxGeometry(.98,.11,.57),finish);
         housing.rotation.x=-solarTilt;housing.position.set(0,height+.19,0);group.add(housing);
         const panel=new T.Mesh(new T.BoxGeometry(.91,.022,.51),preview?ghostMaterial:solarCells);
