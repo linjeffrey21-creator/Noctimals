@@ -2350,7 +2350,7 @@
   try {
     const {THREE:T,GLTFLoader}=window.nightShiftThree;
     const renderer=new T.WebGLRenderer({antialias:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
     renderer.toneMapping=T.NeutralToneMapping;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -2863,26 +2863,60 @@
       return false;
     }
     const cityBuildings=window.rockawayBuildings||[];
-    // Minimal, intentional NYC street & plaza trees with 4 distinct coastal species (0 shrubs, 0 random scatter)
-    const plannedStreetTrees=[
-      // Shore Front Parkway south curb planters (midway between curbside streetlights)
-      {x:-76,y:-58.6,h:5.6,shade:0,species:'plane'},
-      {x:-40,y:-58.4,h:4.3,shade:1,species:'maple'},
-      {x:-3,y:-58.2,h:5.0,shade:2,species:'locust'},
-      {x:38,y:-58.1,h:4.1,shade:0,species:'pine'},
-      {x:76,y:-58.2,h:5.8,shade:1,species:'plane'},
-      // Shore Front Parkway north curb planters
-      {x:-76,y:-71.8,h:4.7,shade:2,species:'locust'},
-      {x:-40,y:-71.6,h:5.5,shade:0,species:'plane'},
-      {x:0,y:-71.4,h:4.4,shade:1,species:'maple'},
-      {x:38,y:-71.4,h:4.9,shade:2,species:'locust'},
-      {x:76,y:-71.4,h:4.2,shade:0,species:'pine'},
-      // Beach 97th Street entrance plaza framing planters (between boardwalk ramp & Shore Front Pkwy)
-      {x:-8.2,y:-35.5,h:4.0,shade:0,species:'pine'},
-      {x:8.2,y:-35.5,h:4.5,shade:1,species:'maple'},
-      {x:-8.2,y:-47.5,h:5.1,shade:2,species:'locust'},
-      {x:8.2,y:-47.5,h:5.4,shade:0,species:'plane'},
-    ].filter(t=>!nearBuildingFootprint(t.x,t.y,2.8,cityBuildings));
+    const cityRoads=window.rockawayRoads||[];
+    // Exact distance check against every NYC street centerline + road width so NO planter ever touches asphalt!
+    function onAnyRoad(px,pz,margin=1.35){
+      for(const road of cityRoads){
+        const half=(road.width||10)/2+margin;
+        const pts=road.points||[];
+        for(let i=1;i<pts.length;i++){
+          const [ax,az]=pts[i-1],[bx,bz]=pts[i];
+          const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
+          const u=len2>1e-6?Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/len2)):0;
+          const cx=ax+u*dx,cz=az+u*dz;
+          if((px-cx)**2+(pz-cz)**2<half*half)return true;
+        }
+      }
+      return false;
+    }
+    // Place minimal, curb-aligned NYC street trees strictly on real sidewalks (centered away from asphalt & buildings!)
+    const plannedStreetTrees=[];
+    const parkwayRoads=cityRoads.filter(r=>/SHORE FRONT/i.test(r.name||''));
+    const speciesCycle=['plane','maple','locust','pine'];
+    const heightsCycle=[5.5,4.4,5.0,4.1];
+    let stIdx=0;
+    for(const road of parkwayRoads){
+      const pts=road.points||[];
+      const half=(road.width||10)/2;
+      for(let i=1;i<pts.length;i++){
+        const [ax,az]=pts[i-1],[bx,bz]=pts[i];
+        const segLen=Math.hypot(bx-ax,bz-az);
+        if(segLen<12)continue;
+        const ux=(bx-ax)/segLen,uz=(bz-az)/segLen;
+        const nx=-uz,nz=ux; // perpendicular to curb
+        const yaw=Math.atan2(ux,uz);
+        const steps=Math.max(1,Math.floor(segLen/28));
+        for(let s=0;s<steps;s++){
+          const frac=(s+.5)/steps;
+          const cx=ax+ux*segLen*frac,cz=az+uz*segLen*frac;
+          if(Math.abs(cx)>96)continue;
+          for(const side of [-1,1]){
+            // Center the 1.44 m planter neatly in the sidewalk (2.1 m outside the asphalt edge!)
+            const tx=cx+nx*side*(half+2.15),tz=cz+nz*side*(half+2.15);
+            if(onAnyRoad(tx,tz,1.15)||nearBuildingFootprint(tx,tz,2.5,cityBuildings))continue;
+            if(plannedStreetTrees.some(p=>Math.hypot(p.x-tx,p.y-tz)<14))continue;
+            plannedStreetTrees.push({x:tx,y:tz,h:heightsCycle[stIdx%4],shade:stIdx%3,species:speciesCycle[stIdx%4],yaw});
+            stIdx++;
+          }
+        }
+      }
+    }
+    // Plus 2 clean pairs framing the Beach 97th St pedestrian plaza (verified off all roads & clear of buildings)
+    for(const [tx,tz,h,species] of [[-9.5,-36,4.1,'pine'],[9.5,-36,4.5,'maple'],[-9.5,-48,5.0,'locust'],[9.5,-48,5.4,'plane']]){
+      if(!onAnyRoad(tx,tz,1.35)&&!nearBuildingFootprint(tx,tz,2.5,cityBuildings)){
+        plannedStreetTrees.push({x:tx,y:tz,h,shade:stIdx++%3,species,yaw:0});
+      }
+    }
     const plantedTrees=[
       ...trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,cityBuildings)),
       ...plannedStreetTrees,
@@ -3003,16 +3037,17 @@
       }
     });
     scene.add(wood,canopy);
-    // NYC granite curb tree-pit beds with dark soil/mulch under every planned street & plaza tree
+    // NYC granite curb tree-pit beds aligned flush with the exact sidewalk curb angle!
     if(plannedStreetTrees.length){
-      const curbFrame=new T.InstancedMesh(new T.BoxGeometry(1.62,.14,1.62),new T.MeshStandardMaterial({color:'#8b8882',roughness:.92,metalness:0}),plannedStreetTrees.length);
-      const soilBed=new T.InstancedMesh(new T.BoxGeometry(1.38,.155,1.38),new T.MeshStandardMaterial({color:'#3c3024',roughness:.98,metalness:0}),plannedStreetTrees.length);
-      const pm=new T.Matrix4();
+      const curbFrame=new T.InstancedMesh(new T.BoxGeometry(1.48,.13,1.48),new T.MeshStandardMaterial({color:'#8b8882',roughness:.92,metalness:0}),plannedStreetTrees.length);
+      const soilBed=new T.InstancedMesh(new T.BoxGeometry(1.24,.145,1.24),new T.MeshStandardMaterial({color:'#3c3024',roughness:.98,metalness:0}),plannedStreetTrees.length);
+      const pm=new T.Matrix4(),pq=new T.Quaternion(),ps=new T.Vector3(1,1,1),pp=new T.Vector3(),pe=new T.Euler();
       plannedStreetTrees.forEach((t,idx)=>{
         const gy=walkingElevation(t.y,t.x);
-        pm.makeTranslation(t.x,gy+.055,t.y);
+        pe.set(0,t.yaw||0,0);pq.setFromEuler(pe);
+        pp.set(t.x,gy+.05,t.y);pm.compose(pp,pq,ps);
         curbFrame.setMatrixAt(idx,pm);
-        pm.makeTranslation(t.x,gy+.06,t.y);
+        pp.set(t.x,gy+.055,t.y);pm.compose(pp,pq,ps);
         soilBed.setMatrixAt(idx,pm);
       });
       curbFrame.instanceMatrix.needsUpdate=soilBed.instanceMatrix.needsUpdate=true;
