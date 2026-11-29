@@ -3250,10 +3250,9 @@
     });
     const concessionSpill=[];
     // A small local approximation of light reflected from the pale deck.
-    const concessionBounce=[11,24].map(x=>{
-      const fill=new T.PointLight('#f5cda6',0,6,2);
-      fill.position.set(x,deckHeight+.48,-14.3);
-      fill.visible=false;
+    const concessionBounce=[16].map(x=>{
+      const fill=new T.PointLight('#f5cda6',0,10,2);
+      fill.position.set(x,deckHeight+.55,-14.3);
       scene.add(fill);
       return fill;
     });
@@ -3286,12 +3285,11 @@
         part(.044,height,.028,x,sill+height/2,wallZ+.17,trim);
         part(3.68,.08,.24,x,sill-.04,wallZ+.115,awning);
       }
-      for(const x of [6.8,15.8,24.8]){
+      for(const x of [10.0,22.0]){
         const {range,angle,penumbra}=storefrontBeam;
-        const spill=new T.SpotLight('#ffce9d',0,range,Math.min(1.42,angle*1.16),penumbra,2);
+        const spill=new T.SpotLight('#ffce9d',0,range,Math.min(1.48,angle*1.24),penumbra,2);
         spill.position.set(x,sill+height*.58,wallZ+.28);
         spill.target.position.set(x,deckHeight-.08,wallZ+3.55);
-        spill.visible=false;
         facade.add(spill,spill.target);
         concessionSpill.push(spill);
         const axis=spill.target.position.clone().sub(spill.position).normalize();
@@ -3725,10 +3723,18 @@
           const aim=fixture.getObjectByName(prefix+'_EmitterAimTarget');
           lens.material=lens.material.clone();
           lens.material.emissiveIntensity=0;
-          const light=new T.SpotLight('#ffe2bb',0,range,angle,.6,2);
-          origin.getWorldPosition(light.position);
-          aim.getWorldPosition(light.target.position);
-          group.add(light,light.target);
+          let light;
+          if(prefix==='Floodlight'){
+            light=new T.SpotLight('#ffe2bb',0,range,angle,.6,2);
+            origin.getWorldPosition(light.position);
+            aim.getWorldPosition(light.target.position);
+            group.add(light,light.target);
+          }else{
+            const pos=new T.Vector3(),tgt=new T.Vector3();
+            origin.getWorldPosition(pos);
+            aim.getWorldPosition(tgt);
+            light={position:pos,target:{position:tgt},intensity:0,distance:range,angle};
+          }
           const axis=light.target.position.clone().sub(light.position).normalize();
           lights.push({prefix,lens,light,intensity,axis});
         }
@@ -3750,11 +3756,11 @@
           surface.material.emissiveIntensity=0;
           concessionBaySurfaces.push({surface,level,vendor});
         }
-        const light=new T.SpotLight('#ffe1bd',0,5.5,.91,.94,2);
-        model.getObjectByName(prefix+'EmitterOrigin').getWorldPosition(light.position);
-        model.getObjectByName(prefix+'EmitterAimTarget').getWorldPosition(light.target.position);
-        lighting.group.add(light,light.target);
-        const axis=light.target.position.clone().sub(light.position).normalize();
+        const pos=new T.Vector3(),tgt=new T.Vector3();
+        model.getObjectByName(prefix+'EmitterOrigin').getWorldPosition(pos);
+        model.getObjectByName(prefix+'EmitterAimTarget').getWorldPosition(tgt);
+        const light={position:pos,target:{position:tgt},intensity:0,distance:5.5,angle:.91};
+        const axis=tgt.clone().sub(pos).normalize();
         lighting.lights.push({prefix:'ConcessionBay',light,intensity:38,axis,vendor});
       }
     }
@@ -4078,7 +4084,7 @@
     }
     scene.add(nest);
     const wildlifeFill=new T.PointLight('#dce9ff',1.2,3,2);
-    wildlifeFill.intensity=0;wildlifeFill.visible=false;scene.add(wildlifeFill);
+    wildlifeFill.intensity=0;scene.add(wildlifeFill);
     const shellMaterial=new T.MeshStandardMaterial({color:'#657657',roughness:.7});
     const flipperMaterial=new T.MeshStandardMaterial({color:'#a69969',roughness:.7});
     const turtleGeometry=new T.SphereGeometry(1,10,7);
@@ -4795,7 +4801,9 @@
       lamp.shadow.camera.far=110;
       lamp.shadow.normalBias=.035;
       lamp.shadow.autoUpdate=false;
-      const spill=new T.PointLight('#ffc078',0,globeRange,2);spill.position.copy(bulb.position);group.add(spill);
+      const spill=style==='globe'
+        ?(()=>{const p=new T.PointLight('#ffc078',0,globeRange,2);p.position.copy(bulb.position);group.add(p);return p;})()
+        :{color:new T.Color('#ffc078'),intensity:0,visible:false};
       const lensGlow=new T.Sprite(new T.SpriteMaterial({
         map:lensGlowMap,transparent:true,opacity:0,depthWrite:false,
         blending:T.AdditiveBlending,toneMapped:false,
@@ -5352,7 +5360,7 @@
       line.at(start+terrainDiagonal+1,backwardsRay.origin);
       if(!backwardsRay.intersectBox(terrainBounds,terrainExit))return boardwalk;
       const limit=Math.min(boardwalk?.distance??Infinity,line.origin.distanceTo(terrainExit));
-      const step=.55/Math.max(Math.abs(line.direction.x),Math.abs(line.direction.z),.25);
+      const step=1.4/Math.max(Math.abs(line.direction.x),Math.abs(line.direction.z),.25);
       let near=start;
       if(near>limit)return boardwalk;
       let nearGap=surfaceGap(near);
@@ -5599,7 +5607,7 @@
     $('originalOceanCount').value=`${sensitivities.length-originalInland} of ${sensitivities.length} toward ocean`;
     let frameSampleSeconds=0,frameSampleCount=0,fastWindows=0;
     const maxScenePixelRatio=renderer.getPixelRatio();
-    const minScenePixelRatio=Math.min(.75,maxScenePixelRatio);
+    const minScenePixelRatio=Math.min(1,maxScenePixelRatio);
     function adaptSceneResolution(seconds){
       if(seconds<=0){
         frameSampleSeconds=frameSampleCount=fastWindows=0;
@@ -5608,12 +5616,12 @@
       // Count sustained stalls without letting one frame dominate the sample.
       frameSampleSeconds+=Math.min(seconds,.25);
       frameSampleCount++;
-      if(frameSampleSeconds<1.5)return;
+      if(frameSampleSeconds<2.5)return;
       const average=frameSampleSeconds/frameSampleCount;
       frameSampleSeconds=frameSampleCount=0;
-      fastWindows=average<.018?fastWindows+1:0;
+      fastWindows=average<.024?fastWindows+1:0;
       const current=renderer.getPixelRatio();
-      const next=average>.024?Math.max(minScenePixelRatio,current-.25)
+      const next=average>.045?Math.max(minScenePixelRatio,current-.25)
         :fastWindows>=4?Math.min(maxScenePixelRatio,current+.125):current;
       if(next===current)return;
       fastWindows=0;
@@ -6174,7 +6182,6 @@
       trialArena.visible=fieldTrial;
       if(closeupBanner.hidden===Boolean(followingWildlife))closeupBanner.hidden=!followingWildlife;
       wildlifeFill.intensity=followingWildlife?1.2:0;
-      wildlifeFill.visible=Boolean(followingWildlife);
       if(followingWildlife){
         focusMotion.subVectors(followingWildlife.position,previousFocusPosition);
         camera.position.add(focusMotion);
@@ -6246,13 +6253,10 @@
         update();
       }
       const hour=localHour();
-      const nearConcession=((camera.position.x-16)**2+(camera.position.z+15)**2)<5200;
       for(const {prefix,lens,light,intensity,vendor} of mountedLights){
         const on=!fieldTrial&&(!prefix.startsWith('Concession')||concessionLit)&&(vendor===undefined||vendorOpen(vendor,before,hour));
         const power=on?1-daylightWindowMix:0;
         light.intensity=intensity*power;
-        const cullRadius=(light.distance||14)+38;
-        light.visible=light.intensity>.05&&camera.position.distanceToSquared(light.position)<cullRadius*cullRadius;
         if(lens)lens.material.emissiveIntensity=1.2*power;
       }
       for(const {surface,level,vendor} of concessionBaySurfaces){
@@ -6264,12 +6268,10 @@
       }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
-        spill.intensity=concessionLit?storefrontBeam.candela*1.45*(1-daylightWindowMix):0;
-        spill.visible=nearConcession&&spill.intensity>.05;
+        spill.intensity=concessionLit?storefrontBeam.candela*1.85*(1-daylightWindowMix):0;
       }
       for(const fill of concessionBounce){
-        fill.intensity=concessionLit?3.6*(1-daylightWindowMix):0;
-        fill.visible=nearConcession&&fill.intensity>.05;
+        fill.intensity=concessionLit?4.5*(1-daylightWindowMix):0;
       }
       glassTarget.copy(windowsOn(activeWindowMode,true)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       windowMaterial.color.lerp(glassTarget,smoothing);
@@ -6330,8 +6332,8 @@
           fixture.lamp.shadow.needsUpdate=castsShadow;
 
         }
-        fixture.lamp.visible=renderLight&&fixture.lamp.intensity>.01;
-        fixture.spill.visible=renderLight&&fixture.spill.intensity>.01;
+        fixture.lamp.visible=renderLight;
+        fixture.spill.visible=renderLight;
         // Distant pools approximate the ground contribution without adding WebGL lights.
         fixture.pool.visible=!renderLight&&lampPower>0&&beamDirection(light)!=='up';
         if(fixture.pool.visible)fixture.pool.material.opacity=.23*lampPower;
