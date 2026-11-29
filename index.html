@@ -2862,71 +2862,7 @@
       }
       return false;
     }
-    const cityBuildings=window.rockawayBuildings||[];
-    const extraCityTrees=[];
-    // Tree-lined Shore Front Parkway sidewalks (north & south curbs, clear of asphalt & buildings)
-    for(let x=-108;x<=108;x+=15.5){
-      for(const z of [-57.4,-72.6]){
-        const jx=x+Math.sin(x*1.7+z)*.9,jz=z+Math.cos(x*1.3)*.5;
-        if(!nearBuildingFootprint(jx,jz,2.6,cityBuildings)){
-          extraCityTrees.push({x:jx,y:jz,h:4.2+((Math.abs(Math.round(x))%5)*.38),shade:Math.abs(Math.round(x))%3});
-        }
-      }
-    }
-    // Neighborhood residential yards & Beach 96th-98th St side blocks
-    for(let k=0;k<85;k++){
-      const rx=-112+((k*71+19)%224);
-      const rz=-132+((k*43+11)%98);
-      if(Math.abs(rz+65)<7.2)continue; // keep off Shore Front Pkwy roadway
-      if(Math.abs(rx-0)<6.5||Math.abs(rx-46)<6.5||Math.abs(rx+46)<6.5)continue; // keep off cross-street asphalt
-      if(!nearBuildingFootprint(rx,rz,2.8,cityBuildings)){
-        extraCityTrees.push({x:rx,y:rz,h:3.5+(k%6)*.42,shade:k%3});
-      }
-    }
-    const plantedTrees=[
-      ...trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,cityBuildings)),
-      ...extraCityTrees,
-    ];
-    // GPU-instanced coastal shrubs & neighborhood yard bushes (1 single draw call for ~150 bushes!)
-    {
-      const bushCoords=[];
-      // Boardwalk-to-parkway landscaped pockets + Shore Front Parkway planters
-      for(let x=-96;x<=96;x+=9.2){
-        for(const z of [-19.4,-56.8,-73.2]){
-          const bx=x+Math.sin(x*2.1+z)*1.1,bz=z+Math.cos(x*1.7)*.6;
-          if(!nearBuildingFootprint(bx,bz,1.3,cityBuildings))bushCoords.push([bx,bz,.55+((Math.abs(Math.round(x))%4)*.14)]);
-        }
-      }
-      // Residential front yards & courtyard shrubs across the city
-      for(let k=0;k<110;k++){
-        const bx=-106+((k*83+29)%212);
-        const bz=-128+((k*53+7)%102);
-        if(Math.abs(bz+65)<6.8)continue;
-        if(Math.abs(bx)<5.8||Math.abs(bx-46)<5.8||Math.abs(bx+46)<5.8)continue;
-        if(!nearBuildingFootprint(bx,bz,1.35,cityBuildings))bushCoords.push([bx,bz,.48+(k%5)*.14]);
-      }
-      if(bushCoords.length){
-        const bushGeo=new T.DodecahedronGeometry(.58,1);
-        const bushMat=new T.MeshStandardMaterial({color:'#465d40',roughness:.95,metalness:0});
-        const bushes=new T.InstancedMesh(bushGeo,bushMat,bushCoords.length);
-        const bm=new T.Matrix4(),bp=new T.Vector3(),bq=new T.Quaternion(),bs=new T.Vector3(),be=new T.Euler();
-        const bushColors=['#3e5638','#4b6442','#374d35','#536844'].map(c=>new T.Color(c));
-        bushCoords.forEach(([bx,bz,scale],idx)=>{
-          const by=walkingElevation(bz,bx)+scale*.26;
-          bp.set(bx,by,bz);
-          be.set(0,(idx*1.9)%(Math.PI*2),0);
-          bq.setFromEuler(be);
-          bs.set(scale*(1.15+(idx%3)*.18),scale*(.72+(idx%2)*.16),scale*(1.1+((idx+1)%3)*.18));
-          bm.compose(bp,bq,bs);
-          bushes.setMatrixAt(idx,bm);
-          bushes.setColorAt(idx,bushColors[idx%bushColors.length]);
-        });
-        bushes.instanceMatrix.needsUpdate=true;
-        if(bushes.instanceColor)bushes.instanceColor.needsUpdate=true;
-        bushes.receiveShadow=true;
-        scene.add(bushes);
-      }
-    }
+    const plantedTrees=trees.filter(tree=>tree.y< -21&&!nearBuildingFootprint(tree.x,tree.y,3,window.rockawayBuildings||[]));
     const leaves=['#c5c998','#91aa84','#b0af7a','#a6bb9c'].map(color=>new T.Color(color));
     function treeVariation(seed){
       return ((Math.imul(seed,1597334677)^Math.imul(seed>>>3,668265263))>>>0)/4294967296;
@@ -4998,51 +4934,61 @@
         previous=point;
       }
     }
+    let lastStarSkyTime=null,lastBuiltOutlines=null,skyRebuildTimer=0,skyRebuildRaf=0;
     function rebuildSky(){
       const time=fieldTrial?fieldTrialSkyTime:sceneTime();
       if(!Number.isFinite(time)){
         $('skyStatus').textContent='Choose a valid New York date and time.';
         return;
       }
+      const outlines=$('skyFigures').checked;
+      if(time===lastStarSkyTime&&outlines===lastBuiltOutlines)return;
+      const timeChanged=time!==lastStarSkyTime;
       const [east,sunUp,south]=solarDirection(time,meadow.lat,meadow.lng);
       const sun=T.MathUtils.radToDeg(Math.asin(sunUp));
-      twilight=T.MathUtils.smoothstep(sun,-18,0);
-      const [sunX,sunZ]=window.rockawayGeography.eastSouthToWorld(east,south);
-      sunDirection.set(sunX,sunUp,sunZ).normalize();
-      const solarWarmth=1-T.MathUtils.smoothstep(sun,1,22);
-      skyDomeMaterial.uniforms.sunPresence.value=T.MathUtils.smoothstep(sun,-.25,.15);
-      skyDomeMaterial.uniforms.sunWarmth.value=solarWarmth;
-      $('findSun').hidden=sun<0;
-      skyDomeMaterial.uniforms.sunBearing.value.set(sunX,sunZ).normalize();
-      skyDomeMaterial.uniforms.twilightBand.value=T.MathUtils.smoothstep(sun,-16,-4)*(1-T.MathUtils.smoothstep(sun,-2,8));
-      moonSun.set(sunX,sunUp,sunZ);
-      setMoon(time);
-      sunlight.position.copy(sunDirection).multiplyScalar(256);
-      sunlight.color.setRGB(1,1-.29*solarWarmth,1-.53*solarWarmth);
-      sunlight.intensity=3.5*T.MathUtils.smoothstep(sun,0,12);
-      sunlight.visible=sunlight.intensity>0;
-      sunlight.castShadow=sunlight.intensity>0;
-      sunlight.shadow.needsUpdate=sunlight.castShadow;
-      ambientSky.intensity=.45+1.10*twilight;
+      if(timeChanged){
+        twilight=T.MathUtils.smoothstep(sun,-18,0);
+        const [sunX,sunZ]=window.rockawayGeography.eastSouthToWorld(east,south);
+        sunDirection.set(sunX,sunUp,sunZ).normalize();
+        const solarWarmth=1-T.MathUtils.smoothstep(sun,1,22);
+        skyDomeMaterial.uniforms.sunPresence.value=T.MathUtils.smoothstep(sun,-.25,.15);
+        skyDomeMaterial.uniforms.sunWarmth.value=solarWarmth;
+        $('findSun').hidden=sun<0;
+        skyDomeMaterial.uniforms.sunBearing.value.set(sunX,sunZ).normalize();
+        skyDomeMaterial.uniforms.twilightBand.value=T.MathUtils.smoothstep(sun,-16,-4)*(1-T.MathUtils.smoothstep(sun,-2,8));
+        moonSun.set(sunX,sunUp,sunZ);
+        setMoon(time);
+        sunlight.position.copy(sunDirection).multiplyScalar(256);
+        sunlight.color.setRGB(1,1-.29*solarWarmth,1-.53*solarWarmth);
+        sunlight.intensity=3.5*T.MathUtils.smoothstep(sun,0,12);
+        sunlight.visible=sunlight.intensity>0;
+        sunlight.castShadow=sunlight.intensity>0;
+        sunlight.shadow.needsUpdate=sunlight.castShadow;
+        ambientSky.intensity=.45+1.10*twilight;
+      }
       const projectToHorizon=starProjection(time,meadow.lat,meadow.lng);
       const projectStar=([,ra,dec])=>{
-        const [east,up,south]=projectToHorizon(ra,dec);
-        const [x,z]=window.rockawayGeography.eastSouthToWorld(east,south);return [x,up,z];
+        const [se,su,ss]=projectToHorizon(ra,dec);
+        const [x,z]=window.rockawayGeography.eastSouthToWorld(se,ss);return [x,su,z];
       };
-      const positions=[],magnitudes=[],starColors=[];
-      for(const star of catalog){
-        const direction=projectStar(star);
-        if(direction[1]<0)continue;
-        positions.push(...direction.map(axis=>185*axis));
-        const apparentMagnitude=star[3]+starExtinction(direction[1])+localMoonPenalty(direction);
-        magnitudes.push((6.45-apparentMagnitude)/6.5);
-        starColors.push(Number.isFinite(star[4])?star[4]:.62);
+      let starCount=starGeometry.getAttribute('brightness')?.count||0;
+      if(timeChanged){
+        const positions=[],magnitudes=[],starColors=[];
+        for(const star of catalog){
+          const [se,su,ss]=projectToHorizon(star[1],star[2]);
+          if(su<0)continue;
+          const [sx,sz]=window.rockawayGeography.eastSouthToWorld(se,ss);
+          positions.push(185*sx,185*su,185*sz);
+          const apparentMagnitude=star[3]+starExtinction(su)+localMoonPenalty([sx,su,sz]);
+          magnitudes.push((6.45-apparentMagnitude)/6.5);
+          starColors.push(Number.isFinite(star[4])?star[4]:.62);
+        }
+        starGeometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        starGeometry.setAttribute('brightness',new T.Float32BufferAttribute(magnitudes,1));
+        starGeometry.setAttribute('colorIndex',new T.Float32BufferAttribute(starColors,1));
+        starCount=magnitudes.length;
       }
-      starGeometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-      starGeometry.setAttribute('brightness',new T.Float32BufferAttribute(magnitudes,1));
-      starGeometry.setAttribute('colorIndex',new T.Float32BufferAttribute(starColors,1));
       const vertexPairs=[],visibleFigures=[];
-      const outlines=$('skyFigures').checked;
       if(outlines)for(const [name,strips] of Object.entries(outlineCatalog)){
         let visible=false;
         for(const strip of strips){
@@ -5063,11 +5009,30 @@
         if(visible)visibleFigures.push(name);
       }
       figureGeometry.setAttribute('position',new T.Float32BufferAttribute(vertexPairs,3));
+      lastStarSkyTime=time;lastBuiltOutlines=outlines;
       const guidesStatus=outlines?` · ${visibleFigures.length} outlines at least partly above the horizon`:'';
       $('constellationsAbove').hidden=!outlines;
       $('constellationsAbove').textContent=visibleFigures.sort().join(', ');
       const timeLabel=fieldTrial?'Field-trial replay · Representative Rockaway night':rockawayClock.format(time);
-      $('skyStatus').textContent=`${timeLabel} · ${sun>=0?'Daylight':sun>=-18?'Twilight':'Night'} · ${catalogName} · ${magnitudes.length} catalog stars above the horizon${guidesStatus}`;
+      $('skyStatus').textContent=`${timeLabel} · ${sun>=0?'Daylight':sun>=-18?'Twilight':'Night'} · ${catalogName} · ${starCount} catalog stars above the horizon${guidesStatus}`;
+    }
+    function scheduleSkyUpdate(debounced=false){
+      if(debounced){
+        clearTimeout(skyRebuildTimer);
+        skyRebuildTimer=setTimeout(()=>{
+          updateTide();
+          rebuildSky();
+          updateSolarEstimate(before?(original[selected]||original[1]):lights[selected]);
+        },110);
+        return;
+      }
+      if(skyRebuildRaf)return;
+      skyRebuildRaf=requestAnimationFrame(()=>{
+        skyRebuildRaf=0;
+        updateTide();
+        rebuildSky();
+        updateSolarEstimate(before?(original[selected]||original[1]):lights[selected]);
+      });
     }
     skyControl.oninput=event=>{
       if(event?.isTrusted){
@@ -5078,10 +5043,10 @@
           replay(false);
           return;
         }
+        scheduleSkyUpdate(true);
+        return;
       }
-      updateTide();
-      rebuildSky();
-      updateSolarEstimate(before?(original[selected]||original[1]):lights[selected]);
+      scheduleSkyUpdate(false);
     };
     $('skyFigures').onchange=()=>{guides.visible=$('skyFigures').checked;rebuildSky();};
     rebuildSky();
