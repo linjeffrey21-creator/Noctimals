@@ -561,7 +561,7 @@
 </button><div class="toolbar" hidden><button hidden id="groundView" aria-pressed="false">Look from ground</button><button hidden id="lookUp">Look up</button><button hidden id="zoomOut" aria-label="Zoom out" disabled>−</button><button hidden id="zoomIn" aria-label="Zoom in" disabled>+</button></div></div>
       </div>
       <ul id="wildlifeCounts" aria-label="Animals unaffected by lighting / total; dash means not assessed" hidden>
-        <li class="wildlife-count-key" tabindex="0" data-tip="Animals staying on their natural path vs. total in the scene. A dash (—) means disturbance isn't modeled for that species yet. Right-click any row for a close-up." title="Animals staying on their natural path vs. total in the scene. Right-click any row for a close-up."><span aria-hidden="true">♡</span> Unaffected ⓘ <small>/ total</small></li>
+        <li class="wildlife-count-key" tabindex="0" data-tip="Animals staying on their natural path vs. total in the scene. A dash (—) means disturbance isn't modeled for that species yet. Right-click any row for a close-up." aria-label="Animals staying on their natural path vs. total in the scene. Right-click any row for a close-up."><span aria-hidden="true">♡</span> Unaffected ⓘ <small>/ total</small></li>
         <li style="--species:#5de7ee" data-animal="hatchling" title="Right-click for a hatchling close-up"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
         <li style="--species:#bd9eff" data-animal="bat" title="Right-click for a bat close-up"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
         <li style="--species:#ffd477" data-animal="moth" title="Right-click for a moth close-up"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
@@ -3920,6 +3920,37 @@
     let wildlifeMode='';
     let fieldTrial=false;
     const coastalWildlife={plovers:[],moths:[],bats:[],opossums:[],crab:null,firefly:null};
+    // Visible 5-toed opossum paw-print decals pressed into the dune sand (ring buffer of 48 prints)
+    const opossumPrintPool=[];
+    let opossumPrintCursor=0;
+    {
+      const pc=document.createElement('canvas');pc.width=pc.height=64;
+      const g=pc.getContext('2d');
+      // Subtle rim highlight + dark pressed 5-toe opossum star-shaped paw impression
+      g.fillStyle='rgba(20,14,10,0.62)';
+      g.beginPath();g.ellipse(32,38,11,9,0,0,Math.PI*2);g.fill(); // palm pad
+      for(const [tx,ty,rx,ry,rot] of [[18,22,4,6,-.45],[26,16,3.8,6.2,-.18],[36,16,3.8,6.2,.18],[45,22,4,6,.45],[48,36,4.5,3.5,.6]]){
+        g.beginPath();g.ellipse(tx,ty,rx,ry,rot,0,Math.PI*2);g.fill();
+      }
+      const tex=new T.CanvasTexture(pc);
+      const geo=new T.PlaneGeometry(.085,.095);
+      geo.rotateX(-Math.PI/2);
+      for(let k=0;k<48;k++){
+        const mat=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+        const m=new T.Mesh(geo,mat);
+        m.visible=false;m.renderOrder=2;
+        scene.add(m);
+        opossumPrintPool.push({mesh:m,mat,age:99});
+      }
+    }
+    function stampOpossumPrint(x,z,heading,slopeQuat){
+      const slot=opossumPrintPool[opossumPrintCursor++%opossumPrintPool.length];
+      slot.mesh.position.set(x,sandElevation(z,x)+.008,z);
+      slot.mesh.quaternion.copy(slopeQuat);
+      slot.mesh.visible=true;
+      slot.age=0;
+      slot.mat.opacity=.82;
+    }
     function chooseOpossumDetour(x,z,active){
       const y=sandElevation(z,x)+.22;
       const direct=illumination(x,z,active,before,y);
@@ -4076,8 +4107,11 @@
       function bindWildlifeCloseup(id,name,kind,offset,height){
         const button=$(id),label=button.textContent;
         button.disabled=false;
-        button.onclick=async()=>{
-          if(!coastalWildlife[kind]){
+        let loadingPromise=null;
+        async function ensureLoaded(){
+          if(coastalWildlife[kind])return true;
+          if(loadingPromise)return loadingPromise;
+          loadingPromise=(async()=>{
             button.disabled=true;
             button.textContent='Loading…';
             try{
@@ -4146,21 +4180,28 @@
                   placeFirefly(animal);
                 }
                 coastalWildlife[kind]=animal;
-              }))return;
+              }))return false;
               delete window.noctimalsAnimals[kind];
+              return Boolean(coastalWildlife[kind]);
             }catch(error){
               console.error(`Could not load ${name}`,error);
               const status=$('wildlifeAssetStatus');
               status.hidden=false;
               status.textContent=`Close-up unavailable: ${name}.`;
-              return;
+              return false;
             }finally{
               button.disabled=false;
               button.textContent=label;
+              loadingPromise=null;
             }
-          }
-          watch(coastalWildlife[kind].root,...offset,height,false,true);
+          })();
+          return loadingPromise;
+        }
+        button.onclick=async()=>{
+          if(await ensureLoaded())watch(coastalWildlife[kind].root,...offset,height,false,true,kind==='crab'?'Crab close-up':'Firefly close-up');
         };
+        // Auto-spawn crabs and fireflies into the scene on load so they are always visible & right-clickable!
+        setTimeout(()=>{ensureLoaded();},kind==='crab'?450:900);
       }
       bindWildlifeCloseup('watchCrab','Atlantic horseshoe crab','crab',[.42,.28,-.4],.035);
       bindWildlifeCloseup('watchFirefly','eastern firefly','firefly',[.041,.028,-.036],.004);
@@ -5362,19 +5403,28 @@
       ploverTime+=wildlifeDt;
       coastalWildlife.plovers.forEach((bird,i)=>{
         const {root,mixer}=bird;
-        const phase=ploverTime*.085+i*2.12;
+        // Periodic short low coastal flight arcs every 16s (staggered per plover) so they visibly take flight!
+        const flightCycle=(ploverTime+i*5.2)%16;
+        const inFlight=flightCycle<4.2;
+        const u=inFlight?flightCycle/4.2:0;
+        const lift=inFlight?Math.pow(Math.sin(u*Math.PI),1.2)*(1.35+i*.28):0;
+        const speedMult=inFlight?2.2:1;
+        bird.routePhase=(bird.routePhase??i*2.12)+wildlifeDt*.085*speedMult;
+        const phase=bird.routePhase;
         const [x,z]=ploverRoute(level,i,phase);
         const [nextX,nextZ]=ploverRoute(level,i,phase+.001);
         const [lastX,lastZ]=ploverRoute(level,i,phase-.001);
         // Blender's +Y forward exports to glTF's -Z.
         root.rotation.y=Math.atan2(lastX-nextX,lastZ-nextZ);
+        root.rotation.x=inFlight?-Math.cos(u*Math.PI)*.24:0;
+        root.rotation.z=inFlight?Math.sin(u*Math.PI)*.14:0;
         const distance=bird.level===level?Math.hypot(x-root.position.x,z-root.position.z):0;
         bird.level=level;
-        animalTarget.set(x,sandElevation(z,x),z);
+        animalTarget.set(x,sandElevation(z,x)+lift,z);
         if(bird.positioned)moveWildlife(root,animalTarget,.12,true);
         else{root.position.copy(animalTarget);bird.positioned=true;}
         // The authored gait advances 11 cm every 20 frames at 24 fps.
-        mixer.update(distance/(.11*24/20));
+        mixer.update(inFlight?wildlifeDt*1.8:distance/(.11*24/20));
       });
       mothPhase+=wildlifeDt*1.6;
       const bankingMoths=coastalWildlife.moths.filter(moth=>moth.lamp&&mountedNight>0&&!fieldTrial).length;
@@ -5578,7 +5628,7 @@
         mothOrientation.setFromRotationMatrix(mothBasis);
         opossum.root.quaternion.slerp(mothOrientation,1-Math.exp(-wildlifeDt*10));
         if(opossum.mixer)opossum.mixer.update(wildlifeDt*1.35);
-        // Stamp alternating paw prints & subtle sand puffs in the dune sand as it walks!
+        // Stamp visible 5-toed alternating paw prints & subtle sand puffs in the dune sand as it walks!
         const stepIdx=Math.floor(ploverTime*3.6+i*1.7);
         if(opossum.root.visible&&stepIdx!==opossum.stepIndex){
           opossum.stepIndex=stepIdx;
@@ -5587,6 +5637,7 @@
           const pawZ=opossum.root.position.z+rz*(side*.072)-fz*.04;
           const pawY=disturbedSandElevation(pawX,pawZ);
           if(pawY>level){
+            stampOpossumPrint(pawX,pawZ,heading,mothOrientation);
             movingSand.stamp(pawX,pawZ,heading+side*.22,.052);
             for(let j=0;j<5;j++){
               const n=nextGrain++%grainLife.length,k=n*3;
@@ -5603,6 +5654,12 @@
           if($('opossumStatus').textContent!==msg)$('opossumStatus').textContent=msg;
         }
       });
+      for(const slot of opossumPrintPool){
+        if(!slot.mesh.visible)continue;
+        slot.age+=wildlifeDt;
+        if(slot.age>14){slot.mesh.visible=false;slot.mat.opacity=0;}
+        else slot.mat.opacity=.82*(1-T.MathUtils.smoothstep(slot.age,8,14));
+      }
       if(elapsed>=nextAnimalTrailSample){
         nextAnimalTrailSample=elapsed+.12;
         const showTrails=$('showFlightPaths').checked&&!fieldTrial&&(activeActivity==='wildlife'||missionOpen&&!$('missionReplays').hidden&&!$('missionReview').hidden);
@@ -5661,9 +5718,9 @@
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#dfbfff',6.2);
         for(const {root} of coastalWildlife.opossums)markWildlife(root,'#f7b4c8',4.0);
         for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',3.2);
-        for(const {root} of coastalWildlife.plovers)markWildlife(root,'#95e795',3.2);
-        if(coastalWildlife.firefly)markWildlife(coastalWildlife.firefly.root,'#e9ff75',3.0);
-        if(coastalWildlife.crab)markWildlife(coastalWildlife.crab.root,'#ff9a85',3.2);
+        for(const {root} of coastalWildlife.plovers)markWildlife(root,'#95e795',4.4);
+        if(coastalWildlife.firefly)markWildlife(coastalWildlife.firefly.root,'#e9ff75',3.8);
+        if(coastalWildlife.crab)markWildlife(coastalWildlife.crab.root,'#ff9a85',4.4);
       }
       movingSand.flush();
       nest.visible=!followingWildlife&&!fieldTrial;

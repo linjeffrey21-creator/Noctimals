@@ -207,7 +207,7 @@ async function showReport(place) {
       if (typeof count === 'number' && count > 0) card.dataset.nonzero = 'true';
       if (tip) {
         card.dataset.tip = tip;
-        card.title = tip;
+        card.setAttribute('aria-label', `${label}: ${tip}`);
         card.tabIndex = 0;
       }
       const top = document.createElement('div');
