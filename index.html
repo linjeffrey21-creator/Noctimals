@@ -785,7 +785,7 @@
         <p>The plover represents local shorebird habitat and foraging. The walking rig animates the shorebird in its foraging habitat, described in the <a href="https://www.mass.gov/info-details/piping-plover">Massachusetts Division of Fisheries and Wildlife species account</a>. <a href="https://www.sciencedirect.com/science/article/pii/S1146609X09001623">Field research on waders</a> shows that nighttime lighting can affect foraging, with different responses across species. This model estimates direct fixture light where the plovers forage and keeps their response to light illustrative. The moth's banking demonstrates the <a href="https://doi.org/10.1038/s41467-024-44785-3">dorsal light response observed by Fabian and colleagues</a>.</p>
         <p>The moth compares visible lamps from a modeled flight path along the dune edge. Lamp aim, shielding, distance, and building obstructions affect the cue. For a downward cobrahead, the cue uses the same Type II beam distribution as the lux meter, with an illustrative amount of spill. The switch to banking is simulated. The Blender model takes its forewing stripe and pink hindwings from the <a href="https://hort.extension.wisc.edu/articles/white-lined-sphinx-moth-hyles-lineata/">white-lined sphinx species account</a>.</p>
         <p>The bat demonstrates a detour inspired by a <a href="https://doi.org/10.1016/j.cub.2009.05.058">field experiment on lesser horseshoe bats</a>. The Blender model represents a generic bat. The route illustrates the experiment's finding in this setting and uses an illustrative light response.</p>
-        <p>The Virginia opossum (<em>Didelphis virginiana</em>) is a native, strictly nocturnal resident of New York City neighborhoods including Queens and the Rockaways (<a href="https://www.nyc.gov/site/wildlifenyc/animals/opossums.page">WildlifeNYC</a>). Field research on wildlife passage structures by <a href="https://doi.org/10.1016/j.biocon.2016.04.025">Bliss-Ketchum and colleagues (2016)</a> found that Virginia opossums significantly avoided artificially lit crossing corridors. In Noctimals, two procedural opossums forage along the dune-edge margin and detour away when bright boardwalk lighting spills across their path; the detour threshold and route are illustrative.</p>
+        <p>The Virginia opossum (<em>Didelphis virginiana</em>) is a native, strictly nocturnal resident of New York City neighborhoods including Queens and the Rockaways (<a href="https://www.nyc.gov/site/wildlifenyc/animals/opossums.page">WildlifeNYC</a>). Field research on wildlife passage structures by <a href="https://doi.org/10.1016/j.biocon.2016.04.025">Bliss-Ketchum and colleagues (2016)</a> found that Virginia opossums significantly avoided artificially lit crossing corridors. In Noctimals, two animated Blender opossums forage along the dune-edge margin and detour away when bright boardwalk lighting spills across their path; the detour threshold and route are illustrative.</p>
         <ul><li><a href="https://doi.org/10.1071/WR24151">To sea in the dark, experiment 5</a> · loggerhead field observations and LED test conditions</li><li><a href="https://doi.org/10.1016/j.biocon.2025.111327">Systematic review of hatchling dispersal under artificial light</a></li><li><a href="https://doi.org/10.1016/j.biocon.2016.04.025">Bliss-Ketchum et al. (2016)</a> · effect of artificial light on wildlife passage use including Virginia opossums</li><li><a href="https://www.nyc.gov/site/wildlifenyc/animals/opossums.page">NYC Parks · WildlifeNYC Virginia opossums</a></li><li><a href="https://www.nyc.gov/site/wildlifenyc/animals/piping-plovers.page">NYC Parks · piping plovers at Rockaway</a></li><li><a href="https://www.nycstreetdesign.info/lighting/standard-street-lighting">NYC DOT · standard octagonal pole and LED cobrahead</a></li></ul>
       </details>
       </section>
@@ -3920,58 +3920,6 @@
     let wildlifeMode='';
     let fieldTrial=false;
     const coastalWildlife={plovers:[],moths:[],bats:[],opossums:[],crab:null,firefly:null};
-    function createOpossum(){
-      const root=new T.Group();
-      const furMat=new T.MeshStandardMaterial({color:0x8e8a82,roughness:.96,metalness:0});
-      const backMat=new T.MeshStandardMaterial({color:0x4b4843,roughness:.98,metalness:0});
-      const faceMat=new T.MeshStandardMaterial({color:0xded8cc,roughness:.92,metalness:0});
-      const pinkMat=new T.MeshStandardMaterial({color:0xd3949f,roughness:.72,metalness:0});
-      const darkMat=new T.MeshStandardMaterial({color:0x1c1b1a,roughness:.42,metalness:.04});
-      const body=new T.Mesh(new T.SphereGeometry(.16,18,14),furMat);
-      body.scale.set(.78,.72,1.58);body.position.set(0,.145,-.01);root.add(body);
-      const shoulder=new T.Mesh(new T.SphereGeometry(.13,14,12),furMat);
-      shoulder.scale.set(.82,.78,1.05);shoulder.position.set(0,.155,.12);root.add(shoulder);
-      const saddle=new T.Mesh(new T.SphereGeometry(.152,16,12),backMat);
-      saddle.scale.set(.74,.62,1.38);saddle.position.set(0,.172,-.025);root.add(saddle);
-      const headGroup=new T.Group();
-      headGroup.position.set(0,.165,.22);
-      const cranium=new T.Mesh(new T.SphereGeometry(.088,16,12),faceMat);
-      cranium.scale.set(.86,.78,1.18);headGroup.add(cranium);
-      const muzzle=new T.Mesh(new T.CylinderGeometry(.024,.064,.135,14),faceMat);
-      muzzle.rotation.x=Math.PI/2+.08;muzzle.position.set(0,-.016,.115);headGroup.add(muzzle);
-      const nose=new T.Mesh(new T.SphereGeometry(.02,12,10),pinkMat);
-      nose.scale.set(1.05,.88,.9);nose.position.set(0,-.022,.184);headGroup.add(nose);
-      for(const side of [-1,1]){
-        const ear=new T.Mesh(new T.SphereGeometry(.034,12,10),darkMat);
-        ear.scale.set(.38,1.02,.82);ear.position.set(side*.058,.062,-.005);ear.rotation.z=-side*.34;headGroup.add(ear);
-        const earTip=new T.Mesh(new T.SphereGeometry(.016,8,6),pinkMat);
-        earTip.scale.set(.35,.65,.65);earTip.position.set(side*.066,.08,-.005);headGroup.add(earTip);
-        const eye=new T.Mesh(new T.SphereGeometry(.014,10,8),darkMat);
-        eye.position.set(side*.046,.014,.068);headGroup.add(eye);
-      }
-      root.add(headGroup);
-      const legs=[];
-      for(const [lx,lz,phase] of [[-.078,.125,0],[.078,.125,Math.PI],[-.082,-.125,Math.PI],[.082,-.125,0]]){
-        const legPivot=new T.Group();
-        legPivot.position.set(lx,.105,lz);
-        const limb=new T.Mesh(new T.CylinderGeometry(.022,.017,.098,10),darkMat);
-        limb.position.y=-.049;legPivot.add(limb);
-        const paw=new T.Mesh(new T.SphereGeometry(.022,8,6),pinkMat);
-        paw.scale.set(1.05,.5,1.4);paw.position.set(0,-.096,.012);legPivot.add(paw);
-        root.add(legPivot);
-        legs.push({pivot:legPivot,phase});
-      }
-      const tailPivot=new T.Group();
-      tailPivot.position.set(0,.12,-.22);
-      const tailBase=new T.Mesh(new T.CylinderGeometry(.021,.014,.16,10),pinkMat);
-      tailBase.rotation.x=Math.PI/2+.26;tailBase.position.set(0,-.022,-.075);tailPivot.add(tailBase);
-      const tailTip=new T.Mesh(new T.CylinderGeometry(.014,.006,.19,10),pinkMat);
-      tailTip.rotation.x=Math.PI/2-.04;tailTip.position.set(0,-.042,-.24);tailPivot.add(tailTip);
-      root.add(tailPivot);
-      scene.add(root);
-      return {root,headGroup,legs,tailPivot,detour:0,positioned:false};
-    }
-    for(let i=0;i<2;i++)coastalWildlife.opossums.push(createOpossum());
     function chooseOpossumDetour(x,z,active){
       const y=sandElevation(z,x)+.22;
       const direct=illumination(x,z,active,before,y);
@@ -4118,6 +4066,12 @@
       loadAnimal('sphinx moth',wildlifeScript('coastal-wildlife').then(()=>window.nightShiftCoastalWildlife?.moth),gltf=>{
         coastalWildlife.moths=spawnAnimals(gltf,mothRoutes.length);
         wildlifeLightingRevision=-1;$('watchMoth').disabled=false;
+      });
+      loader.load('assets/virginia-opossum.glb?v=1',gltf=>{
+        gltf.scene.rotation.y=Math.PI;
+        coastalWildlife.opossums=spawnAnimals(gltf,2);
+        for(const o of coastalWildlife.opossums){o.detour=0;o.positioned=false;}
+        $('watchOpossum').disabled=false;
       });
       function bindWildlifeCloseup(id,name,kind,offset,height){
         const button=$(id),label=button.textContent;
@@ -5607,11 +5561,7 @@
         if(opossum.positioned)moveWildlife(opossum.root,animalTarget,.32,true);
         else{opossum.root.position.copy(animalTarget);opossum.positioned=true;}
         opossum.root.rotation.y=Math.atan2(nx-ox,nz-oz);
-        const walkCycle=ploverTime*6.2+i*2.1;
-        for(const leg of opossum.legs)leg.pivot.rotation.x=Math.sin(walkCycle+leg.phase)*.36;
-        opossum.tailPivot.rotation.y=Math.sin(walkCycle*.5)*.22;
-        opossum.headGroup.rotation.x=.06*Math.sin(walkCycle*.7);
-        opossum.headGroup.rotation.y=.12*Math.sin(walkCycle*.35);
+        if(opossum.mixer)opossum.mixer.update(wildlifeDt*1.35);
         if(i===0){
           const msg=Math.abs(detour)>.9?'Opossum foraging · Detouring around bright boardwalk spill.':'Opossum foraging · Moving calmly along dark dune edge.';
           if($('opossumStatus').textContent!==msg)$('opossumStatus').textContent=msg;
