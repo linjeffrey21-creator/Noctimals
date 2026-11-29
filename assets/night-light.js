@@ -96,55 +96,177 @@ function resetReport(message) {
 
 function buildStarfieldSvg(visibleStars, bortleClass, isNatural) {
   const ns = 'http://www.w3.org/2000/svg';
+  const W = 260, H = 82;
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 220 58');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('nl-starfield-svg');
+  const uid = (isNatural ? 'nat' : 'loc') + Math.random().toString(36).slice(2, 7);
   const defs = document.createElementNS(ns, 'defs');
-  const grad = document.createElementNS(ns, 'linearGradient');
-  const gid = 'nlSky' + (isNatural ? 'Nat' : 'Loc') + Math.random().toString(36).slice(2, 6);
-  grad.setAttribute('id', gid);
-  grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
-  grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
-  const topColor = isNatural ? '#070b18' : (bortleClass >= 8 ? '#23283c' : bortleClass >= 6 ? '#171d31' : bortleClass >= 4 ? '#0f1629' : '#080d1d');
-  const botColor = isNatural ? '#111a33' : (bortleClass >= 8 ? '#594847' : bortleClass >= 6 ? '#423945' : bortleClass >= 4 ? '#272c40' : '#141e36');
-  for (const [offset, color] of [['0%', topColor], ['100%', botColor]]) {
-    const stop = document.createElementNS(ns, 'stop');
-    stop.setAttribute('offset', offset);
-    stop.setAttribute('stop-color', color);
-    grad.append(stop);
+
+  // Multi-stop night sky gradient
+  const skyGrad = document.createElementNS(ns, 'linearGradient');
+  skyGrad.setAttribute('id', `sky-${uid}`);
+  skyGrad.setAttribute('x1', '0'); skyGrad.setAttribute('y1', '0');
+  skyGrad.setAttribute('x2', '0'); skyGrad.setAttribute('y2', '1');
+  const stops = isNatural
+    ? [['0%', '#040713'], ['55%', '#091227'], ['86%', '#11203d'], ['100%', '#182b4a']]
+    : bortleClass >= 8
+      ? [['0%', '#1b2033'], ['50%', '#323041'], ['82%', '#584745'], ['100%', '#7a5d4b']]
+      : bortleClass >= 6
+        ? [['0%', '#12182b'], ['55%', '#26283c'], ['85%', '#473d44'], ['100%', '#624d47']]
+        : bortleClass >= 4
+          ? [['0%', '#0a1022'], ['58%', '#172038'], ['88%', '#2c3147'], ['100%', '#3e3d4c']]
+          : [['0%', '#050918'], ['58%', '#0c162e'], ['88%', '#162542'], ['100%', '#1e304e']];
+  for (const [offset, color] of stops) {
+    const s = document.createElementNS(ns, 'stop');
+    s.setAttribute('offset', offset); s.setAttribute('stop-color', color);
+    skyGrad.append(s);
   }
-  defs.append(grad);
+  defs.append(skyGrad);
+
+  // Soft Gaussian blur filter for Milky Way nebula & star halos
+  const mwBlur = document.createElementNS(ns, 'filter');
+  mwBlur.setAttribute('id', `mw-${uid}`);
+  mwBlur.setAttribute('x', '-20%'); mwBlur.setAttribute('y', '-40%');
+  mwBlur.setAttribute('width', '140%'); mwBlur.setAttribute('height', '180%');
+  const gBlur = document.createElementNS(ns, 'feGaussianBlur');
+  gBlur.setAttribute('stdDeviation', '5.5');
+  mwBlur.append(gBlur);
+  defs.append(mwBlur);
+
+  // Horizon light-dome radial glow for polluted skies
+  const domeGrad = document.createElementNS(ns, 'radialGradient');
+  domeGrad.setAttribute('id', `dome-${uid}`);
+  domeGrad.setAttribute('cx', '50%'); domeGrad.setAttribute('cy', '105%'); domeGrad.setAttribute('r', '75%');
+  const domeColor = isNatural ? '#2c4c7a' : (bortleClass >= 7 ? '#ffbd7a' : '#d6a47a');
+  const domeAlpha = isNatural ? '0.12' : (bortleClass >= 8 ? '0.42' : bortleClass >= 6 ? '0.28' : bortleClass >= 4 ? '0.16' : '0.10');
+  for (const [off, op] of [['0%', domeAlpha], ['55%', (Number(domeAlpha) * 0.35).toFixed(2)], ['100%', '0']]) {
+    const s = document.createElementNS(ns, 'stop');
+    s.setAttribute('offset', off); s.setAttribute('stop-color', domeColor); s.setAttribute('stop-opacity', op);
+    domeGrad.append(s);
+  }
+  defs.append(domeGrad);
+
+  // Clip path so blurred nebula stays cleanly inside the rounded box
+  const clip = document.createElementNS(ns, 'clipPath');
+  clip.setAttribute('id', `clip-${uid}`);
+  const clipRect = document.createElementNS(ns, 'rect');
+  clipRect.setAttribute('width', String(W)); clipRect.setAttribute('height', String(H)); clipRect.setAttribute('rx', '4');
+  clip.append(clipRect);
+  defs.append(clip);
   svg.append(defs);
+
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('clip-path', `url(#clip-${uid})`);
+
+  // Base sky + horizon glow dome
   const bg = document.createElementNS(ns, 'rect');
-  bg.setAttribute('width', '220'); bg.setAttribute('height', '58');
-  bg.setAttribute('fill', `url(#${gid})`);
-  svg.append(bg);
-  if (isNatural || (bortleClass && bortleClass <= 4)) {
-    const band = document.createElementNS(ns, 'path');
-    band.setAttribute('d', 'M -10 48 Q 75 26 230 10 L 230 25 Q 75 40 -10 58 Z');
-    band.setAttribute('fill', isNatural ? 'rgba(182, 204, 245, 0.14)' : 'rgba(182, 204, 245, 0.06)');
-    svg.append(band);
+  bg.setAttribute('width', String(W)); bg.setAttribute('height', String(H));
+  bg.setAttribute('fill', `url(#sky-${uid})`);
+  g.append(bg);
+
+  const dome = document.createElementNS(ns, 'rect');
+  dome.setAttribute('width', String(W)); dome.setAttribute('height', String(H));
+  dome.setAttribute('fill', `url(#dome-${uid})`);
+  g.append(dome);
+
+  // Layered blurred Milky Way band (full on natural sky, faint on Bortle 1-4)
+  const mwStrength = isNatural ? 1 : (bortleClass <= 2 ? 0.72 : bortleClass === 3 ? 0.45 : bortleClass === 4 ? 0.22 : 0);
+  if (mwStrength > 0) {
+    const mwGroup = document.createElementNS(ns, 'g');
+    mwGroup.setAttribute('filter', `url(#mw-${uid})`);
+    // Outer cool blue-indigo galactic haze
+    const outer = document.createElementNS(ns, 'path');
+    outer.setAttribute('d', 'M -15 72 Q 110 42 275 8 L 275 30 Q 115 62 -15 88 Z');
+    outer.setAttribute('fill', '#9ab8ef');
+    outer.setAttribute('fill-opacity', (0.20 * mwStrength).toFixed(2));
+    mwGroup.append(outer);
+    // Warm galactic core glow near lower-right/center
+    const core = document.createElementNS(ns, 'ellipse');
+    core.setAttribute('cx', '150'); core.setAttribute('cy', '36');
+    core.setAttribute('rx', '62'); core.setAttribute('ry', '10');
+    core.setAttribute('transform', 'rotate(-14 150 36)');
+    core.setAttribute('fill', '#f0dec0');
+    core.setAttribute('fill-opacity', (0.17 * mwStrength).toFixed(2));
+    mwGroup.append(core);
+    // Subtle dark cosmic dust rift along the center of the band
+    const rift = document.createElementNS(ns, 'path');
+    rift.setAttribute('d', 'M 25 65 Q 130 40 245 16');
+    rift.setAttribute('stroke', '#060a18');
+    rift.setAttribute('stroke-width', '4.5');
+    rift.setAttribute('stroke-opacity', (0.38 * mwStrength).toFixed(2));
+    rift.setAttribute('fill', 'none');
+    mwGroup.append(rift);
+    g.append(mwGroup);
   }
-  // Deterministic star positions (115 natural stars; local sky shows proportional subset)
-  const totalDots = 115;
-  const shown = isNatural ? totalDots : Math.max(4, Math.round(totalDots * Math.pow(Math.max(0.02, visibleStars / 2500), 0.72)));
-  let seed = 4219;
+
+  // Deterministic star catalog sorted brightest-first so the exact same stars fade out as Bortle rises
+  let seed = 8821;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < totalDots; i++) {
-    const x = 5 + rand() * 210;
-    const y = 4 + rand() * 48;
-    const r = 0.45 + Math.pow(rand(), 2.2) * 1.15;
-    const alpha = 0.35 + rand() * 0.65;
-    if (i >= shown) continue;
-    const c = document.createElementNS(ns, 'circle');
-    c.setAttribute('cx', x.toFixed(1));
-    c.setAttribute('cy', y.toFixed(1));
-    c.setAttribute('r', r.toFixed(2));
-    c.setAttribute('fill', i % 7 === 0 ? '#ffe7bd' : '#f4f7ff');
-    c.setAttribute('fill-opacity', (isNatural ? alpha : alpha * 0.88).toFixed(2));
-    svg.append(c);
+  const palette = ['#cfe2ff', '#eaf1ff', '#ffffff', '#fff6e3', '#ffe0b2'];
+  const totalCatalog = 240;
+  const stars = [];
+  for (let i = 0; i < totalCatalog; i++) {
+    // 35% of fainter stars cluster along the Milky Way band for authentic texture
+    const alongBand = i > 28 && rand() < 0.36;
+    const x = 4 + rand() * (W - 8);
+    let y;
+    if (alongBand) {
+      const bandCenterY = 66 - (x / W) * 52;
+      y = bandCenterY + (rand() + rand() - 1) * 14;
+    } else {
+      y = 3 + rand() * (H - 16);
+    }
+    if (y < 2 || y > H - 11) continue;
+    // Lower index = brighter star
+    const magRank = i / totalCatalog;
+    const r = i < 5 ? 1.15 + rand() * 0.45
+      : i < 24 ? 0.72 + rand() * 0.35
+      : 0.32 + Math.pow(1 - magRank, 1.5) * 0.48;
+    const alpha = i < 5 ? 0.96 : i < 24 ? 0.78 + rand() * 0.2 : 0.30 + (1 - magRank) * 0.55;
+    const color = palette[Math.floor(rand() * palette.length)];
+    stars.push({ x, y, r, alpha, color, hero: i < 4 });
   }
+
+  const ratio = Math.max(0.018, visibleStars / 2500);
+  const shownCount = isNatural ? stars.length : Math.max(4, Math.round(stars.length * Math.pow(ratio, 0.76)));
+  for (let i = 0; i < shownCount; i++) {
+    const st = stars[i];
+    // Horizon extinction fades low stars in light-polluted skies
+    const horizonFade = isNatural ? 1 : Math.max(0.28, 1 - Math.max(0, (st.y - 38) / 40) * 0.65);
+    const op = Math.min(1, st.alpha * horizonFade * (isNatural ? 1 : 0.9));
+    if (st.hero) {
+      const halo = document.createElementNS(ns, 'circle');
+      halo.setAttribute('cx', st.x.toFixed(1)); halo.setAttribute('cy', st.y.toFixed(1));
+      halo.setAttribute('r', (st.r * 2.5).toFixed(2));
+      halo.setAttribute('fill', st.color);
+      halo.setAttribute('fill-opacity', (op * 0.22).toFixed(2));
+      g.append(halo);
+      // Tiny crisp 4-point glint on hero stars
+      const glint = document.createElementNS(ns, 'path');
+      const d = st.r * 2.7;
+      glint.setAttribute('d', `M ${(st.x - d).toFixed(1)} ${st.y.toFixed(1)} L ${(st.x + d).toFixed(1)} ${st.y.toFixed(1)} M ${st.x.toFixed(1)} ${(st.y - d).toFixed(1)} L ${st.x.toFixed(1)} ${(st.y + d).toFixed(1)}`);
+      glint.setAttribute('stroke', st.color);
+      glint.setAttribute('stroke-width', '0.45');
+      glint.setAttribute('stroke-opacity', (op * 0.55).toFixed(2));
+      g.append(glint);
+    }
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', st.x.toFixed(1)); dot.setAttribute('cy', st.y.toFixed(1));
+    dot.setAttribute('r', st.r.toFixed(2));
+    dot.setAttribute('fill', st.color);
+    dot.setAttribute('fill-opacity', op.toFixed(2));
+    g.append(dot);
+  }
+
+  // Subtle dark coastal horizon & treeline silhouette to ground the view
+  const silhouette = document.createElementNS(ns, 'path');
+  silhouette.setAttribute('d', `M 0 ${H} L 0 ${H - 7} L 18 ${H - 8} L 24 ${H - 12} L 31 ${H - 8} L 54 ${H - 7} L 62 ${H - 10} L 70 ${H - 7} L 116 ${H - 6} L 128 ${H - 9} L 138 ${H - 7} L 176 ${H - 6} L 188 ${H - 11} L 198 ${H - 7} L 228 ${H - 8} L 236 ${H - 10} L 246 ${H - 7} L ${W} ${H - 7} L ${W} ${H} Z`);
+  silhouette.setAttribute('fill', isNatural ? '#050811' : '#16141a');
+  g.append(silhouette);
+
+  svg.append(g);
   return svg;
 }
 
