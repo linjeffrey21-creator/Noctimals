@@ -51,15 +51,13 @@ function buildFallbackNote(data, label, recipient) {
   return [
     `Hello (${recipient}),`,
     '',
-    `I looked up the night-light readings for ${label} using Noctimals. ${radianceLine}`,
+    `I was looking at recent night-sky data for ${label}. ${radianceLine}`,
     mapLine,
     wildlifeLine,
     '',
-    'Small changes add up: aiming outdoor lights downward, adding full-cutoff shields or low path bollards, choosing warm or amber bulbs, and using timers keep paths safe while bringing back the stars and protecting local nocturnal wildlife.',
+    'Small changes add up: aiming outdoor lights downward, adding full-cutoff shields or low path bollards, choosing warm or amber bulbs, and using timers keep paths safe while bringing back the stars and protecting our local nocturnal wildlife.',
     '',
-    'You can explore the data and test dark-sky changes in 3D at https://noctimals-csc.vercel.app/',
-    '',
-    'Would you be open to talking about one simple lighting step we could try together?',
+    'Would you be open to talking about one simple lighting step we could try together in our neighborhood?',
   ].filter((line, i, arr) => !(line === '' && arr[i - 1] === '')).join('\n');
 }
 
