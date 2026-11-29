@@ -1,5 +1,110 @@
 const satellite = 'https://di-lawimagery1.img.arcgis.com/arcgis/rest/services/NighttimeLightsMDNB/ImageServer/identify';
 const period = '1764547200000,1767225599999';
+const REPORT_CACHE_TTL_MS = 20 * 60 * 1000;
+const reportCache = new Map();
+
+function bortleFromRadiance(radiance) {
+  if (radiance == null || !Number.isFinite(radiance)) return null;
+  // Approximate Falchi et al. (2016) VIIRS radiance (nW/cm^2/sr) -> Bortle class (1..9) & naked-eye stars (~2500 natural dark-sky baseline)
+  const tiers = [
+    { max: 0.25, cls: 1, label: 'Excellent dark sky', stars: 2500, milkyWay: 'Bright & detailed' },
+    { max: 0.45, cls: 2, label: 'Typical truly dark site', stars: 2200, milkyWay: 'Clearly visible' },
+    { max: 0.9,  cls: 3, label: 'Rural sky', stars: 1700, milkyWay: 'Visible overhead' },
+    { max: 2.2,  cls: 4, label: 'Rural / suburban transition', stars: 1100, milkyWay: 'Faint overhead' },
+    { max: 5.5,  cls: 5, label: 'Suburban sky', stars: 620, milkyWay: 'Very faint' },
+    { max: 12.0, cls: 6, label: 'Bright suburban sky', stars: 340, milkyWay: 'Barely visible at zenith' },
+    { max: 26.0, cls: 7, label: 'Suburban / urban transition', stars: 190, milkyWay: 'Hidden' },
+    { max: 58.0, cls: 8, label: 'City sky', stars: 105, milkyWay: 'Hidden' },
+    { max: Infinity, cls: 9, label: 'Inner-city sky', stars: 55, milkyWay: 'Hidden' },
+  ];
+  const tier = tiers.find(t => radiance < t.max) || tiers[tiers.length - 1];
+  const hiddenPct = Math.max(0, Math.min(99, Math.round((1 - tier.stars / 2500) * 100)));
+  return {
+    class: tier.cls,
+    label: tier.label,
+    visibleStars: tier.stars,
+    naturalStars: 2500,
+    hiddenPct,
+    milkyWay: tier.milkyWay,
+  };
+}
+
+function moonPhaseNow(date = new Date()) {
+  // Synodic month from known new moon (2000-01-06 18:14 UTC)
+  const synodic = 29.53058867;
+  const knownNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+  const days = (date.getTime() - knownNewMoonMs) / 86400000;
+  const phase = ((days % synodic) + synodic) % synodic / synodic; // 0..1
+  const illumination = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+  const name = phase < 0.03 || phase > 0.97 ? 'New moon'
+    : phase < 0.22 ? 'Waxing crescent'
+    : phase < 0.28 ? 'First quarter'
+    : phase < 0.47 ? 'Waxing gibbous'
+    : phase < 0.53 ? 'Full moon'
+    : phase < 0.72 ? 'Waning gibbous'
+    : phase < 0.78 ? 'Last quarter'
+    : 'Waning crescent';
+  return { name, illumination };
+}
+
+function formatClock12(isoLocal) {
+  if (typeof isoLocal !== 'string' || !isoLocal.includes('T')) return null;
+  const [, timePart] = isoLocal.split('T');
+  const [hStr, mStr] = (timePart || '').split(':');
+  const h = Number(hStr), m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = ((h + 11) % 12) + 1;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+function addMinutesClock12(isoLocal, addMins) {
+  if (typeof isoLocal !== 'string' || !isoLocal.includes('T')) return null;
+  const [, timePart] = isoLocal.split('T');
+  const [hStr, mStr] = (timePart || '').split(':');
+  const h = Number(hStr), m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  const total = ((h * 60 + m + addMins) % 1440 + 1440) % 1440;
+  const nh = Math.floor(total / 60), nm = total % 60;
+  const suffix = nh >= 12 ? 'PM' : 'AM';
+  const h12 = ((nh + 11) % 12) + 1;
+  return `${h12}:${String(nm).padStart(2, '0')} ${suffix}`;
+}
+
+function buildTonight(weather) {
+  const moon = moonPhaseNow();
+  const sunsetIso = weather?.daily?.sunset?.[0] || null;
+  const sunsetLabel = formatClock12(sunsetIso);
+  const darkAfter = addMinutesClock12(sunsetIso, 85);
+  // Average evening cloud cover between 19:00 and 23:00 local time from today's hourly array
+  const times = weather?.hourly?.time;
+  const clouds = weather?.hourly?.cloud_cover;
+  let eveningCloudPct = null;
+  if (Array.isArray(times) && Array.isArray(clouds) && sunsetIso) {
+    const dayPrefix = sunsetIso.slice(0, 10);
+    const samples = [];
+    for (let i = 0; i < times.length; i++) {
+      const t = times[i];
+      if (typeof t === 'string' && t.startsWith(dayPrefix)) {
+        const hr = Number(t.slice(11, 13));
+        if (hr >= 19 && hr <= 23 && Number.isFinite(clouds[i])) samples.push(clouds[i]);
+      }
+    }
+    if (samples.length) eveningCloudPct = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+  }
+  const skyCondition = eveningCloudPct == null ? null
+    : eveningCloudPct <= 25 ? 'Clear'
+    : eveningCloudPct <= 60 ? 'Partly cloudy'
+    : 'Cloudy';
+  return {
+    sunset: sunsetLabel,
+    darkAfter,
+    cloudCoverPct: eveningCloudPct,
+    skyCondition,
+    moonName: moon.name,
+    moonIllumination: moon.illumination,
+  };
+}
 
 async function json(endpoint, params = {}, init = {}, timeoutMs) {
   const url = new URL(endpoint);
@@ -42,6 +147,8 @@ async function fetchInatGroup(lat, lon, taxa, perPage) {
       scientificName: t.name || '',
       group: t.iconic_taxon_name || '',
       count: typeof item.count === 'number' ? item.count : 0,
+      threatened: Boolean(t.threatened),
+      endemic: Boolean(t.endemic),
       photo: t.default_photo?.square_url || null,
       url: t.id ? `https://www.inaturalist.org/taxa/${t.id}` : 'https://www.inaturalist.org/',
     };
@@ -50,6 +157,11 @@ async function fetchInatGroup(lat, lon, taxa, perPage) {
 }
 
 async function report(lat, lon) {
+  const cacheKey = `${Math.round(lat * 200) / 200},${Math.round(lon * 200) / 200}`;
+  const cached = reportCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < REPORT_CACHE_TTL_MS) {
+    return { ...cached.data, aiEnabled: Boolean(process.env.GEMINI_API_KEY) };
+  }
   const halfLat = 650/111320;
   const halfLon = halfLat/Math.max(.1,Math.cos(lat*Math.PI/180));
   const bbox = [Math.max(-180,lon-halfLon),Math.max(-90,lat-halfLat),Math.min(180,lon+halfLon),Math.min(90,lat+halfLat)].join(',');
@@ -61,22 +173,39 @@ async function report(lat, lon) {
     json(satellite, {f:'json',geometry:JSON.stringify({x:lon,y:lat,spatialReference:{wkid:4326}}),geometryType:'esriGeometryPoint',returnCatalogItems:'false',time:period}),
     json('https://api.openstreetmap.org/api/0.6/map.json',{bbox}),
     json('https://api.open-meteo.com/v1/elevation',{latitude:latitudes.join(","),longitude:longitudes.join(",")}),
+    json('https://api.open-meteo.com/v1/forecast',{latitude:lat,longitude:lon,daily:'sunset',hourly:'cloud_cover',timezone:'auto',forecast_days:1},{},5000),
     fetchInatGroup(lat, lon, 'Aves', 2),
     fetchInatGroup(lat, lon, 'Mammalia', 2),
     fetchInatGroup(lat, lon, 'Insecta,Amphibia,Reptilia', 2),
   ]);
-  const [pixel, map, terrain, birds, mammals, insectsAndHerps] = results.map(result => result.status === 'fulfilled' ? result.value : null);
+  const [pixel, map, terrain, weather, birds, mammals, insectsAndHerps] = results.map(result => result.status === 'fulfilled' ? result.value : null);
   const radiance = pixel?.value && Number.isFinite(Number(pixel.value)) && Number(pixel.value) >= 0 ? Number(pixel.value) : null;
   const sources = Array.isArray(map?.elements)&&!map.remark ? {buildings:0,shopsAndStorefronts:0,parking:0,parksAndRecreation:0,litPathsOrRoads:0,mappedLamps:0} : null;
+  const namedPlaceSet = new Map();
   for (const {tags} of sources ? map.elements : []) {
     if (!tags) continue;
     if (tags.building && tags.building !== 'no') sources.buildings++;
     if (tags.shop || ['restaurant','fast_food','cafe','bar','fuel','bank','pharmacy','cinema'].includes(tags.amenity) || ['commercial','retail','industrial'].includes(tags.landuse) || ['commercial','retail','industrial'].includes(tags.building)) sources.shopsAndStorefronts++;
     if (tags.amenity === 'parking') sources.parking++;
-    if (['park','playground','pitch','beach_resort','nature_reserve','garden'].includes(tags.leisure) || tags.natural === 'beach') sources.parksAndRecreation++;
+    const isParkOrBeach = ['park','playground','pitch','beach_resort','nature_reserve','garden'].includes(tags.leisure) || tags.natural === 'beach';
+    if (isParkOrBeach) sources.parksAndRecreation++;
     if (tags.lit === 'yes' && (tags.highway || tags.leisure)) sources.litPathsOrRoads++;
     if (tags.highway === 'street_lamp' || tags.light_source) sources.mappedLamps++;
+    const isCivic = ['school','library','community_centre'].includes(tags.amenity);
+    if ((isParkOrBeach || isCivic) && typeof tags.name === 'string') {
+      const cleanName = tags.name.trim();
+      if (cleanName.length >= 3 && cleanName.length <= 48 && !namedPlaceSet.has(cleanName.toLowerCase())) {
+        const kind = tags.natural === 'beach' ? 'Beach'
+          : tags.leisure === 'nature_reserve' ? 'Reserve'
+          : tags.leisure === 'playground' ? 'Playground'
+          : tags.amenity === 'school' ? 'School'
+          : tags.amenity === 'library' ? 'Library'
+          : 'Park';
+        namedPlaceSet.set(cleanName.toLowerCase(), { name: cleanName, kind });
+      }
+    }
   }
+  const nearbyPlaces = [...namedPlaceSet.values()].slice(0, 5);
   const samples = terrain?.elevation;
   const relief = samples?.length === 5 && samples.every(Number.isFinite) ? Math.max(...samples)-Math.min(...samples) : null;
   const seen = new Set();
@@ -88,7 +217,12 @@ async function report(lat, lon) {
   }
   const wildlifeTotal = [birds, mammals, insectsAndHerps].reduce((sum, b) => sum + (b?.total || 0), 0);
   const wildlife = species.length ? { totalSpecies: wildlifeTotal, radiusKm: 5, species } : null;
-  return {radiance, sources, wildlife, elevation:samples?.[0] ?? null, relief, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
+  const bortle = bortleFromRadiance(radiance);
+  const tonight = buildTonight(weather);
+  const payload = {radiance, bortle, tonight, sources, nearbyPlaces, wildlife, elevation:samples?.[0] ?? null, relief};
+  if (reportCache.size >= 200) reportCache.delete(reportCache.keys().next().value);
+  reportCache.set(cacheKey, { ts: Date.now(), data: payload });
+  return { ...payload, aiEnabled: Boolean(process.env.GEMINI_API_KEY) };
 }
 
 async function callGemini(key, prompt) {
@@ -173,16 +307,35 @@ function buildEvidence(input) {
       scientificName: String(s.scientificName || '').slice(0, 60),
       group: String(s.group || '').slice(0, 24),
       observations: numeric(s.count),
+      threatened: Boolean(s.threatened),
     })),
   } : null;
-  return {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources,wildlife};
+  const bortle = input.bortle && numeric(input.bortle.class) ? {
+    class: numeric(input.bortle.class),
+    label: String(input.bortle.label || '').slice(0, 40),
+    visibleStars: numeric(input.bortle.visibleStars),
+    hiddenPct: numeric(input.bortle.hiddenPct),
+    milkyWay: String(input.bortle.milkyWay || '').slice(0, 32),
+  } : null;
+  const tonight = input.tonight ? {
+    sunset: input.tonight.sunset ? String(input.tonight.sunset).slice(0, 16) : null,
+    darkAfter: input.tonight.darkAfter ? String(input.tonight.darkAfter).slice(0, 16) : null,
+    cloudCoverPct: numeric(input.tonight.cloudCoverPct),
+    skyCondition: input.tonight.skyCondition ? String(input.tonight.skyCondition).slice(0, 24) : null,
+    moonName: input.tonight.moonName ? String(input.tonight.moonName).slice(0, 24) : null,
+    moonIllumination: numeric(input.tonight.moonIllumination),
+  } : null;
+  const nearbyPlaces = Array.isArray(input.nearbyPlaces)
+    ? input.nearbyPlaces.slice(0, 5).map(p => String(p?.name || p || '').slice(0, 48)).filter(Boolean)
+    : [];
+  return {radiance:numeric(input.radiance),bortle,tonight,elevation:numeric(input.elevation),relief:numeric(input.relief),sources,nearbyPlaces,wildlife};
 }
 
 async function explain(input) {
   const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!key) return null;
   const evidence = buildEvidence(input);
-  const prompt = 'Explain this nighttime lighting and local wildlife evidence to a student in at most 115 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale). Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within ~300 m. Source counts are incomplete OpenStreetMap tags within ~1.3 km. If wildlife is present, it comes from real iNaturalist Research-Grade observations within 5 km; mention 1–2 specific locally observed species from that exact list (never invent species) and briefly note how nighttime light can affect their group (e.g., nocturnal migration, foraging, or insect attraction). Do not attribute radiance to individual sources or infer ground lux. End with one practical real-world lighting improvement residents or local planners could make in this neighborhood (such as adding full-cutoff shields, aiming outdoor lamps downward, switching to warm amber LEDs, using low shielded path bollards, or closing blinds on bright windows) — speak about the real neighborhood, not about editing inside an app. Evidence: ' + JSON.stringify(evidence);
+  const prompt = 'Explain this nighttime lighting, sky quality, and local wildlife evidence to a student or resident in at most 125 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale), and Bortle class / visible stars are Falchi et al. (2016) estimates from that radiance. Source counts and nearbyPlaces come from OpenStreetMap within ~1.3 km (incomplete tags). If wildlife is present, it comes from real iNaturalist Research-Grade observations within 5 km; mention 1–2 specific locally observed species from that exact list (never invent species) and briefly note how nighttime light affects their group or local residents’ sleep/glare. If nearbyPlaces or tonight’s sky forecast is present, weave in one local place or tonight’s viewing window naturally. Do not attribute radiance to individual sources or infer ground lux. End with one practical real-world lighting improvement residents or local planners could make in this neighborhood — speak about the real neighborhood, not about editing inside an app. Evidence: ' + JSON.stringify(evidence);
   const { text, model } = await callGemini(key, prompt);
   return { explanation: text, model };
 }
@@ -193,7 +346,7 @@ async function draftCommunityNote(input) {
   const recipient = String(input.recipient || '').trim().slice(0, 120);
   const placeLabel = String(input.placeLabel || 'our neighborhood').trim().slice(0, 120);
   const evidence = buildEvidence(input);
-  const prompt = 'Write a warm, genuine, ready-to-paste outreach note (100 to 145 words) from a local student or resident to the following recipient about protecting their real neighborhood night sky and local wildlife together. Recipient: ' + JSON.stringify(recipient) + '. Location: ' + JSON.stringify(placeLabel) + '. Use ONLY the readings and species in Evidence below—never invent statistics, percentages, or species. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale); OpenStreetMap counts are incomplete tags within ~1.3 km; wildlife comes from real iNaturalist Research-Grade observations within 5 km (name 2–3 real species from that list if present). Suggest one practical real-world dark-sky step suited to that recipient (such as fully shielded downward fixtures, low path bollards, warm/amber bulbs, timers, or a neighborhood night-sky walk). Do NOT advertise any app, website, or URL — make it read like a sincere human note from a neighbor. Output plain text only with short paragraphs and no markdown asterisks or headings. Evidence: ' + JSON.stringify(evidence);
+  const prompt = 'Write a warm, genuine, ready-to-paste outreach note (105 to 150 words) from a local student or resident to the following recipient about protecting their real neighborhood night sky, sleep quality, and local wildlife together. Recipient: ' + JSON.stringify(recipient) + '. Location: ' + JSON.stringify(placeLabel) + '. Use ONLY the readings, Bortle estimate, nearbyPlaces, and species in Evidence below—never invent statistics, percentages, or species. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale); OpenStreetMap counts are incomplete tags within ~1.3 km; wildlife comes from real iNaturalist Research-Grade observations within 5 km (name 2–3 real species from that list if present, and mention a named local park/spot from nearbyPlaces if present). Suggest one practical real-world dark-sky step suited to that recipient (such as fully shielded downward fixtures, low path bollards, warm/amber ≤2700K bulbs, timers, or a neighborhood night-sky walk). Do NOT advertise any app, website, or URL — make it read like a sincere human note from a neighbor. Output plain text only with short paragraphs and no markdown asterisks or headings. Evidence: ' + JSON.stringify(evidence);
   const { text, model } = await callGemini(key, prompt);
   return { note: text, model };
 }

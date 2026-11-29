@@ -330,6 +330,33 @@
   .nl-wildlife-meta strong{font:600 12.5px/1.25 system-ui;color:#23211e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nl-wildlife-sci{font:italic 11px/1.2 system-ui;color:#68635a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nl-wildlife-count{font:600 11px/1.2 system-ui;color:#7d2028;font-variant-numeric:tabular-nums}
+  .nl-wildlife-badge{justify-self:start;margin-top:2px;padding:1px 6px;border-radius:999px;background:#f7e4d0;border:1px solid #d9b086;color:#7c3a0d;font:600 10px/1.3 system-ui}
+  .nl-bortle-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:2px}
+  .nl-bortle-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#23273a;color:#f5ebd6;font:600 11.5px/1.25 system-ui;letter-spacing:.01em}
+  .nl-bortle-meta{font:12px/1.3 system-ui;color:#5a554c}
+  .nl-bortle-meta strong{color:#23211e}
+  .nl-starfield-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .nl-starfield-pane{display:grid;gap:4px;padding:6px;background:#f7f3e8;border:1px solid #dfd8c8;border-radius:6px}
+  .nl-starfield-svg{width:100%;height:56px;display:block;border-radius:4px}
+  .nl-starfield-cap{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;font:11px/1.25 system-ui;color:#5f5a51}
+  .nl-starfield-cap strong{color:#23211e;font-size:11.5px}
+  .nl-tonight-strip{display:grid;gap:8px;padding:11px 12px;background:#fcfaf3;border:1px solid #dcd5c5;border-radius:6px}
+  .nl-tonight-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px}
+  .nl-tonight-verdict{font:600 11.5px/1.3 system-ui;color:#7d2028}
+  .nl-tonight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .nl-tonight-tile{display:grid;gap:2px;padding:7px 9px;background:#f6f1e4;border:1px solid #e2dbcb;border-radius:5px}
+  .nl-tonight-label{font:600 10.5px/1.2 system-ui;color:#68635a;text-transform:uppercase;letter-spacing:.03em}
+  .nl-tonight-tile strong{font:600 13px/1.25 system-ui;color:#23211e}
+  .nl-tonight-sub{font:11px/1.25 system-ui;color:#666057}
+  .nl-nearby-places{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+  .nl-nearby-label{font:600 11.5px/1.25 system-ui;color:#5a554c}
+  .nl-nearby-chip{padding:2px 8px;border-radius:999px;background:#f3ede0;border:1px solid #d9d1c0;color:#2e2b26;font:500 11.5px/1.3 system-ui}
+  .nl-impact-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .nl-impact-card{display:grid;gap:4px;align-content:start;padding:10px 12px;background:#fcfaf3;border:1px solid #dcd5c5;border-radius:6px}
+  .nl-impact-kicker{font:600 10.5px/1.2 system-ui;color:#7d2028;text-transform:uppercase;letter-spacing:.04em}
+  .nl-impact-card strong{font:600 13px/1.25 system-ui;color:#23211e}
+  .nl-impact-card p{margin:0;font:12px/1.45 system-ui;color:#555048}
+  @media(max-width:560px){.nl-starfield-compare,.nl-tonight-grid,.nl-impact-grid{grid-template-columns:1fr}}
   #closeupBanner{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:6px 8px 6px 12px;background:rgba(16,18,22,.82);border:1.5px solid rgba(255,255,255,.32);box-shadow:0 0 0 1px rgba(0,0,0,.78),0 6px 20px rgba(0,0,0,.4);color:#fff;font:600 12px/1.25 system-ui;text-shadow:0 1px 2px #000}
   #closeupBanner[hidden]{display:none}
   .stage:has(#missionPanel:not([hidden])) #closeupBanner{top:auto;bottom:14px}
@@ -904,12 +931,12 @@
     </div>
     <details class="nl-footnotes">
       <summary>About these measurements</summary>
-      <p>Search text goes to the location lookup service (try a public landmark to keep your address private). Satellite radiance covers roughly 500 m at the equator and cannot measure street-level lux or individual lamps. OpenStreetMap counts cover a ~1.3 km window and may be incomplete. Local wildlife species come from community-verified iNaturalist Research-Grade observations within 5 km.</p>
-      <p><a href="https://www.arcgis.com/home/item.html?id=edabcbb5407547f5bc883018eb6e7986" target="_blank" rel="noopener">VIIRS monthly composite</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist Research-Grade</a> · <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Elevation data</a></p>
+      <p>Search text goes to the location lookup service (try a public landmark to keep your address private). Satellite radiance covers roughly 500 m at the equator and cannot measure street-level lux or individual lamps; Bortle class and visible stars are Falchi et al. (2016) estimates from that radiance. OpenStreetMap counts and named spots cover a ~1.3 km window and may be incomplete. Local wildlife species come from community-verified iNaturalist Research-Grade observations within 5 km. Evening clouds &amp; dusk come from Open-Meteo; sleep glare and ~30% skyward-waste notes reference AMA (2016) and DarkSky / U.S. DOE benchmarks.</p>
+      <p><a href="https://www.arcgis.com/home/item.html?id=edabcbb5407547f5bc883018eb6e7986" target="_blank" rel="noopener">VIIRS monthly composite</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist Research-Grade</a> · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo weather &amp; elevation</a></p>
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=11"></script>
+<script defer src="assets/night-light.js?v=12"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];

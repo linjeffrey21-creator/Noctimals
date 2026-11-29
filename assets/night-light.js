@@ -39,10 +39,11 @@ function buildFallbackNote(data, label, recipient) {
   if (typeof s.parksAndRecreation === 'number') mapBits.push(`${s.parksAndRecreation} parks and beaches`);
   const radianceLine = data.radiance == null
     ? 'Satellite brightness data was unavailable for this spot.'
-    : `December 2025 satellite data puts our night sky at ${data.radiance.toFixed(1)} nW/cm²/sr, which is ${level}.`;
+    : `December 2025 satellite data puts our night sky at ${data.radiance.toFixed(1)} nW/cm²/sr (${data.bortle ? `Bortle ${data.bortle.class} — ${data.bortle.label.toLowerCase()}, hiding roughly ${data.bortle.hiddenPct}% of naked-eye stars` : level}).`;
   const listText = mapBits.length > 1 ? mapBits.slice(0, -1).join(', ') + ', and ' + mapBits[mapBits.length - 1] : mapBits[0];
+  const placeNames = (data.nearbyPlaces || []).slice(0, 3).map(p => p.name).filter(Boolean);
   const mapLine = mapBits.length
-    ? `OpenStreetMap shows ${listText} within about 1.3 km. Those are the places where lighting choices matter most.`
+    ? `OpenStreetMap shows ${listText} within about 1.3 km${placeNames.length ? ` (including ${placeNames.join(', ')})` : ''}. Those are the places where lighting choices matter most.`
     : '';
   const localNames = (data.wildlife?.species || []).slice(0, 3).map(sp => sp.name).filter(Boolean);
   const wildlifeLine = localNames.length
@@ -91,6 +92,97 @@ function resetReport(message) {
   hideShare();
   status.textContent = message;
   return revision;
+}
+
+function buildStarfieldSvg(visibleStars, bortleClass, isNatural) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 220 58');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('nl-starfield-svg');
+  const defs = document.createElementNS(ns, 'defs');
+  const grad = document.createElementNS(ns, 'linearGradient');
+  const gid = 'nlSky' + (isNatural ? 'Nat' : 'Loc') + Math.random().toString(36).slice(2, 6);
+  grad.setAttribute('id', gid);
+  grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+  grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
+  const topColor = isNatural ? '#070b18' : (bortleClass >= 8 ? '#23283c' : bortleClass >= 6 ? '#171d31' : bortleClass >= 4 ? '#0f1629' : '#080d1d');
+  const botColor = isNatural ? '#111a33' : (bortleClass >= 8 ? '#594847' : bortleClass >= 6 ? '#423945' : bortleClass >= 4 ? '#272c40' : '#141e36');
+  for (const [offset, color] of [['0%', topColor], ['100%', botColor]]) {
+    const stop = document.createElementNS(ns, 'stop');
+    stop.setAttribute('offset', offset);
+    stop.setAttribute('stop-color', color);
+    grad.append(stop);
+  }
+  defs.append(grad);
+  svg.append(defs);
+  const bg = document.createElementNS(ns, 'rect');
+  bg.setAttribute('width', '220'); bg.setAttribute('height', '58');
+  bg.setAttribute('fill', `url(#${gid})`);
+  svg.append(bg);
+  if (isNatural || (bortleClass && bortleClass <= 4)) {
+    const band = document.createElementNS(ns, 'path');
+    band.setAttribute('d', 'M -10 48 Q 75 26 230 10 L 230 25 Q 75 40 -10 58 Z');
+    band.setAttribute('fill', isNatural ? 'rgba(182, 204, 245, 0.14)' : 'rgba(182, 204, 245, 0.06)');
+    svg.append(band);
+  }
+  // Deterministic star positions (115 natural stars; local sky shows proportional subset)
+  const totalDots = 115;
+  const shown = isNatural ? totalDots : Math.max(4, Math.round(totalDots * Math.pow(Math.max(0.02, visibleStars / 2500), 0.72)));
+  let seed = 4219;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < totalDots; i++) {
+    const x = 5 + rand() * 210;
+    const y = 4 + rand() * 48;
+    const r = 0.45 + Math.pow(rand(), 2.2) * 1.15;
+    const alpha = 0.35 + rand() * 0.65;
+    if (i >= shown) continue;
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', x.toFixed(1));
+    c.setAttribute('cy', y.toFixed(1));
+    c.setAttribute('r', r.toFixed(2));
+    c.setAttribute('fill', i % 7 === 0 ? '#ffe7bd' : '#f4f7ff');
+    c.setAttribute('fill-opacity', (isNatural ? alpha : alpha * 0.88).toFixed(2));
+    svg.append(c);
+  }
+  return svg;
+}
+
+function sleepGlareSummary(bortle, radiance) {
+  if (!bortle || radiance == null) return null;
+  if (bortle.class >= 7) {
+    return {
+      level: 'High evening glare',
+      body: 'Bright unshielded streetlights shine into bedroom windows and suppress melatonin (AMA 2016). Shielded ≤2700K warm fixtures cut indoor glare while keeping sidewalks just as clear.',
+    };
+  }
+  if (bortle.class >= 5) {
+    return {
+      level: 'Moderate suburban glare',
+      body: 'Porch lamps and unshielded street poles add window spill after dusk. Warm bulbs (≤2700K), downward hoods, and motion timers protect neighborhood sleep.',
+    };
+  }
+  return {
+    level: 'Low glare',
+    body: 'This area still keeps darker evenings that support healthy circadian rhythms. Shielding new outdoor fixtures helps preserve it.',
+  };
+}
+
+function upwardWasteSummary(sources) {
+  const mapped = sources && typeof sources.mappedLamps === 'number' ? sources.mappedLamps : 0;
+  // U.S. DOE / DarkSky benchmark: ~30% of unshielded outdoor light spills upward (~45 kWh/yr & ~$7/yr per typical 150W-eq pole)
+  if (mapped >= 5) {
+    const kwh = Math.round(mapped * 45);
+    const dollars = Math.round(mapped * 7.2);
+    return {
+      headline: `~${kwh.toLocaleString()} kWh/yr (~$${dollars.toLocaleString()}/yr)`,
+      body: `Estimated upward-spilled energy across ${mapped.toLocaleString()} OpenStreetMap-mapped lamps if unshielded (DarkSky / U.S. DOE ~30% skyward-waste benchmark).`,
+    };
+  }
+  return {
+    headline: '~30% sent straight up',
+    body: 'DarkSky / U.S. DOE estimates ~30% of unshielded outdoor light misses the ground (~450 kWh/yr wasted per 10 streetlights). Full-cutoff shields let neighborhoods dim bulbs safely.',
+  };
 }
 
 function radiancePosition(radiance) {
@@ -169,6 +261,41 @@ async function showReport(place) {
       radBlock.append(scaleWrap);
     }
 
+    if (data.bortle) {
+      const bortleRow = document.createElement('div');
+      bortleRow.className = 'nl-bortle-row';
+      const pill = document.createElement('span');
+      pill.className = 'nl-bortle-pill';
+      pill.textContent = `Bortle ${data.bortle.class} · ${data.bortle.label}`;
+      const mw = document.createElement('span');
+      mw.className = 'nl-bortle-meta';
+      mw.append('Milky Way: ', Object.assign(document.createElement('strong'), { textContent: data.bortle.milkyWay }));
+      bortleRow.append(pill, mw);
+      radBlock.append(bortleRow);
+
+      const skyCompare = document.createElement('div');
+      skyCompare.className = 'nl-starfield-compare';
+      const makePane = (titleText, subText, stars, isNatural) => {
+        const pane = document.createElement('div');
+        pane.className = 'nl-starfield-pane';
+        pane.append(buildStarfieldSvg(stars, data.bortle.class, isNatural));
+        const cap = document.createElement('div');
+        cap.className = 'nl-starfield-cap';
+        const strong = document.createElement('strong');
+        strong.textContent = titleText;
+        const sub = document.createElement('span');
+        sub.textContent = subText;
+        cap.append(strong, sub);
+        pane.append(cap);
+        return pane;
+      };
+      skyCompare.append(
+        makePane('Your sky', `~${data.bortle.visibleStars.toLocaleString()} stars (${data.bortle.hiddenPct}% hidden)`, data.bortle.visibleStars, false),
+        makePane('Natural dark sky', '~2,500 naked-eye stars', 2500, true),
+      );
+      radBlock.append(skyCompare);
+    }
+
     const terrainRow = document.createElement('div');
     terrainRow.className = 'nl-terrain-row';
     const elevItem = document.createElement('span');
@@ -236,7 +363,83 @@ async function showReport(place) {
       cards.append(card);
     }
     sourcesWrap.append(sourcesTitle, sourcesSub, cards);
-    results.append(radBlock, sourcesWrap);
+    if (data.nearbyPlaces?.length) {
+      const spotsRow = document.createElement('div');
+      spotsRow.className = 'nl-nearby-places';
+      const spotsLabel = document.createElement('span');
+      spotsLabel.className = 'nl-nearby-label';
+      spotsLabel.textContent = 'Nearby community spots:';
+      spotsRow.append(spotsLabel);
+      for (const spot of data.nearbyPlaces) {
+        const chip = document.createElement('span');
+        chip.className = 'nl-nearby-chip';
+        chip.textContent = spot.name;
+        chip.title = spot.kind;
+        spotsRow.append(chip);
+      }
+      sourcesWrap.append(spotsRow);
+    }
+
+    let tonightWrap = null;
+    if (data.tonight && (data.tonight.darkAfter || data.tonight.cloudCoverPct != null || data.tonight.moonName)) {
+      tonightWrap = document.createElement('div');
+      tonightWrap.className = 'nl-tonight-strip';
+      const tHead = document.createElement('div');
+      tHead.className = 'nl-tonight-head';
+      const tTitle = document.createElement('span');
+      tTitle.className = 'nl-section-label';
+      tTitle.textContent = 'Tonight’s live sky window';
+      const tVerdict = document.createElement('span');
+      tVerdict.className = 'nl-tonight-verdict';
+      const clearNight = data.tonight.cloudCoverPct != null && data.tonight.cloudCoverPct <= 35;
+      tVerdict.textContent = data.tonight.cloudCoverPct == null
+        ? 'Live moon phase & local dusk'
+        : clearNight
+          ? 'Good evening for a neighborhood dark-sky walk'
+          : data.tonight.cloudCoverPct <= 65
+            ? 'Partial breaks in the clouds tonight'
+            : 'Overcast evening — clouds amplify local skyglow';
+      tHead.append(tTitle, tVerdict);
+      const tGrid = document.createElement('div');
+      tGrid.className = 'nl-tonight-grid';
+      const addTile = (label, value, sub) => {
+        const tile = document.createElement('div');
+        tile.className = 'nl-tonight-tile';
+        const l = document.createElement('span');
+        l.className = 'nl-tonight-label';
+        l.textContent = label;
+        const v = document.createElement('strong');
+        v.textContent = value;
+        tile.append(l, v);
+        if (sub) {
+          const s = document.createElement('span');
+          s.className = 'nl-tonight-sub';
+          s.textContent = sub;
+          tile.append(s);
+        }
+        tGrid.append(tile);
+      };
+      addTile(
+        'Evening clouds',
+        data.tonight.cloudCoverPct == null ? 'Unavailable' : `${data.tonight.cloudCoverPct}%`,
+        data.tonight.skyCondition || 'Open-Meteo forecast',
+      );
+      addTile(
+        'True dark begins',
+        data.tonight.darkAfter ? `After ${data.tonight.darkAfter}` : 'After dusk',
+        data.tonight.sunset ? `Sunset ${data.tonight.sunset}` : 'Local time',
+      );
+      addTile(
+        'Moon tonight',
+        data.tonight.moonName || '—',
+        data.tonight.moonIllumination != null ? `${data.tonight.moonIllumination}% illuminated` : '',
+      );
+      tonightWrap.append(tHead, tGrid);
+    }
+
+    results.append(radBlock);
+    if (tonightWrap) results.append(tonightWrap);
+    results.append(sourcesWrap);
 
     if (data.wildlife?.species?.length) {
       const groupLabels = { Aves: 'Bird', Mammalia: 'Mammal', Insecta: 'Insect', Reptilia: 'Reptile', Amphibia: 'Amphibian' };
@@ -275,11 +478,51 @@ async function showReport(place) {
         const grp = groupLabels[sp.group] || sp.group || 'Wildlife';
         stats.textContent = `${grp} · ${sp.count.toLocaleString()} obs.`;
         meta.append(nm, sci, stats);
+        if (sp.threatened) {
+          const badge = document.createElement('span');
+          badge.className = 'nl-wildlife-badge';
+          badge.textContent = 'Conservation concern';
+          meta.append(badge);
+        }
         card.append(meta);
         wildGrid.append(card);
       }
       wildWrap.append(wildTitle, wildSub, wildGrid);
       results.append(wildWrap);
+    }
+
+    const sleepInfo = sleepGlareSummary(data.bortle, data.radiance);
+    const wasteInfo = upwardWasteSummary(data.sources);
+    if (sleepInfo || wasteInfo) {
+      const impactWrap = document.createElement('div');
+      impactWrap.className = 'nl-impact-grid';
+      if (sleepInfo) {
+        const sleepCard = document.createElement('div');
+        sleepCard.className = 'nl-impact-card';
+        const l = document.createElement('span');
+        l.className = 'nl-impact-kicker';
+        l.textContent = 'Human sleep & glare';
+        const h = document.createElement('strong');
+        h.textContent = sleepInfo.level;
+        const p = document.createElement('p');
+        p.textContent = sleepInfo.body;
+        sleepCard.append(l, h, p);
+        impactWrap.append(sleepCard);
+      }
+      if (wasteInfo) {
+        const wasteCard = document.createElement('div');
+        wasteCard.className = 'nl-impact-card';
+        const l = document.createElement('span');
+        l.className = 'nl-impact-kicker';
+        l.textContent = 'Upward light waste';
+        const h = document.createElement('strong');
+        h.textContent = wasteInfo.headline;
+        const p = document.createElement('p');
+        p.textContent = wasteInfo.body;
+        wasteCard.append(l, h, p);
+        impactWrap.append(wasteCard);
+      }
+      results.append(impactWrap);
     }
 
     sharePanel.hidden = false;
@@ -297,9 +540,12 @@ async function showReport(place) {
           recipient,
           placeLabel: place.label,
           radiance: data.radiance,
+          bortle: data.bortle,
+          tonight: data.tonight,
           elevation: data.elevation,
           relief: data.relief,
           sources: data.sources,
+          nearbyPlaces: data.nearbyPlaces,
           wildlife: data.wildlife,
         });
         if (revision !== current) return;
@@ -361,7 +607,7 @@ async function showReport(place) {
         if (revision === current) explanation.textContent = 'Gemini is taking longer than usual. Your readings are ready above.';
       }, 5000);
       try {
-        const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,elevation:data.elevation,relief:data.relief,sources:data.sources,wildlife:data.wildlife});
+        const {explanation:answer,model} = await request({action:'explain',apiKey,radiance:data.radiance,bortle:data.bortle,tonight:data.tonight,elevation:data.elevation,relief:data.relief,sources:data.sources,nearbyPlaces:data.nearbyPlaces,wildlife:data.wildlife});
         if (revision === current) {
           const modelLabel = model ? model.replace(/^gemini-/, 'Gemini ').replace(/-flash-lite$/, ' Flash-Lite').replace(/-flash$/, ' Flash') : '';
           if (answer) {
