@@ -2363,7 +2363,7 @@
     const clock=new T.Clock();
     const ambientSky=new T.HemisphereLight('#8ba6da','#374a2d',.45);
     const sunlight=new T.DirectionalLight('#fff3d9',0);
-    sunlight.shadow.mapSize.set(3072,3072);
+    sunlight.shadow.mapSize.set(2048,2048);
     Object.assign(sunlight.shadow.camera,{left:-135,right:135,top:135,bottom:-135,near:1,far:550});
     sunlight.shadow.camera.updateProjectionMatrix();
     sunlight.shadow.normalBias=.025;
@@ -3223,9 +3223,10 @@
     });
     const concessionSpill=[];
     // A small local approximation of light reflected from the pale deck.
-    const concessionBounce=[10,20,28].map(x=>{
-      const fill=new T.PointLight('#f5cda6',0,5,2);
+    const concessionBounce=[11,24].map(x=>{
+      const fill=new T.PointLight('#f5cda6',0,6,2);
       fill.position.set(x,deckHeight+.48,-14.3);
+      fill.visible=false;
       scene.add(fill);
       return fill;
     });
@@ -3258,11 +3259,12 @@
         part(.044,height,.028,x,sill+height/2,wallZ+.17,trim);
         part(3.68,.08,.24,x,sill-.04,wallZ+.115,awning);
       }
-      for(const x of [4.55,9.05,13.55,18.05,22.55,27.05]){
+      for(const x of [6.8,15.8,24.8]){
         const {range,angle,penumbra}=storefrontBeam;
-        const spill=new T.SpotLight('#ffce9d',0,range,angle,penumbra,2);
+        const spill=new T.SpotLight('#ffce9d',0,range,Math.min(1.42,angle*1.16),penumbra,2);
         spill.position.set(x,sill+height*.58,wallZ+.28);
         spill.target.position.set(x,deckHeight-.08,wallZ+3.55);
+        spill.visible=false;
         facade.add(spill,spill.target);
         concessionSpill.push(spill);
         const axis=spill.target.position.clone().sub(spill.position).normalize();
@@ -4049,7 +4051,7 @@
     }
     scene.add(nest);
     const wildlifeFill=new T.PointLight('#dce9ff',1.2,3,2);
-    wildlifeFill.intensity=0;scene.add(wildlifeFill);
+    wildlifeFill.intensity=0;wildlifeFill.visible=false;scene.add(wildlifeFill);
     const shellMaterial=new T.MeshStandardMaterial({color:'#657657',roughness:.7});
     const flipperMaterial=new T.MeshStandardMaterial({color:'#a69969',roughness:.7});
     const turtleGeometry=new T.SphereGeometry(1,10,7);
@@ -6145,6 +6147,7 @@
       trialArena.visible=fieldTrial;
       if(closeupBanner.hidden===Boolean(followingWildlife))closeupBanner.hidden=!followingWildlife;
       wildlifeFill.intensity=followingWildlife?1.2:0;
+      wildlifeFill.visible=Boolean(followingWildlife);
       if(followingWildlife){
         focusMotion.subVectors(followingWildlife.position,previousFocusPosition);
         camera.position.add(focusMotion);
@@ -6216,10 +6219,13 @@
         update();
       }
       const hour=localHour();
+      const nearConcession=((camera.position.x-16)**2+(camera.position.z+15)**2)<5200;
       for(const {prefix,lens,light,intensity,vendor} of mountedLights){
         const on=!fieldTrial&&(!prefix.startsWith('Concession')||concessionLit)&&(vendor===undefined||vendorOpen(vendor,before,hour));
         const power=on?1-daylightWindowMix:0;
         light.intensity=intensity*power;
+        const cullRadius=(light.distance||14)+38;
+        light.visible=light.intensity>.05&&camera.position.distanceToSquared(light.position)<cullRadius*cullRadius;
         if(lens)lens.material.emissiveIntensity=1.2*power;
       }
       for(const {surface,level,vendor} of concessionBaySurfaces){
@@ -6231,10 +6237,12 @@
       }
       concessionGlass.emissiveIntensity=concessionLit?.35*(1-daylightWindowMix):0;
       for(const spill of concessionSpill){
-        spill.intensity=concessionLit?storefrontBeam.candela*(1-daylightWindowMix):0;
+        spill.intensity=concessionLit?storefrontBeam.candela*1.45*(1-daylightWindowMix):0;
+        spill.visible=nearConcession&&spill.intensity>.05;
       }
       for(const fill of concessionBounce){
-        fill.intensity=concessionLit?3.2*(1-daylightWindowMix):0;
+        fill.intensity=concessionLit?3.6*(1-daylightWindowMix):0;
+        fill.visible=nearConcession&&fill.intensity>.05;
       }
       glassTarget.copy(windowsOn(activeWindowMode,true)?litGlass:darkGlass).lerp(daylightGlass,daylightWindowMix);
       windowMaterial.color.lerp(glassTarget,smoothing);
@@ -6295,8 +6303,8 @@
           fixture.lamp.shadow.needsUpdate=castsShadow;
 
         }
-        fixture.lamp.visible=renderLight;
-        fixture.spill.visible=renderLight;
+        fixture.lamp.visible=renderLight&&fixture.lamp.intensity>.01;
+        fixture.spill.visible=renderLight&&fixture.spill.intensity>.01;
         // Distant pools approximate the ground contribution without adding WebGL lights.
         fixture.pool.visible=!renderLight&&lampPower>0&&beamDirection(light)!=='up';
         if(fixture.pool.visible)fixture.pool.material.opacity=.23*lampPower;
