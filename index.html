@@ -346,20 +346,24 @@
   .nl-key-details p{margin:4px 0 0;font-size:11.5px;color:#68635a}
   #nightLightShare{background:#fcfaf3;border:1px solid #d7cfc0;border-radius:6px;padding:14px 16px;display:grid;gap:10px}
   #nightLightShare[hidden]{display:none}
-  .nl-share-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .nl-share-sub{margin:2px 0 0;font:12px/1.4 system-ui;color:#68635a}
-  .nl-audience{display:inline-flex;gap:4px;padding:3px;background:#eae4d6;border:1px solid #d6cfc0;border-radius:5px}
-  .nl-audience button{padding:5px 10px;border:0;border-radius:4px;background:transparent;color:#555149;font:600 12px/1.2 system-ui}
-  .nl-audience button[aria-pressed="true"]{background:#fcfaf3;color:#7d2028;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .nl-share-head{display:grid;gap:3px}
+  .nl-share-sub{margin:0;font:12px/1.4 system-ui;color:#68635a}
+  .nl-recipient-row{display:flex;gap:8px;flex-wrap:wrap}
+  #nightLightRecipient{flex:1 1 220px;min-width:0;padding:8px 10px;background:#f5f2e9;color:#23211e;border:1px solid #c8c0af;border-radius:4px;font:13.5px system-ui}
+  #nightLightRecipient:focus{outline:2px solid #7d2028;outline-offset:1px;border-color:#7d2028}
+  .nl-share-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .nl-share-chips button{padding:4px 9px;background:#f0eadc;color:#4f4b43;border:1px solid #d4ccbc;border-radius:999px;font:500 11.5px/1.25 system-ui}
+  .nl-share-chips button:hover{background:#f4e6e4;border-color:#cfaea9;color:#7d2028}
   .nl-share-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  #nightLightDraft{padding:7px 14px;background:#7d2028;color:#ffffff;border:1px solid #7d2028;border-radius:4px;font:600 13px system-ui}
-  #nightLightDraft:hover{background:#63171e;border-color:#63171e}
+  #nightLightDraft{padding:7px 14px;background:#7d2028;color:#ffffff;border:1px solid #7d2028;border-radius:4px;font:600 13px system-ui;white-space:nowrap}
+  #nightLightDraft:hover:not(:disabled){background:#63171e;border-color:#63171e}
+  #nightLightDraft:disabled{opacity:.6}
   #nightLightCopy{padding:7px 12px;background:#f5f2e9;color:#23211e;border:1px solid #c9c1b0;border-radius:4px;font:600 13px system-ui}
   #nightLightCopy:hover{background:#f4e8e6;border-color:#7d2028;color:#7d2028}
   #nightLightCopy[hidden]{display:none}
   #nightLightNoteWrap{display:grid;gap:6px}
   #nightLightNoteWrap[hidden]{display:none}
-  #nightLightNote{width:100%;min-height:132px;padding:10px 12px;background:#f5f2e9;color:#23211e;border:1px solid #cfc8b8;border-radius:5px;font:13px/1.5 system-ui;resize:vertical;box-sizing:border-box}
+  #nightLightNote{width:100%;min-height:140px;padding:10px 12px;background:#f5f2e9;color:#23211e;border:1px solid #cfc8b8;border-radius:5px;font:13px/1.55 system-ui;resize:vertical;box-sizing:border-box}
   #nightLightCopyStatus{margin:0;font:600 12px/1.3 system-ui;color:#7d2028}
   #nightLightCopyStatus:empty{display:none}
   .nl-footnotes{border-top:1px solid #dfd8c8;padding-top:10px;font:12px/1.5 system-ui;color:#68635a}
@@ -561,6 +565,7 @@
         <li style="--species:#5de7ee" data-animal="hatchling" title="Right-click for a hatchling close-up"><span aria-hidden="true">🐢</span> Hatchlings <strong id="count-hatchlings">—</strong></li>
         <li style="--species:#bd9eff" data-animal="bat" title="Right-click for a bat close-up"><span aria-hidden="true">🦇</span> Bats <strong id="count-bats">—</strong></li>
         <li style="--species:#ffd477" data-animal="moth" title="Right-click for a moth close-up"><span aria-hidden="true">🦋</span> Moths <strong id="count-moths">—</strong></li>
+        <li style="--species:#f7b4c8" data-animal="opossum" title="Right-click for an opossum close-up"><span aria-hidden="true">🐾</span> Opossums <strong id="count-opossums">—</strong></li>
         <li style="--species:#95e795" data-animal="plover" title="Right-click for a plover close-up"><span aria-hidden="true">🐦</span> Plovers <strong id="count-plovers">—</strong></li>
         <li style="--species:#e9ff75" data-animal="firefly" title="Right-click for a firefly close-up"><span aria-hidden="true">✦</span> Fireflies <strong id="count-firefly">—</strong></li>
         <li style="--species:#ff9a85" data-animal="crab" title="Right-click for a crab close-up"><span aria-hidden="true">🦀</span> Crabs <strong id="count-crab">—</strong></li>
@@ -726,6 +731,7 @@
                 <p>Piping plovers forage along the waterline.</p>
                 <p>Watch the moth bank around an exposed lamp, then shield the light to compare its flight.</p>
                 <p>The bat illustrates how a light-sensitive species can detour around a lit route.</p>
+                <p>Virginia opossums are native nocturnal NYC residents that avoid brightly lit crossing corridors.</p>
                 <p>Wildlife sounds are synthesized. The bat uses an audible bat-detector effect.</p>
                 <p>The horseshoe crab and firefly use illustrative routes. The crab walks on legs under its shell, including a rear pair of pusher legs. <a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0191400" target="_blank" rel="noopener">Horseshoe crab anatomy study</a></p>
               </div>
@@ -735,6 +741,7 @@
             <li><button id="watchPlover" disabled>Watch piping plover</button><p><output id="ploverExposure">Loading habitat light estimate…</output></p></li>
             <li><button id="watchMoth" disabled>Watch sphinx moth</button><p id="mothStatus" role="status">Loading moth…</p></li>
             <li><button id="watchBat" disabled>Watch commuting bat</button><p id="batStatus">Loading bat…</p></li>
+            <li><button id="watchOpossum">Watch Virginia opossum</button><p id="opossumStatus">Foraging along the dune corridor.</p></li>
             <li><button id="watchCrab" disabled>Watch horseshoe crab</button></li>
             <li id="sandboxTrails"><label id="animalTrailsControl"><input type="checkbox" id="showFlightPaths"> Show animal trails</label></li>
             <li><button id="watchFirefly" disabled>Watch eastern firefly</button></li>
@@ -778,7 +785,8 @@
         <p>The plover represents local shorebird habitat and foraging. The walking rig animates the shorebird in its foraging habitat, described in the <a href="https://www.mass.gov/info-details/piping-plover">Massachusetts Division of Fisheries and Wildlife species account</a>. <a href="https://www.sciencedirect.com/science/article/pii/S1146609X09001623">Field research on waders</a> shows that nighttime lighting can affect foraging, with different responses across species. This model estimates direct fixture light where the plovers forage and keeps their response to light illustrative. The moth's banking demonstrates the <a href="https://doi.org/10.1038/s41467-024-44785-3">dorsal light response observed by Fabian and colleagues</a>.</p>
         <p>The moth compares visible lamps from a modeled flight path along the dune edge. Lamp aim, shielding, distance, and building obstructions affect the cue. For a downward cobrahead, the cue uses the same Type II beam distribution as the lux meter, with an illustrative amount of spill. The switch to banking is simulated. The Blender model takes its forewing stripe and pink hindwings from the <a href="https://hort.extension.wisc.edu/articles/white-lined-sphinx-moth-hyles-lineata/">white-lined sphinx species account</a>.</p>
         <p>The bat demonstrates a detour inspired by a <a href="https://doi.org/10.1016/j.cub.2009.05.058">field experiment on lesser horseshoe bats</a>. The Blender model represents a generic bat. The route illustrates the experiment's finding in this setting and uses an illustrative light response.</p>
-        <ul><li><a href="https://doi.org/10.1071/WR24151">To sea in the dark, experiment 5</a> · loggerhead field observations and LED test conditions</li><li><a href="https://doi.org/10.1016/j.biocon.2025.111327">Systematic review of hatchling dispersal under artificial light</a></li><li><a href="https://www.nyc.gov/site/wildlifenyc/animals/piping-plovers.page">NYC Parks · piping plovers at Rockaway</a></li><li><a href="https://www.nycstreetdesign.info/lighting/standard-street-lighting">NYC DOT · standard octagonal pole and LED cobrahead</a></li></ul>
+        <p>The Virginia opossum (<em>Didelphis virginiana</em>) is a native, strictly nocturnal resident of New York City neighborhoods including Queens and the Rockaways (<a href="https://www.nyc.gov/site/wildlifenyc/animals/opossums.page">WildlifeNYC</a>). Field research on wildlife passage structures by <a href="https://doi.org/10.1016/j.biocon.2016.04.025">Bliss-Ketchum and colleagues (2016)</a> found that Virginia opossums significantly avoided artificially lit crossing corridors. In Noctimals, two procedural opossums forage along the dune-edge margin and detour away when bright boardwalk lighting spills across their path; the detour threshold and route are illustrative.</p>
+        <ul><li><a href="https://doi.org/10.1071/WR24151">To sea in the dark, experiment 5</a> · loggerhead field observations and LED test conditions</li><li><a href="https://doi.org/10.1016/j.biocon.2025.111327">Systematic review of hatchling dispersal under artificial light</a></li><li><a href="https://doi.org/10.1016/j.biocon.2016.04.025">Bliss-Ketchum et al. (2016)</a> · effect of artificial light on wildlife passage use including Virginia opossums</li><li><a href="https://www.nyc.gov/site/wildlifenyc/animals/opossums.page">NYC Parks · WildlifeNYC Virginia opossums</a></li><li><a href="https://www.nyc.gov/site/wildlifenyc/animals/piping-plovers.page">NYC Parks · piping plovers at Rockaway</a></li><li><a href="https://www.nycstreetdesign.info/lighting/standard-street-lighting">NYC DOT · standard octagonal pole and LED cobrahead</a></li></ul>
       </details>
       </section>
     </aside>
@@ -862,24 +870,27 @@
     </div>
     <div id="nightLightShare" hidden>
       <div class="nl-share-head">
-        <div>
-          <div class="nl-ai-title">Share with your community</div>
-          <p class="nl-share-sub">Turn these real readings into a friendly dark-sky note for neighbors, a club, or a local board.</p>
-        </div>
-        <div class="nl-audience" id="nightLightAudience" role="group" aria-label="Community audience">
-          <button type="button" data-audience="neighbors" aria-pressed="true">Neighbors</button>
-          <button type="button" data-audience="club" aria-pressed="false">School club</button>
-          <button type="button" data-audience="board" aria-pressed="false">Local board</button>
-        </div>
+        <div class="nl-ai-title">Share with your community</div>
+        <p class="nl-share-sub">Tell Gemini who you want to reach — it will draft a friendly dark-sky note grounded in these real readings.</p>
+      </div>
+      <label for="nightLightRecipient" class="nl-section-sub">Who are you writing to?</label>
+      <div class="nl-recipient-row">
+        <input id="nightLightRecipient" type="text" maxlength="120" placeholder="e.g., my neighbors, high school eco-club, NYC Community Board 14">
+        <button type="button" id="nightLightDraft">Draft with Gemini</button>
+      </div>
+      <div class="nl-share-chips" id="nightLightAudience" aria-label="Quick recipient ideas">
+        <button type="button" data-recipient="my neighbors on the block">Neighbors</button>
+        <button type="button" data-recipient="my high school environmental club">School eco-club</button>
+        <button type="button" data-recipient="our local community board and parks committee">Community board</button>
+        <button type="button" data-recipient="beachfront shop and boardwalk business owners">Boardwalk shops</button>
       </div>
       <div class="nl-share-actions">
-        <button type="button" id="nightLightDraft">Draft community note</button>
         <button type="button" id="nightLightCopy" hidden>Copy note</button>
         <p id="nightLightCopyStatus" role="status"></p>
       </div>
       <div id="nightLightNoteWrap" hidden>
         <label for="nightLightNote" class="nl-section-sub">Editable outreach note (ready to paste into email, chat, or a flyer)</label>
-        <textarea id="nightLightNote" rows="6" spellcheck="true"></textarea>
+        <textarea id="nightLightNote" rows="7" spellcheck="true"></textarea>
       </div>
     </div>
     <details class="nl-footnotes">
@@ -889,7 +900,7 @@
     </details>
   </div>
 </dialog>
-<script defer src="assets/night-light.js?v=9"></script>
+<script defer src="assets/night-light.js?v=10"></script>
 <script>
   const intro=document.getElementById('intro');
   const introTaglines=['Who turned on the night?','Night has a bright side.','When darkness disappears.','The night was never ours.'];
@@ -3908,7 +3919,71 @@
     let naturalCrawl=false;
     let wildlifeMode='';
     let fieldTrial=false;
-    const coastalWildlife={plovers:[],moths:[],bats:[],crab:null,firefly:null};
+    const coastalWildlife={plovers:[],moths:[],bats:[],opossums:[],crab:null,firefly:null};
+    function createOpossum(){
+      const root=new T.Group();
+      const furMat=new T.MeshStandardMaterial({color:0xb8b3aa,roughness:.92,metalness:0});
+      const backMat=new T.MeshStandardMaterial({color:0x66625c,roughness:.95,metalness:0});
+      const faceMat=new T.MeshStandardMaterial({color:0xebe6dc,roughness:.88,metalness:0});
+      const pinkMat=new T.MeshStandardMaterial({color:0xd89aa4,roughness:.65,metalness:0});
+      const darkMat=new T.MeshStandardMaterial({color:0x1b1a19,roughness:.35,metalness:.05});
+      const body=new T.Mesh(new T.SphereGeometry(.17,16,12),furMat);
+      body.scale.set(.86,.82,1.52);body.position.set(0,.16,0);root.add(body);
+      const saddle=new T.Mesh(new T.SphereGeometry(.155,14,10),backMat);
+      saddle.scale.set(.82,.72,1.28);saddle.position.set(0,.185,-.02);root.add(saddle);
+      const headGroup=new T.Group();
+      headGroup.position.set(0,.19,.24);
+      const cranium=new T.Mesh(new T.SphereGeometry(.095,14,10),faceMat);
+      cranium.scale.set(.92,.84,1.15);headGroup.add(cranium);
+      const snout=new T.Mesh(new T.ConeGeometry(.068,.16,12),faceMat);
+      snout.rotation.x=Math.PI/2;snout.position.set(0,-.012,.145);headGroup.add(snout);
+      const nose=new T.Mesh(new T.SphereGeometry(.019,10,8),pinkMat);
+      nose.position.set(0,-.01,.222);headGroup.add(nose);
+      for(const side of [-1,1]){
+        const ear=new T.Mesh(new T.SphereGeometry(.036,10,8),darkMat);
+        ear.scale.set(.45,1.05,.85);ear.position.set(side*.062,.068,.01);ear.rotation.z=-side*.32;headGroup.add(ear);
+        const earTip=new T.Mesh(new T.SphereGeometry(.018,8,6),pinkMat);
+        earTip.scale.set(.4,.7,.7);earTip.position.set(side*.07,.085,.01);headGroup.add(earTip);
+        const eye=new T.Mesh(new T.SphereGeometry(.016,10,8),darkMat);
+        eye.position.set(side*.05,.016,.078);headGroup.add(eye);
+      }
+      root.add(headGroup);
+      const legs=[];
+      for(const [lx,lz,phase] of [[-.085,.13,0],[.085,.13,Math.PI],[-.09,-.12,Math.PI],[.09,-.12,0]]){
+        const legPivot=new T.Group();
+        legPivot.position.set(lx,.12,lz);
+        const limb=new T.Mesh(new T.CylinderGeometry(.024,.02,.11,8),darkMat);
+        limb.position.y=-.055;legPivot.add(limb);
+        const paw=new T.Mesh(new T.SphereGeometry(.024,8,6),pinkMat);
+        paw.scale.set(1,.55,1.35);paw.position.set(0,-.108,.012);legPivot.add(paw);
+        root.add(legPivot);
+        legs.push({pivot:legPivot,phase});
+      }
+      const tailPivot=new T.Group();
+      tailPivot.position.set(0,.135,-.23);
+      const tailBase=new T.Mesh(new T.CylinderGeometry(.022,.015,.16,8),pinkMat);
+      tailBase.rotation.x=Math.PI/2+.22;tailBase.position.set(0,-.018,-.075);tailPivot.add(tailBase);
+      const tailTip=new T.Mesh(new T.CylinderGeometry(.015,.007,.18,8),pinkMat);
+      tailTip.rotation.x=Math.PI/2-.06;tailTip.position.set(0,-.032,-.235);tailPivot.add(tailTip);
+      root.add(tailPivot);
+      scene.add(root);
+      return {root,headGroup,legs,tailPivot,detour:0,positioned:false};
+    }
+    for(let i=0;i<2;i++)coastalWildlife.opossums.push(createOpossum());
+    function chooseOpossumDetour(x,z,active){
+      const y=sandElevation(z,x)+.22;
+      const direct=illumination(x,z,active,before,y);
+      if(direct<=.65)return 0;
+      const offsets=[3.8,-3.8,6.2];
+      let bestOffset=0,lowest=direct;
+      for(const offset of offsets){
+        const tz=z+offset;
+        if(tz<-12||tz>11||nearBuildingFootprint(x,tz,1.4,buildings))continue;
+        const light=illumination(x,tz,active,before,sandElevation(tz,x)+.22);
+        if(light<lowest){lowest=light;bestOffset=offset;}
+      }
+      return bestOffset*T.MathUtils.smoothstep(direct-lowest,0,3.2);
+    }
     function chooseBatDetour(x,z,phase,active){
       const hop=.22*Math.cos(phase*3);
       const exposure=offset=>illumination(x,z+offset,active,before,sandElevation(z+offset,x)+2.7+hop);
@@ -4832,9 +4907,10 @@
       if(followAnimalHeading)trackViewOffset.applyAxisAngle(trackViewUp,animal.rotation.y);
       camera.position.copy(animal.position).add(trackViewOffset);
     }
-    $('watchPlover').onclick=()=>watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true);
-    $('watchMoth').onclick=()=>watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015);
-    $('watchBat').onclick=()=>watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true);
+    $('watchPlover').onclick=()=>watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');
+    $('watchMoth').onclick=()=>watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');
+    $('watchBat').onclick=()=>watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');
+    $('watchOpossum').onclick=()=>watch(coastalWildlife.opossums[0]?.root,.62,.34,.68,.15,false,true,'Opossum close-up');
     beachSurface.computeBoundingBox();
     const terrainBounds=beachSurface.boundingBox;
     const terrainEntry=new T.Vector3(),terrainExit=new T.Vector3(),surfacePoint=new T.Vector3();
@@ -4955,7 +5031,7 @@
       const {cutoff}=starThreshold(glow);
       return countVisibleStars(viewpoint,brightness,starGeometry.attributes.position,cutoff,cutoff).count;
     }
-    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling'){naturalCrawl=true;if(hatchlingTime>6||!hatchlings[0]?.turtle.visible){hatchlingTime=2.2;resetTracks();}const h=hatchlings[0];if(h){h.turtle.visible=true;h.turtle.position.set(6+h.offset*.28,sandElevation(7.8,6+h.offset*.28),7.8);}return watch(h?.turtle,.092,.105,-.17,.008,true,true,'Hatchling close-up');}naturalCrawl=false;if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035,false,false,'Crab close-up');if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004,false,false,'Firefly close-up')}};
+    window.nightShift3D={challengeStarCount,overview,reposition,sync,startPlacement,setSoundScene:sound.setScene,changeActivity,replayHatchlingOverview,setWildlifePlaying(playing){hatchlingPlaying=playing},watchAnimal(species){if(species==='hatchling'){naturalCrawl=true;if(hatchlingTime>6||!hatchlings[0]?.turtle.visible){hatchlingTime=2.2;resetTracks();}const h=hatchlings[0];if(h){h.turtle.visible=true;h.turtle.position.set(6+h.offset*.28,sandElevation(7.8,6+h.offset*.28),7.8);}return watch(h?.turtle,.092,.105,-.17,.008,true,true,'Hatchling close-up');}naturalCrawl=false;if(species==='plover')return watch(coastalWildlife.plovers[0]?.root,.34,.17,-.24,.08,false,true,'Plover close-up');if(species==='moth')return watch(coastalWildlife.moths[0]?.root,.28,.13,.23,.015,false,false,'Moth close-up');if(species==='bat')return watch(coastalWildlife.bats[0]?.root,.28,.39,.46,.012,false,true,'Bat close-up');if(species==='opossum')return watch(coastalWildlife.opossums[0]?.root,.62,.34,.68,.15,false,true,'Opossum close-up');if(species==='crab')return watch(coastalWildlife.crab?.root,.42,.28,-.4,.035,false,false,'Crab close-up');if(species==='firefly')return watch(coastalWildlife.firefly?.root,.041,.028,-.036,.004,false,false,'Firefly close-up')}};
     sound.setScene(activeView==='model');
     overview();sync();update();
     const view=renderer.domElement;
@@ -5512,10 +5588,37 @@
           hatchling.lastTrack=step;disturbSand(turtle,contactSide);
         }
       });
+      coastalWildlife.opossums.forEach((opossum,i)=>{
+        opossum.root.visible=!fieldTrial;
+        const phase=ploverTime*.22+i*Math.PI;
+        const baseX=-4+18*Math.sin(phase*.45);
+        const baseZ=2.6+1.1*Math.cos(phase*.9)+i*1.3;
+        const desired=mountedNight>0?chooseOpossumDetour(baseX,baseZ,active):0;
+        const prevDetour=opossum.detour||0;
+        const detour=opossum.detour=T.MathUtils.lerp(prevDetour,desired,1-Math.exp(-wildlifeDt*1.8));
+        const ox=baseX,oz=baseZ+detour;
+        const oy=sandElevation(oz,ox)+.005;
+        const nextPhase=phase+.04;
+        const nx=-4+18*Math.sin(nextPhase*.45);
+        const nz=2.6+1.1*Math.cos(nextPhase*.9)+i*1.3+detour;
+        animalTarget.set(ox,oy,oz);
+        if(opossum.positioned)moveWildlife(opossum.root,animalTarget,.32,true);
+        else{opossum.root.position.copy(animalTarget);opossum.positioned=true;}
+        opossum.root.rotation.y=Math.atan2(nx-ox,nz-oz);
+        const walkCycle=ploverTime*6.2+i*2.1;
+        for(const leg of opossum.legs)leg.pivot.rotation.x=Math.sin(walkCycle+leg.phase)*.36;
+        opossum.tailPivot.rotation.y=Math.sin(walkCycle*.5)*.22;
+        opossum.headGroup.rotation.x=.06*Math.sin(walkCycle*.7);
+        opossum.headGroup.rotation.y=.12*Math.sin(walkCycle*.35);
+        if(i===0){
+          const msg=Math.abs(detour)>.9?'Opossum foraging · Detouring around bright boardwalk spill.':'Opossum foraging · Moving calmly along dark dune edge.';
+          if($('opossumStatus').textContent!==msg)$('opossumStatus').textContent=msg;
+        }
+      });
       if(elapsed>=nextAnimalTrailSample){
         nextAnimalTrailSample=elapsed+.12;
         const showTrails=$('showFlightPaths').checked&&!fieldTrial&&(activeActivity==='wildlife'||missionOpen&&!$('missionReplays').hidden&&!$('missionReview').hidden);
-        for(const animal of [...coastalWildlife.moths,...coastalWildlife.bats,...coastalWildlife.plovers,coastalWildlife.firefly,coastalWildlife.crab]){
+        for(const animal of [...coastalWildlife.moths,...coastalWildlife.bats,...coastalWildlife.opossums,...coastalWildlife.plovers,coastalWildlife.firefly,coastalWildlife.crab]){
           if(!animal)continue;
           if(!showTrails){
             if(animal.trail){
@@ -5528,7 +5631,7 @@
             const geometry=new T.BufferGeometry();
             geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(90),3).setUsage(T.DynamicDrawUsage));
             geometry.setDrawRange(0,0);
-            const color=coastalWildlife.bats.includes(animal)?'#bd9eff':coastalWildlife.moths.includes(animal)?'#ffd477':'#92e3d2';
+            const color=coastalWildlife.bats.includes(animal)?'#bd9eff':coastalWildlife.moths.includes(animal)?'#ffd477':coastalWildlife.opossums.includes(animal)?'#f7b4c8':'#92e3d2';
             animal.trail=new T.Line(geometry,new T.LineBasicMaterial({color,transparent:true,opacity:.75}));
             animal.trail.frustumCulled=false;
             scene.add(animal.trail);
@@ -5550,6 +5653,7 @@
           hatchlings:[routes.filter(attracted=>!attracted).length,hatchlings.length,'Heading toward the ocean; others follow inland light cues.'],
           moths:[coastalWildlife.moths.filter(moth=>!moth.lamp||mountedNight===0||fieldTrial).length,coastalWildlife.moths.length,'Following open routes; others circle lamps.'],
           bats:[coastalWildlife.bats.filter(bat=>Math.abs(bat.detour||0)<=1).length,coastalWildlife.bats.length,'Following their corridor; others detour from light.'],
+          opossums:[coastalWildlife.opossums.filter(o=>Math.abs(o.detour||0)<=.9).length,coastalWildlife.opossums.length,'Foraging along the dark dune edge; others detour from bright spill.'],
           plovers:[null,coastalWildlife.plovers.length,'Exposure tracked; disturbance outcomes not assessed.'],
           firefly:[null,Number(Boolean(coastalWildlife.firefly)),'Illustrative flight; disturbance outcomes not assessed.'],
           crab:[null,Number(Boolean(coastalWildlife.crab)),'Illustrative route; disturbance outcomes not assessed.']
@@ -5567,6 +5671,7 @@
       {
         for(const {turtle} of hatchlings)markWildlife(turtle,'#5de7ee',3.2);
         for(const {root} of coastalWildlife.bats)markWildlife(root,'#dfbfff',6.2);
+        for(const {root} of coastalWildlife.opossums)markWildlife(root,'#f7b4c8',4.0);
         for(const {root} of coastalWildlife.moths)markWildlife(root,'#ffd477',3.2);
         for(const {root} of coastalWildlife.plovers)markWildlife(root,'#95e795',3.2);
         if(coastalWildlife.firefly)markWildlife(coastalWildlife.firefly.root,'#e9ff75',3.0);

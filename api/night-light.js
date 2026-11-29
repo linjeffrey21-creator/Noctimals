@@ -59,13 +59,7 @@ async function report(lat, lon) {
   return {radiance, sources, elevation:samples?.[0] ?? null, relief, aiEnabled:Boolean(process.env.GEMINI_API_KEY)};
 }
 
-async function explain(input) {
-  const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
-  if (!key) return null;
-  const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
-  const sources = input.sources && Object.fromEntries(['buildings','shopsAndStorefronts','parking','parksAndRecreation','litPathsOrRoads','mappedLamps'].map(name => [name,numeric(input.sources[name])]));
-  const evidence = {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
-  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or darkening beach-facing windows). Evidence: ' + JSON.stringify(evidence);
+async function callGemini(key, prompt) {
   const routes = {
     dev: 'https://generativelanguage.googleapis.com/v1beta/models/',
     express: 'https://aiplatform.googleapis.com/v1/publishers/google/models/',
@@ -127,13 +121,39 @@ async function explain(input) {
         throw error;
       }
     }
-    const explanation = data?.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || '').join('').trim();
-    if (explanation) return { explanation, model };
-    lastError = new Error('No explanation returned');
+    const text = data?.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || '').join('').trim();
+    if (text) return { text, model };
+    lastError = new Error('No response returned');
   }
   const failure = lastError || new Error('Gemini unavailable');
   failure.attempts = attempts;
   throw failure;
+}
+
+function buildEvidence(input) {
+  const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const sources = input.sources && Object.fromEntries(['buildings','shopsAndStorefronts','parking','parksAndRecreation','litPathsOrRoads','mappedLamps'].map(name => [name,numeric(input.sources[name])]));
+  return {radiance:numeric(input.radiance),elevation:numeric(input.elevation),relief:numeric(input.relief),sources};
+}
+
+async function explain(input) {
+  const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (!key) return null;
+  const evidence = buildEvidence(input);
+  const prompt = 'Explain this nighttime lighting evidence to a student in at most 100 words. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr, an area reading around 500 m scale. Elevation is a surface-model estimate in meters and can include buildings. Relief is the range across five samples within about 300 m; these samples cannot establish terrain shielding. Source counts are incomplete OpenStreetMap tags from a roughly 1.3 km wide map window. Parking and developed land are only possible contributors. Null means unavailable. Do not attribute radiance to individual sources or infer ground lux. Suggest one concrete lighting change to try in Noctimals (such as adding full-cutoff shielding, switching to 590 nm amber, aiming lamps downward, dimming brightness, or darkening beach-facing windows). Evidence: ' + JSON.stringify(evidence);
+  const { text, model } = await callGemini(key, prompt);
+  return { explanation: text, model };
+}
+
+async function draftCommunityNote(input) {
+  const key = (input.apiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (!key) return null;
+  const recipient = String(input.recipient || '').trim().slice(0, 120);
+  const placeLabel = String(input.placeLabel || 'our neighborhood').trim().slice(0, 120);
+  const evidence = buildEvidence(input);
+  const prompt = 'Write a warm, respectful, ready-to-paste outreach note (100 to 145 words) from a local student or resident to the following recipient about protecting the night sky and local wildlife together. Recipient: ' + JSON.stringify(recipient) + '. Location: ' + JSON.stringify(placeLabel) + '. Use ONLY the numeric readings in Evidence below—never invent statistics, percentages, or claims. Radiance is December 2025 VIIRS monthly radiance in nW/cm²/sr (~500 m scale); OpenStreetMap counts are incomplete tags within ~1.3 km; null means unavailable. Suggest one practical dark-sky step suited to that recipient (such as fully shielded downward fixtures, warm/amber bulbs, timers, or a neighborhood night-sky walk) and invite them to explore the interactive 3D simulator at https://noctimals-csc.vercel.app/. Output plain text only with short paragraphs and no markdown asterisks or headings. Evidence: ' + JSON.stringify(evidence);
+  const { text, model } = await callGemini(key, prompt);
+  return { note: text, model };
 }
 
 module.exports = async function handler(req,res) {
@@ -146,14 +166,20 @@ module.exports = async function handler(req,res) {
       if (query.length < 2 || query.length > 160) return res.status(400).json({error:'Enter a location between 2 and 160 characters.'});
       return res.json({places:await search(query)});
     }
-    if (input.action === 'explain') {
+    if (input.action === 'explain' || input.action === 'community-note') {
       const key = input.apiKey;
       if (key != null && (typeof key !== 'string' || key.length > 128 || /[^A-Za-z0-9_.-]/.test(key))) {
         return res.status(400).json({error:'Enter a valid Gemini API key.'});
       }
       if (!key && !process.env.GEMINI_API_KEY) return res.status(400).json({error:'Enter your Gemini API key to continue.'});
+      if (input.action === 'community-note') {
+        const recipient = typeof input.recipient === 'string' ? input.recipient.trim() : '';
+        if (recipient.length < 2 || recipient.length > 120) {
+          return res.status(400).json({error:'Tell Gemini who you are writing to (2 to 120 characters).'});
+        }
+      }
       try {
-        return res.json(await explain(input));
+        return res.json(input.action === 'community-note' ? await draftCommunityNote(input) : await explain(input));
       } catch (error) {
         const status = error.providerStatus;
         const specific = error.failureKind === 'expired' ? 'This Google API key has expired. Replace the server key with an active key.'
