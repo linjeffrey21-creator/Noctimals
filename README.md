@@ -35,9 +35,3 @@ The 3D scene estimates illuminance at a path marker, visible stars above the mod
 
 The in-app **About** tab documents the field studies, datasets, asset credits, and model assumptions. The intro photograph is credited to Holly Jean Dolan.
 
-## CSC Winter Sparkathon
-
-Noctimals builds on an earlier 3D beach and lighting sandbox. For the **CSC Winter Sparkathon**, we expanded Noctimals from a local Rockaway sandbox into a community dark-sky toolkit:
-
-- Built the live **Night Light Report** (`/api/night-light` + `assets/night-light.js`) integrating NASA VIIRS satellite radiance, side-by-side Bortle 1–9 Milky Way starfield previews, Open-Meteo tonight's sky window, OpenStreetMap community landmarks, iNaturalist Research-Grade wildlife cards, and **Gemini** neighborhood explanations plus customizable community outreach notes.
-- Added the custom-sculpted **Virginia opossum** (with terrain-sloped posture and 5-toed paw prints), **mother loggerhead & 3D egg nest**, placeable dark-sky **Path bollards**, multi-species street trees and Shore Front Parkway planters, collision-free sidewalk NPC paths, and constant-light-budget WebGL optimizations for smooth 60 FPS playback.
